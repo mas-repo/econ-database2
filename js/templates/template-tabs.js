@@ -82,10 +82,10 @@ function renderTabContentsTemplate() {
                     <div class="view-switch" role="group" aria-label="檢視">
                         <span class="sort-label">檢視</span>
                         <div class="view-switch-toggle">
-                            <button type="button" class="view-switch-btn" data-view-mode="practice" aria-pressed="false" title="只顯示題目，方便做題">練習</button>
-                            <button type="button" class="view-switch-btn" data-view-mode="check" aria-pressed="false" title="顯示題目和答案，不顯示評卷報告">對答案</button>
+                            <button type="button" class="view-switch-btn" data-view-mode="practice" aria-pressed="false" title="只顯示題目，方便做題">題目</button>
+                            <button type="button" class="view-switch-btn" data-view-mode="check" aria-pressed="false" title="顯示題目和答案，不顯示評卷報告">答案</button>
                             <button type="button" class="view-switch-btn" data-view-mode="full" aria-pressed="false" title="顯示題目、答案和評卷報告">完整</button>
-                            <button type="button" class="view-switch-btn" data-view-mode="marking" aria-pressed="false" title="只顯示答案和評卷報告">評卷</button>
+                            <button type="button" class="view-switch-btn" data-view-mode="marking" aria-pressed="false" title="只顯示答案和評卷報告">評卷報告</button>
                         </div>
                     </div>
                     <div class="view-switch" id="view-layout-bar" role="group" aria-label="雙語排列">
