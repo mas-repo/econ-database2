@@ -53,7 +53,7 @@
 
 1. 刪掉 `figure` 圍欄，以及單獨一行的「甲部完」「乙部完」「丙部完」「試卷完」。
 2. `![說明](images/檔名.png)` 換成一行 `[圖：說明]`。`inlineDiagrams` 用同一順序，路徑寫 `diagrams/檔名.png`（檔在 `shared/diagrams/`）。
-3. 去掉 `**`。`<sub>` 數字改成 Unicode 下標。GFM 表改成按欄寬對齊的純文字。
+3. 去掉 `**`。`<sub>` 數字改成 Unicode 下標。GFM 表保留在題幹裡，題目卡會把它畫成表格。不要改回按欄寬對齊的純文字。
 4. `questionTextChi` 和 `plainText` 設成同一段。英文 `questionTextEng`、答案、分類欄不要動。
 5. 只在題幹或 `inlineDiagrams` 有變時改 `dateModified`。不要改 `schemaVersion`、`questionCount`、`exportDate`。不要重建 `database.json`。
 6. 若某張圖在題末，而題幹較早寫了它的圖號（例如「圖 2」「圖二」），把 `[圖：]` 移到第一次提到該圖號的句子後面。該句若緊接着一行以「（」開頭、並寫有分數的補註，標記放在補註後面。幾張圖指向同一句，就保持原來的先後。不要把圖移到前一張圖的前面，也不要因為後面的分題才提到圖號而把已經在前面的圖往下搬。
