@@ -171,18 +171,14 @@ B
 
 ## DSE-2020-P1-08
 
-<!-- TABLE type=投入產出表 source=PDF -->
-
 The following table shows the production plan of a firm which employs two factors only, namely labour and machinery.
 
-Machinery
-(units) Labour
-(units) Average product of labour
-(units)
-4 1 20
-4 2 21
-4 3 22
-4 4 X
+| Machinery (units) | Labour (units) | Average product of labour (units) |
+| ---: | ---: | ---: |
+| 4 | 1 | 20 |
+| 4 | 2 | 21 |
+| 4 | 3 | 22 |
+| 4 | 4 | X |
 
 If the above data illustrate the law of diminishing marginal returns, the value of X _________.
 
@@ -295,19 +291,15 @@ A
 
 ## DSE-2020-P1-15
 
-<!-- TABLE type=供需表 source=PDF -->
-
 The following table shows the demand and supply schedules of a good.
 
-Price
-($) Quantity demanded
-(units) Quantity supplied
-(units)
-20 70 40
-22 60 45
-24 50 50
-26 40 55
-28 30 60
+| Price ($) | Quantity demanded (units) | Quantity supplied (units) |
+| ---: | ---: | ---: |
+| 20 | 70 | 40 |
+| 22 | 60 | 45 |
+| 24 | 50 | 50 |
+| 26 | 40 | 55 |
+| 28 | 30 | 60 |
 
 If the government provides a $6 per-unit subsidy for the producers of the good, the total subsidy provided by the government will be _________ and the ratio of consumers' share to producers' share of the subsidy will be ________.
 
@@ -453,15 +445,12 @@ D
 
 ## DSE-2020-P1-23
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 The following table shows the data of average annual income earned by women and men according to their age in 2018.
 
-Age Average annual income of women
-(HK$) Average annual income of men
-(HK$)
-20 – 29 122 000 121 000
-50 – 59 482 000 645 000
+| Age | Average annual income of women (HK$) | Average annual income of men (HK$) |
+| --- | ---: | ---: |
+| 20 – 29 | 122 000 | 121 000 |
+| 50 – 59 | 482 000 | 645 000 |
 
 Which of the following may explain the phenomena shown by the above data?
 
@@ -480,16 +469,15 @@ D
 
 ## DSE-2020-P1-24
 
-<!-- TABLE type=就業與人口表 source=PDF -->
-
 The following table shows the employment data of Hong Kong from April to June in 2019.
 
- Number of persons (‘000)
-Population 7524
-Aged 15 or above 6590
-Employed persons 3871
-Unemployed persons 114
-Underemployed persons 41
+|  | Number of persons ('000) |
+| --- | ---: |
+| Population | 7 524 |
+| Aged 15 or above | 6 590 |
+| Employed persons | 3 871 |
+| Unemployed persons | 114 |
+| Underemployed persons | 41 |
 
 According to the above data, the underemployment rate is ____________.
 
@@ -517,13 +505,24 @@ A
 
 ## DSE-2020-P1-26
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 The following diagram shows the gross domestic product (GDP) of Country A.
- 
-GDP ($ billion)
-2015 2016 2017 2018 2019 Year
-Nominal GDP Real GDP
+
+![Nominal and real GDP of Country A](images/DSE-2020-P1-26-fig1-en.png)
+
+```figure
+id: fig
+question: DSE-2020-P1-26
+file: images/DSE-2020-P1-26-fig1-en.png
+y: GDP ($ billion)
+x: Year
+ticks: 2015, 2016, 2017, 2018, 2019
+series:
+  - name: Nominal GDP
+    shape: dashed; above real GDP in the later years
+  - name: Real GDP
+    shape: solid
+note: curve positions follow the PNG
+```
 
 Which of the following statements about Country A is correct?
 
@@ -551,13 +550,25 @@ C
 
 ## DSE-2020-P1-28
 
-<!-- GRAPH type=貨幣市場圖 source=PDF -->
-
 The following diagram shows the asset demand for money of an economy.
- 
-Nominal interest rate (%)
-Quantity of money 0
-MA0 MA1
+
+![Asset demand for money shifting from MA₀ to MA₁](images/DSE-2020-P1-28-fig1-en.png)
+
+```figure
+id: fig
+question: DSE-2020-P1-28
+file: images/DSE-2020-P1-28-fig1-en.png
+y: Nominal interest rate (%)
+x: Quantity of money
+origin: 0
+series:
+  - name: MA₁
+    shape: downward sloping, lower and to the left
+  - name: MA₀
+    shape: downward sloping, upper and to the right
+arrow: points left
+note: curve positions follow the PNG
+```
 
 Which of the following will cause the above change in asset demand for money?
 
@@ -609,12 +620,25 @@ B
 
 ## DSE-2020-P1-31
 
-<!-- GRAPH type=貨幣市場圖 source=PDF -->
+The following diagram indicates the money supply curve (Mₛ) and money demand curve (M_d) of a certain economy. Suppose the initial equilibrium point is at E.
 
-The following diagram indicates the money supply curve (Ms) and money demand curve (Md) of a certain economy. Suppose the initial equilibrium point is at E.
- 
-Nominal interest rate (%) Quantity of money 0
-Md Ms E
+![Money supply and money demand, equilibrium E](images/DSE-2020-P1-31-fig1-en.png)
+
+```figure
+id: fig
+question: DSE-2020-P1-31
+file: images/DSE-2020-P1-31-fig1-en.png
+y: Nominal interest rate (%)
+x: Quantity of money
+origin: 0
+points: E
+series:
+  - name: Mₛ
+    shape: vertical
+  - name: M_d
+    shape: downward sloping
+note: the intersection follows the PNG
+```
 
 If the income of the public increases and the central bank sells government bonds to the public, the interest rate ______ and the quantity of money ______.
 
@@ -685,14 +709,29 @@ B
 
 ## DSE-2020-P1-36
 
-<!-- GRAPH type=總供需圖 source=PDF -->
-
 The diagram below shows the aggregate demand curve, the short run aggregate supply curve and the long run aggregate supply curve of an economy.
- 
-Price level Aggregate Output 0
-AD SRAS LRAS E0
 
-Suppose the economy initially operates at E0 and the total import value equals to the total export value. If the government decreases the amount of social security assistance for the elderly, in the short run, the deflationary (output) gap will become ________ and there will be a ________.
+![Aggregate demand, short-run and long-run aggregate supply, equilibrium E₀](images/DSE-2020-P1-36-fig1-en.png)
+
+```figure
+id: fig
+question: DSE-2020-P1-36
+file: images/DSE-2020-P1-36-fig1-en.png
+y: Price level
+x: Aggregate output
+origin: 0
+points: E₀
+series:
+  - name: AD
+    shape: downward sloping
+  - name: SRAS
+    shape: upward sloping, intersects AD at E₀
+  - name: LRAS
+    shape: vertical, to the right of E₀
+note: a dashed vertical line drops from E₀ to the horizontal axis; curve positions follow the PNG
+```
+
+Suppose the economy initially operates at E₀ and the total import value equals to the total export value. If the government decreases the amount of social security assistance for the elderly, in the short run, the deflationary (output) gap will become ________ and there will be a ________.
 
 A. narrower …… trade surplus
 B. narrower …… trade deficit
@@ -795,15 +834,13 @@ C
 
 ## DSE-2020-P1-42
 
-<!-- TABLE type=生產與消費表 source=PDF -->
-
 The following table shows the amounts of consumption on two goods in Country A and Country B before international trade. Assume both countries use one unit of resources on producing Good X and one unit of resources on producing Good Y.
 
- Consumption before trade
-(units)
- Good X Good Y
-Country A 100 and 25
-Country B 80 and 40
+|  | Consumption before trade (units) |  |
+| --- | ---: | ---: |
+|  | Good X | Good Y |
+| Country A | 100 and | 25 |
+| Country B | 80 and | 40 |
 
 If Country A and Country B completely specialise their production and trade with each other, the total output of both countries will increase by ______ units of Good X and ______ units of Good Y.
 
@@ -818,18 +855,32 @@ C
 
 ## DSE-2020-P1-43
 
-<!-- GRAPH type=小型開放經濟貿易圖 source=PDF -->
-
 The diagram below shows the market situation of Good X in a small open economy.
- 
-Price Quantity 0
-Qs Qd P0 P1 D S
 
-P0 is the price before trade and P1 is the price after trade. Which of the following statements about Good X are correct after the economy opens up for international trade?
+![Market for Good X in a small open economy](images/DSE-2020-P1-43-fig1-en.png)
 
-(1)	The total expenditure on Good X of domestic consumers would be P1 × Qd.
-(2)	The value of domestically produced Good X would be P1 × Qs.
-(3)	The shortage of Good X would be Qd - Qs.
+```figure
+id: fig
+question: DSE-2020-P1-43
+file: images/DSE-2020-P1-43-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+series:
+  - name: D
+    shape: downward sloping
+  - name: S
+    shape: upward sloping, intersects D at P₀
+  - name: P₁
+    shape: horizontal dashed line below P₀, with quantities Qₛ and Q_d
+note: curve positions follow the PNG
+```
+
+P₀ is the price before trade and P₁ is the price after trade. Which of the following statements about Good X are correct after the economy opens up for international trade?
+
+(1) The total expenditure on Good X of domestic consumers would be P₁ × Q_d.
+(2) The value of domestically produced Good X would be P₁ × Qₛ.
+(3) The shortage of Good X would be Q_d − Qₛ.
 
 A.	(1) and (2) only
 B.	(1) and (3) only
@@ -842,13 +893,12 @@ A
 
 ## DSE-2020-P1-44
 
-<!-- TABLE type=匯率表 source=PDF -->
-
 The following table shows the change in the exchange rate of Euro against the US dollar.
 
-Date Exchange rate
-22 September 2018 1 EUR = US$ 1.176
-22 August 2019 1 EUR = US$ 1.109
+| Date | Exchange rate |
+| --- | --- |
+| 22 September 2018 | 1 EUR = US$ 1.176 |
+| 22 August 2019 | 1 EUR = US$ 1.109 |
 
 The above change in the exchange rate will lead to a decrease in
 

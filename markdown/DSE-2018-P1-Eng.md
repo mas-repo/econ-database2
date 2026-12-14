@@ -138,12 +138,11 @@ B
 
 ## DSE-2018-P1-06
 
-<!-- TABLE type=成本產出表 source=shared/originals/dse/2018/qe-p1-06.jpg -->
-
 The following table shows the cost-output relationship of a profit-maximising firm. The firm has a fixed cost of $5.
 
-Output (units) 1 2 3 4 5 6
-Average cost ($) 7 6 7 8 9.6 12
+| Output (units) | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Average cost ($) | 7 | 6 | 7 | 8 | 9.6 | 12 |
 
 Which of the following statements is correct?
 
@@ -202,16 +201,15 @@ C
 
 ## DSE-2018-P1-10
 
-<!-- TABLE type=投入產出表 source=shared/originals/dse/2018/qe-p1-10.jpg -->
-
 The following table shows the input-output relationship of a firm. The only inputs required are capital and labour.
 
-Capital (units) Labour (units) Marginal product of labour (units)
-2 1 5
-2 2 7
-2 3 9
-2 4 8
-2 5 6
+| Capital (units) | Labour (units) | Marginal product of labour (units) |
+| ---: | ---: | ---: |
+| 2 | 1 | 5 |
+| 2 | 2 | 7 |
+| 2 | 3 | 9 |
+| 2 | 4 | 8 |
+| 2 | 5 | 6 |
 
 The average product of labour is at the highest when the quantity of labour is _______ units.
 
@@ -256,10 +254,23 @@ A
 
 ## DSE-2018-P1-13
 
-<!-- GRAPH type=其他圖 source=PDF -->
+![Demand for farm products shifts from D₁ to D₂](images/DSE-2018-P1-13-fig1-en.png)
 
-Farm products
-Price ($) Quantity 0 D1 D2
+```figure
+id: diagram
+question: DSE-2018-P1-13
+file: images/DSE-2018-P1-13-fig1-en.png
+title: Farm products
+y: Price ($)
+x: Quantity
+origin: 0
+series:
+  - name: D₁
+    shape: downward sloping
+  - name: D₂
+    shape: downward sloping, to the right of D₁
+arrow: from D₁ toward D₂
+```
 
 Refer to the above diagram. The price of farming tools will
 
@@ -304,13 +315,25 @@ B
 
 ## DSE-2018-P1-16
 
-<!-- GRAPH type=供需圖 source=shared/originals/dse/2018/qe-p1-16.jpg -->
-
 The diagram below shows the supply and demand curves of air-purifiers. The original equilibrium point is E.
- 
-Price Quantity 0
-E E1 E2 E3 E4
-D0 D1 D2 S0 S1 S2
+
+![Supply and demand of air-purifiers, points E, E₁, E₂, E₃ and E₄](images/DSE-2018-P1-16-fig1-en.png)
+
+```figure
+id: diagram
+question: DSE-2018-P1-16
+file: images/DSE-2018-P1-16-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+points: E, E₁, E₂, E₃, E₄
+series:
+  - name: S₂, S₀, S₁
+    shape: upward sloping
+  - name: D₂, D₀, D₁
+    shape: downward sloping
+note: intersection positions follow the PNG
+```
 
 Suppose there is a technological advance in producing air-purifiers. At the same time, the average air pollution index has been increasing over the last decade. The new equilibrium point will be at ____________.
 
@@ -342,12 +365,12 @@ C
 
 ## DSE-2018-P1-18
 
-<!-- TABLE type=總支出表 source=shared/originals/dse/2018/qe-p1-18.jpg -->
-
 Refer to the following supply and demand schedules for Good X.
-Unit price ($) 13 12 11 10 9 8 7
-Quantity demanded (units) 70 80 90 100 110 120 130
-Quantity supplied (units) 130 120 110 100 90 80 70
+
+| Unit price ($) | 13 | 12 | 11 | 10 | 9 | 8 | 7 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Quantity demanded (units) | 70 | 80 | 90 | 100 | 110 | 120 | 130 |
+| Quantity supplied (units) | 130 | 120 | 110 | 100 | 90 | 80 | 70 |
 
 Suppose the government increases the price ceiling from $8 to $12. Which of the following statements is correct?
 A. There would be a shortage of 40 units of Good X.
@@ -378,14 +401,14 @@ B
 
 ## DSE-2018-P1-20
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 The following table shows the number of new Tesla electric vehicle registered in Hong Kong.
-Month Number of new Tesla electric vehicle registered in Hong Kong
-December 2016 168
-January 2017 168
-February 2017 590
-March 2017 2 939
+
+| Month | Number of new Tesla electric vehicle registered in Hong Kong |
+| --- | ---: |
+| December 2016 | 168 |
+| January 2017 | 168 |
+| February 2017 | 590 |
+| March 2017 | 2 939 |
 
 The Government announced in mid-February 2017 that the full exemption from first registration tax on electric vehicles would end on March 31, 2017.
 Which of the following best explains the above data?
@@ -416,13 +439,29 @@ B
 
 ## DSE-2018-P1-22
 
-<!-- GRAPH type=供需圖 source=shared/originals/dse/2018/qe-p1-22.jpg -->
-
 The following diagram shows the demand and supply curves of Good X.
- 
-Unit Price Quantity 0
-D S0 (without tax) S1 (with tax = t1) S2 (with tax = t2)
-a b c f g h i 
+
+![Demand and supply of Good X with per-unit taxes t₁ and t₂](images/DSE-2018-P1-22-fig1-en.png)
+
+```figure
+id: diagram
+question: DSE-2018-P1-22
+file: images/DSE-2018-P1-22-fig1-en.png
+y: Unit Price
+x: Quantity
+origin: 0
+series:
+  - name: D
+    shape: downward sloping
+  - name: S₀ (without tax)
+    shape: upward sloping
+  - name: S₁ (with tax = t₁)
+    shape: upward sloping, to the left of S₀
+  - name: S₂ (with tax = t₂)
+    shape: upward sloping, to the left of S₁
+points: a, b, c, f, g, h, i
+note: point positions follow the PNG
+``` 
 
 Suppose the government increases the tax on Good X from t1 to t2. Which of the following statements is correct?
 
@@ -469,16 +508,15 @@ A
 
 ## DSE-2018-P1-25
 
-<!-- TABLE type=本地生產總值表 source=shared/originals/dse/2018/qe-p1-25.jpg -->
-
 The following table shows the gross domestic product (GDP) data of an economy in a particular year:
 
-GDP components $ billion
-Capital consumption allowance 40
-Net factor income from abroad 36
-Production subsidies 14
-Direct taxes 5
-Indirect taxes 47
+| GDP components | $ billion |
+| --- | ---: |
+| Capital consumption allowance | 40 |
+| Net factor income from abroad | 36 |
+| Production subsidies | 14 |
+| Direct taxes | 5 |
+| Indirect taxes | 47 |
 
 Which of the following statements about the economy are correct?
 
@@ -523,21 +561,34 @@ D
 
 ## DSE-2018-P1-28
 
-<!-- GRAPH type=總供需圖 source=shared/originals/dse/2018/qe-p1-28.jpg -->
+The diagram below shows the aggregate demand (AD) curves, short run aggregate supply (SRAS) curves and the long run aggregate supply (LRAS) curve of an economy. The economy initially operates at E₀.
 
-The diagram below shows the aggregate demand (AD) curves, short run aggregate supply (SRAS) curves and the long run aggregate supply (LRAS) curve of an economy. The economy initially operates at E0.
- 
-AD0 AD2 AD2
-SRAS0 SRAS1 SRAS2 LRAS0
-Price level Output level 0
-E0 E1 E2 E3 E4
+![Aggregate demand, short run and long run aggregate supply, E₀ to E₄](images/DSE-2018-P1-28-fig1-en.png)
+
+```figure
+id: diagram
+question: DSE-2018-P1-28
+file: images/DSE-2018-P1-28-fig1-en.png
+y: Price level
+x: Output level
+origin: 0
+series:
+  - name: LRAS₀
+    shape: vertical
+  - name: SRAS₁, SRAS₀, SRAS₂
+    shape: upward sloping
+  - name: AD₂, AD₀, AD₁
+    shape: downward sloping
+points: E₀, E₁, E₂, E₃, E₄
+note: intersection positions follow the PNG
+```
 
 If the government gives $10 000 cash to every citizen every year, the short-run equilibrium will be at ___________ and the long-run equilibrium will be at __________.
 
-A. E2 …… E0
-B. E2 …… E1
-C. E3 …… E0
-D. E3 …… E4
+A. E₂ …… E₀
+B. E₂ …… E₁
+C. E₃ …… E₀
+D. E₃ …… E₄
 
 ### 答案
 
@@ -545,11 +596,22 @@ B
 
 ## DSE-2018-P1-29
 
-<!-- GRAPH type=貨幣市場圖 source=shared/originals/dse/2018/qe-p1-29.jpg -->
+![Money demand shifts left from Md₀ to Md₁](images/DSE-2018-P1-29-fig1-en.png)
 
-Nominal interest rate
-Quantity of money 0
-Md1 Md0
+```figure
+id: diagram
+question: DSE-2018-P1-29
+file: images/DSE-2018-P1-29-fig1-en.png
+y: Nominal interest rate
+x: Quantity of money
+origin: 0
+series:
+  - name: Md₀
+    shape: downward sloping
+  - name: Md₁
+    shape: downward sloping, to the left of Md₀
+arrow: from Md₀ toward Md₁ on the left
+```
 
 Which of the following would result in the above change in money demand?
 
@@ -672,15 +734,23 @@ D
 
 ## DSE-2018-P1-37
 
-<!-- GRAPH type=其他圖 source=shared/originals/dse/2018/qe-p1-37.jpg -->
-
 Refer to the following diagram.
- 
-Growth rate (%)
-Money supply
-Price level
-Year
-0
+
+![Growth rate (%) against year: money supply rising, price level horizontal](images/DSE-2018-P1-37-fig1-en.png)
+
+```figure
+id: diagram
+question: DSE-2018-P1-37
+file: images/DSE-2018-P1-37-fig1-en.png
+y: Growth rate (%)
+x: Year
+origin: 0
+series:
+  - name: Money supply
+    shape: upward sloping
+  - name: Price level
+    shape: horizontal
+```
 
 According to the quantity theory of money, which of the following statements is correct?
 
@@ -751,12 +821,31 @@ A
 
 ## DSE-2018-P1-41
 
-<!-- GRAPH type=小型開放經濟貿易圖 source=shared/originals/dse/2018/qe-p1-41.jpg -->
-
 The following diagram shows an imposition of import tariff on a good of a small open economy.
- 
-Price Quantity 0
-20 25 60 70 7 10 S0 S1 D S
+
+![Import tariff t in a small open economy](images/DSE-2018-P1-41-fig1-en.png)
+
+```figure
+id: diagram
+question: DSE-2018-P1-41
+file: images/DSE-2018-P1-41-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+ticks_y: 7, 10
+ticks_x: 0, 20, 25, 60, 70
+series:
+  - name: D
+    shape: downward sloping
+  - name: S
+    shape: upward sloping
+  - name: S₁
+    shape: horizontal line at price 10
+  - name: S₀
+    shape: horizontal line at price 7
+  - name: t
+    shape: tariff between S₀ and S₁
+```
 
 Referring to the above diagram, which of the following statements are correct after the imposition of import tariff (t)?
 
@@ -775,14 +864,24 @@ D
 
 ## DSE-2018-P1-42
 
-<!-- GRAPH type=其他圖 source=shared/originals/dse/2018/qe-p1-42.jpg -->
-
 The diagram below shows some trade data of Country A in the second quarter last year.
- 
-value of imported goods (growth rate %)
-value of exported goods (growth rate %)
-% 30 25 20 15 10 5 0
-Apr 2017 May 2017 Jun 2017
+
+![Growth rates of imported and exported goods, April to June 2017](images/DSE-2018-P1-42-fig1-en.png)
+
+```figure
+id: diagram
+question: DSE-2018-P1-42
+file: images/DSE-2018-P1-42-fig1-en.png
+y: %
+x: Apr 2017, May 2017, Jun 2017
+ticks_y: 0, 5, 10, 15, 20, 25, 30
+series:
+  - name: value of imported goods (growth rate %)
+    shape: solid line, rising from about 20 to about 29
+  - name: value of exported goods (growth rate %)
+    shape: dashed line, rising from about 8 to about 12
+note: readings follow the PNG
+```
 
 Country A reported a trade surplus during that period. Based on the given information, we can conclude that during the second quarter last year,
 
@@ -797,13 +896,12 @@ D. the current account deficit increased.
 
 ## DSE-2018-P1-43
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 The following table shows the output per unit of resources in Countries A and B:
 
- Computer (units) Rice (units)
-Country A 16 OR 16
-Country B 12 OR 3
+|  | Computer (units) |  | Rice (units) |
+| --- | ---: | --- | ---: |
+| Country A | 16 | OR | 16 |
+| Country B | 12 | OR | 3 |
 
 Suppose the computer-producing country exports 10 units of computer in exchange for 5 units of rice. What is the total gain from trade for computer-importing country?
 
@@ -835,13 +933,12 @@ A
 
 ## DSE-2018-P1-45
 
-<!-- TABLE type=匯率表 source=PDF -->
-
 Mr Wong used $10 000 Hong Kong Dollars (HKD) to buy Renminbi (RMB) at Day 1 and sold the sum at Day 2 to obtain HKD at the exchange rate shown in the table below.
 
- Exchange rates
-Day 1 1 HKD = 0.83 RMB
-Day 2 1 HKD = 0.77 RMB
+|  | Exchange rates |
+| --- | --- |
+| Day 1 | 1 HKD = 0.83 RMB |
+| Day 2 | 1 HKD = 0.77 RMB |
 
 Mr Wong ____________ approximately in the above transactions.
 
