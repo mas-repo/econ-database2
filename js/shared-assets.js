@@ -29,6 +29,8 @@ var SHARED_ERROR_TEXT = {
     github_not_found: '共用題庫尚未上傳',
     github_error: '共用題庫讀取失敗',
     bad_request: '檔案路徑不正確',
+    shards_missing: '雲端出版社分片缺失或不完整',
+    schema_inconsistent: '分片 schemaVersion 不一致',
     payload_too_large: '檔案太大，無法經由網站讀取',
     rate_limited: '讀取太頻繁，請稍後再試',
     network: '無法連線到題庫服務',
@@ -66,32 +68,13 @@ function sharedAssetPathOk(value) {
 function sharedMockOnlyPath(rel) {
     var path = String(rel || '');
     if (path === 'data/database.js') return true;
+    // 雅集 publisher shard — mockTests users only (HKEAA shard stays open).
+    if (path === 'data/database-aristo.json') return true;
     if (path === 'build' || path.indexOf('build/') === 0) return true;
     if (path === 'diagrams' || path.indexOf('diagrams/') === 0) return true;
     if (path === 'papers/mock-tests' || path.indexOf('papers/mock-tests/') === 0) return true;
     if (/^originals\/\d+(\/|$)/.test(path)) return true;
     return false;
-}
-
-function sharedIsMockQuestion(question) {
-    if (!question || typeof question !== 'object') return false;
-    var id = String(question.id || '');
-    if (/^MT?\d/i.test(id)) return true;
-    var publisher = String(question.publisher || '');
-    return publisher !== '' && publisher !== 'HKEAA' && publisher !== '-';
-}
-
-function sharedStripMockQuestions(payload) {
-    if (!payload || typeof payload !== 'object') return payload;
-    if (Array.isArray(payload)) {
-        return payload.filter(function (item) { return !sharedIsMockQuestion(item); });
-    }
-    var list = Array.isArray(payload.questions) ? payload.questions : null;
-    if (!list) return payload;
-    var kept = list.filter(function (item) { return !sharedIsMockQuestion(item); });
-    payload.questions = kept;
-    if (typeof payload.questionCount === 'number') payload.questionCount = kept.length;
-    return payload;
 }
 
 function sharedExt(path) {
@@ -127,8 +110,9 @@ function sharedMediaType(ext) {
 
 function sharedAssetFailure(data) {
     var code = data && data.error ? data.error : 'github_error';
-    var error = new Error(sharedErrorMessage(code));
-    error.code = SHARED_ERROR_TEXT[code] ? code : 'github_error';
+    var known = SHARED_ERROR_TEXT[code] ? code : 'github_error';
+    var error = new Error((data && data.message) || sharedErrorMessage(known));
+    error.code = known;
     return error;
 }
 
@@ -342,6 +326,12 @@ function sharedPathAllowedForSession(session, rel) {
 }
 
 async function fetchSharedAssetDirectOrProxy(rel, timeoutMs) {
+    if (rel === 'data/database.json') {
+        throw sharedAssetFailure({
+            error: 'bad_request',
+            message: '合併題庫 data/database.json 已停用。請改讀出版社分片。'
+        });
+    }
     if (!sharedAssetPathOk(rel) && rel !== 'data/data-checks.json') {
         throw sharedAssetFailure({ error: 'bad_request' });
     }
@@ -351,16 +341,6 @@ async function fetchSharedAssetDirectOrProxy(rel, timeoutMs) {
             throw sharedAssetFailure({ error: 'feature_unavailable' });
         }
         var direct = await githubReadSharedFile(session, rel, timeoutMs);
-        if (rel === 'data/database.json' && !session.mockTests && direct.encoding === 'utf8') {
-            try {
-                var parsed = JSON.parse(direct.content);
-                parsed = sharedStripMockQuestions(parsed);
-                direct.content = JSON.stringify(parsed);
-                direct.bytes = direct.content.length;
-            } catch (stripErr) {
-                throw sharedAssetFailure({ error: 'github_error' });
-            }
-        }
         return direct;
     } catch (error) {
         if (error && error.code === 'feature_unavailable') throw error;
@@ -371,16 +351,206 @@ async function fetchSharedAssetDirectOrProxy(rel, timeoutMs) {
     }
 }
 
-async function fetchSharedQuestionBank() {
-    var data = await fetchSharedAssetDirectOrProxy('data/database.json', 180000);
+// Publisher shards in the private data repo.
+// Load (D2/D10 shards-only): mock merges both shards; non-mock loads HKEAA only.
+// Schema gate (D4) reads those shards. Missing shard or unequal schemaVersion fails
+// clearly. Combined data/database.json is obsolete and is not a fallback.
+// Upload (D5): partition by exact publisher, write only dirty shards.
+// Unknown / empty / "-" publishers are rejected.
+// Safety: never upload an empty shard over cloud (skip absent publishers entirely).
+var SHARED_BANK_HKEAA_REL = 'data/database-hkeaa.json';
+var SHARED_BANK_ARISTO_REL = 'data/database-aristo.json';
+var SHARED_BANK_PUBLISHER_HKEAA = 'HKEAA';
+var SHARED_BANK_PUBLISHER_ARISTO = '雅集出版社';
+
+// Exact publisher → shard key. Empty / "-" / anything else → unknown (reject on upload).
+function sharedBankPublisherShardKey(publisher) {
+    var p = String(publisher == null ? '' : publisher).trim();
+    if (p === SHARED_BANK_PUBLISHER_HKEAA) return 'hkeaa';
+    if (p === SHARED_BANK_PUBLISHER_ARISTO) return 'aristo';
+    return '';
+}
+
+function sharedBankShardRelPath(key) {
+    if (key === 'hkeaa') return SHARED_BANK_HKEAA_REL;
+    if (key === 'aristo') return SHARED_BANK_ARISTO_REL;
+    return '';
+}
+
+// Both payloads required. schemaVersion must match. Never consult combined.
+function sharedBankSchemaPairStatus(hkeaaPayload, aristoPayload) {
+    function versionOf(payload) {
+        if (typeof readSchemaVersion === 'function') return readSchemaVersion(payload);
+        if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return 0;
+        var n = Number(payload.schemaVersion);
+        if (!isFinite(n) || n < 0) return 0;
+        return Math.floor(n);
+    }
+    if (hkeaaPayload == null) {
+        return {
+            ok: false,
+            code: 'shards_missing',
+            shard: 'hkeaa',
+            message: '雲端 HKEAA 分片缺失（data/database-hkeaa.json）。已停止，不會改讀合併題庫。'
+        };
+    }
+    if (aristoPayload == null) {
+        return {
+            ok: false,
+            code: 'shards_missing',
+            shard: 'aristo',
+            message: '雲端雅集分片缺失（data/database-aristo.json）。已停止，不會改讀合併題庫。'
+        };
+    }
+    var hv = versionOf(hkeaaPayload);
+    var av = versionOf(aristoPayload);
+    if (hv !== av) {
+        return {
+            ok: false,
+            code: 'schema_inconsistent',
+            hkeaa: hv,
+            aristo: av,
+            message: '分片 schemaVersion 不一致（HKEAA ' + hv + '／雅集 ' + av + '）。已停止，不會改讀合併題庫。'
+        };
+    }
+    return { ok: true, schemaVersion: hv };
+}
+
+// Partition export questions by exact publisher. Prefer reject unknowns over silent mis-shard.
+function partitionQuestionsByPublisher(questions) {
+    var list = Array.isArray(questions) ? questions : [];
+    var out = {
+        hkeaa: [],
+        aristo: [],
+        unknown: []
+    };
+    for (var i = 0; i < list.length; i++) {
+        var q = list[i];
+        var key = sharedBankPublisherShardKey(q && q.publisher);
+        if (key === 'hkeaa') out.hkeaa.push(q);
+        else if (key === 'aristo') out.aristo.push(q);
+        else out.unknown.push(q);
+    }
+    return out;
+}
+
+// Fingerprint for dirty detection: sorted id set + stable JSON of questions sorted by id.
+// Id-set change catches cross-shard publisher moves; content JSON catches edits.
+function sharedBankShardFingerprint(questions) {
+    var list = Array.isArray(questions) ? questions.slice() : [];
+    list.sort(function (a, b) {
+        return String(a && a.id || '').localeCompare(String(b && b.id || ''));
+    });
+    var ids = [];
+    for (var i = 0; i < list.length; i++) {
+        ids.push(String(list[i] && list[i].id || ''));
+    }
+    return {
+        count: list.length,
+        idsKey: ids.join('\n'),
+        contentKey: JSON.stringify(list)
+    };
+}
+
+function sharedBankFingerprintsEqual(a, b) {
+    if (!a || !b) return false;
+    return a.count === b.count
+        && a.idsKey === b.idsKey
+        && a.contentKey === b.contentKey;
+}
+
+function buildShardExportPayload(baseExport, questions) {
+    var base = (baseExport && typeof baseExport === 'object' && !Array.isArray(baseExport))
+        ? Object.assign({}, baseExport)
+        : {};
+    var qs = Array.isArray(questions) ? questions : [];
+    base.questions = qs;
+    base.questionCount = qs.length;
+    base.exportDate = new Date().toISOString();
+    if (typeof stampSchemaVersion === 'function') {
+        stampSchemaVersion(base);
+    } else if (typeof SCHEMA_VERSION === 'number') {
+        base.schemaVersion = SCHEMA_VERSION;
+    }
+    return base;
+}
+
+function sharedBankHasMockAccess() {
+    if (sharedReadSession && sharedReadSession.mockTests === true) return true;
+    if (window.accessRights && window.accessRights.mockTests === true) return true;
+    return false;
+}
+
+function sharedBankQuestionsFromPayload(payload) {
+    if (Array.isArray(payload)) return payload;
+    if (payload && typeof payload === 'object' && Array.isArray(payload.questions)) {
+        return payload.questions;
+    }
+    return null;
+}
+
+function mergeSharedBankShards(hkeaaPayload, aristoPayload) {
+    var hkeaaQs = sharedBankQuestionsFromPayload(hkeaaPayload);
+    var aristoQs = sharedBankQuestionsFromPayload(aristoPayload);
+    if (!hkeaaQs || !aristoQs) {
+        throw sharedAssetFailure({ error: 'github_error' });
+    }
+    var questions = hkeaaQs.concat(aristoQs);
+    var base = (hkeaaPayload && !Array.isArray(hkeaaPayload) && typeof hkeaaPayload === 'object')
+        ? Object.assign({}, hkeaaPayload)
+        : {};
+    base.questions = questions;
+    base.questionCount = questions.length;
+    return base;
+}
+
+async function parseSharedBankAsset(rel) {
+    var data = await fetchSharedAssetDirectOrProxy(rel, 180000);
     if (data.encoding !== 'utf8' || typeof data.content !== 'string') {
         throw sharedAssetFailure({ error: 'github_error' });
     }
     try {
-        return JSON.parse(data.content);
+        var parsed = JSON.parse(data.content);
+        if (!sharedBankQuestionsFromPayload(parsed)) {
+            throw sharedAssetFailure({ error: 'github_error' });
+        }
+        return parsed;
     } catch (error) {
+        if (error && error.code) throw error;
         throw sharedAssetFailure({ error: 'github_error' });
     }
+}
+
+async function parseRequiredSharedBankShard(rel, label) {
+    try {
+        return await parseSharedBankAsset(rel);
+    } catch (err) {
+        if (err && err.code === 'github_not_found') {
+            throw sharedAssetFailure({
+                error: 'shards_missing',
+                message: '雲端' + label + '分片缺失（' + rel + '）。已停止，不會改讀合併題庫。'
+            });
+        }
+        throw err;
+    }
+}
+
+async function fetchSharedQuestionBank() {
+    // Shards-only: mockTests merges HKEAA + 雅集; otherwise HKEAA only.
+    // Missing shard or (when both are read) unequal schemaVersion throws.
+    // No combined database.json fallback.
+    if (sharedBankHasMockAccess()) {
+        var hkeaa = await parseRequiredSharedBankShard(SHARED_BANK_HKEAA_REL, 'HKEAA');
+        var aristo = await parseRequiredSharedBankShard(SHARED_BANK_ARISTO_REL, '雅集');
+        var status = sharedBankSchemaPairStatus(hkeaa, aristo);
+        if (!status.ok) {
+            throw sharedAssetFailure({ error: status.code, message: status.message });
+        }
+        var merged = mergeSharedBankShards(hkeaa, aristo);
+        merged.schemaVersion = status.schemaVersion;
+        return merged;
+    }
+    return await parseRequiredSharedBankShard(SHARED_BANK_HKEAA_REL, 'HKEAA');
 }
 
 async function fetchSharedJsonDirectOrProxy(rel, timeoutMs) {
@@ -429,10 +599,18 @@ function hydrateSharedImages(root) {
         var path = img.getAttribute('data-shared-src') || '';
         if (!sharedAssetPathOk(path) || img.dataset.sharedLoading === '1') return;
         img.dataset.sharedLoading = '1';
+        function markDiagramMissing(imgEl) {
+            var fig = imgEl.closest ? imgEl.closest('.inline-diagram-figure') : null;
+            if (fig) fig.classList.add('is-missing');
+            else imgEl.alt = (imgEl.alt || '圖') + '（圖片未能載入）';
+        }
+        img.addEventListener('error', function () {
+            markDiagramMissing(img);
+        });
         sharedAssetObjectUrl(path).then(function (url) {
             img.src = url;
         }).catch(function () {
-            img.alt = (img.alt || '圖') + '（圖片未能載入）';
+            markDiagramMissing(img);
         });
     });
 }

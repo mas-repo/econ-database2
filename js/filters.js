@@ -34,6 +34,7 @@ if (!window.triStateFilters) {
         curriculum: {}, 
         chapter: {}, 
         feature: { 'Out syl': 'excluded' },
+        adminBlank: {},
         partPerformance: {},
         publisher: {},
         exam: {}, 
@@ -50,8 +51,13 @@ if (!window.triStateFilters) {
         table: {},
         calculation: {}
     };
-} else if (!window.triStateFilters.partPerformance) {
-    window.triStateFilters.partPerformance = {};
+} else {
+    if (!window.triStateFilters.partPerformance) {
+        window.triStateFilters.partPerformance = {};
+    }
+    if (!window.triStateFilters.adminBlank) {
+        window.triStateFilters.adminBlank = {};
+    }
 }
 
 // ============================================
@@ -64,6 +70,7 @@ const ARROW_MAP = {
     // Custom Grid Filters
     'curriculum-options': 'curriculum-arrow',
     'feature-options': 'feature-arrow',
+    'admin-blank-options': 'admin-blank-arrow',
     'part-performance-options': 'part-performance-arrow',
     'year-options': 'year-arrow',
     
@@ -158,8 +165,11 @@ function closeAllDropdowns() {
         clearFilterDropdownPosition(d);
     });
 
-    ['curriculum', 'feature', 'partPerformance', 'year'].forEach(type => {
-        const sectionId = type === 'partPerformance' ? 'part-performance-options' : `${type}-options`;
+    ['curriculum', 'feature', 'adminBlank', 'partPerformance', 'year'].forEach(type => {
+        let sectionId;
+        if (type === 'partPerformance') sectionId = 'part-performance-options';
+        else if (type === 'adminBlank') sectionId = 'admin-blank-options';
+        else sectionId = `${type}-options`;
         const section = document.getElementById(sectionId);
         if (section) {
             section.style.display = 'none';
@@ -193,7 +203,7 @@ function toggleDropdown(dropdownId) {
     closeAllDropdowns();
 
     if (!wasOpen) {
-        const gridFilters = ['curriculum-options', 'feature-options', 'part-performance-options', 'year-options'];
+        const gridFilters = ['curriculum-options', 'feature-options', 'admin-blank-options', 'part-performance-options', 'year-options'];
 
         if (gridFilters.includes(dropdownId)) {
             target.style.display = 'grid';
@@ -251,6 +261,7 @@ window.addEventListener('resize', function () {
     const openIds = [
         'curriculum-options',
         'feature-options',
+        'admin-blank-options',
         'part-performance-options',
         'year-options'
     ];
@@ -265,9 +276,48 @@ window.addEventListener('resize', function () {
     });
 });
 
+/** Mutual exclusion for AI解釋 two-layer UI (presence + detail).
+ *  Driven by the option just cycled so 有 vs 沒有 don't fight blindly. */
+function reconcileAiTriState(aiMap, justValue, justState) {
+    if (!aiMap || typeof aiMap !== 'object') return;
+    const labelHas = (window.AiExplanation && AiExplanation.LABEL_HAS) || '有AI解釋';
+    const labelNone = (window.AiExplanation && AiExplanation.LABEL_NONE) || '沒有AI解釋';
+    const labelShort = (window.AiExplanation && AiExplanation.LABEL_SHORT) || '簡短';
+    const labelDetailed = (window.AiExplanation && AiExplanation.LABEL_DETAILED) || '詳盡';
+
+    if (justValue === labelNone && justState === 'checked') {
+        delete aiMap[labelHas];
+        delete aiMap[labelShort];
+        delete aiMap[labelDetailed];
+        return;
+    }
+
+    if ((justValue === labelHas || justValue === labelShort || justValue === labelDetailed)
+        && justState === 'checked') {
+        if (aiMap[labelNone] === 'checked') delete aiMap[labelNone];
+    }
+
+    if ((justValue === labelShort || justValue === labelDetailed)
+        && justState === 'checked'
+        && aiMap[labelHas] !== 'excluded') {
+        aiMap[labelHas] = 'checked';
+    }
+
+    if (justValue === labelHas && justState === 'excluded') {
+        delete aiMap[labelShort];
+        delete aiMap[labelDetailed];
+    }
+}
+
 function toggleTriState(element) {
     const filter = element.dataset.filter;
     let value = element.dataset.value;
+
+    // Disabled AI detail rows (簡短/詳盡) while 「沒有AI解釋」 is checked.
+    if (filter === 'ai' && element.classList.contains('ai-filter-disabled')) {
+        return;
+    }
+
     if (filter === 'year' && typeof normalizeYearFilterKey === 'function') {
         value = normalizeYearFilterKey(value) || value;
         if (element.dataset.value !== value) element.dataset.value = value;
@@ -276,6 +326,17 @@ function toggleTriState(element) {
     
     if (!window.triStateFilters[filter]) {
         window.triStateFilters[filter] = {};
+    }
+
+    // Detail rows stay inert while 「沒有」 is checked (DOM may lag one paint).
+    if (filter === 'ai') {
+        const labelNone = (window.AiExplanation && AiExplanation.LABEL_NONE) || '沒有AI解釋';
+        const labelShort = (window.AiExplanation && AiExplanation.LABEL_SHORT) || '簡短';
+        const labelDetailed = (window.AiExplanation && AiExplanation.LABEL_DETAILED) || '詳盡';
+        if ((value === labelShort || value === labelDetailed)
+            && window.triStateFilters.ai[labelNone] === 'checked') {
+            return;
+        }
     }
     
     const currentState = window.triStateFilters[filter][value];
@@ -293,6 +354,7 @@ function toggleTriState(element) {
     }
 
     if (filter === 'year') consolidateYearTriState();
+    if (filter === 'ai') reconcileAiTriState(window.triStateFilters.ai, value, window.triStateFilters.ai[value]);
 
     const parentLabel = element.closest('.tri-state-label');
     if (parentLabel && element !== parentLabel) {
@@ -339,7 +401,7 @@ function updateFilterIndicators() {
     // use modal trigger badges (filter-modal.js) instead of dot indicators.
     // chapter uses mf-badge-chapter (filter-modal.js) instead of a dot indicator.
     const triStateTypes = [
-        'publisher', 'exam', 'qtype', 'curriculum', 'feature', 'partPerformance', 'year',
+        'publisher', 'exam', 'qtype', 'curriculum', 'feature', 'adminBlank', 'partPerformance', 'year',
         'section', 'paper', 'ai'
     ];
     
@@ -419,8 +481,14 @@ function updateFilterIndicators() {
 // ============================================
 
 function gatherFilterState() {
+    // Live legacy object for applyFilters. Same fields as before; the
+    // snapshot agents read is FilterContract.readQuestionsFromUI().
+    if (typeof FilterContract !== 'undefined' && typeof FilterContract.readQuestionsLegacy === 'function') {
+        return FilterContract.readQuestionsLegacy();
+    }
+    var searchEl = document.getElementById('search');
     return {
-        search: document.getElementById('search').value,
+        search: searchEl ? searchEl.value : '',
         searchScope: window.searchScope || 'all',
         percentageFilter: window.percentageFilter,
         marksFilter: window.marksFilter,
@@ -759,12 +827,20 @@ async function updateDynamicDropdowns() {
                     counts[v] = (counts[v] || 0) + 1;
                 });
             });
-            // Presence first (有／沒有), then detail level when present.
-            const items = [labelHas, labelNone, labelShort, labelDetailed];
-            aiContainer.innerHTML = items.map(item => {
+            // Two-layer: presence (有) → indented detail (詳盡／簡短) → 沒有.
+            const noneChecked = !!(window.triStateFilters.ai && window.triStateFilters.ai[labelNone] === 'checked');
+            const items = [
+                { value: labelHas, child: false },
+                { value: labelDetailed, child: true },
+                { value: labelShort, child: true },
+                { value: labelNone, child: false }
+            ];
+            aiContainer.innerHTML = items.map(({ value: item, child }) => {
                 const currentState = window.triStateFilters.ai && window.triStateFilters.ai[item];
-                let wrapperClass = 'tri-state-label';
+                let wrapperClass = 'tri-state-label ai-filter-option';
                 let checkboxClass = 'tri-state-checkbox';
+                if (child) wrapperClass += ' ai-filter-child';
+                if (child && noneChecked) wrapperClass += ' ai-filter-disabled';
                 if (currentState === 'checked') {
                     wrapperClass += ' checked';
                     checkboxClass += ' checked';
@@ -773,14 +849,19 @@ async function updateDynamicDropdowns() {
                     checkboxClass += ' excluded';
                 }
                 const count = counts[item] || 0;
+                const disabledAttr = (child && noneChecked) ? ' aria-disabled="true"' : '';
                 return `
-                <div class="${wrapperClass}" onclick="toggleTriState(this)" data-filter="ai" data-value="${item}">
+                <div class="${wrapperClass}" onclick="toggleTriState(this)" data-filter="ai" data-value="${item}"${disabledAttr}>
                     <div class="${checkboxClass}" data-filter="ai" data-value="${item}">
                         <span>${item} <small style="opacity: 0.6; font-size: 0.85em; margin-left: 4px;">(${count})</small></span>
                     </div>
                 </div>`;
             }).join('');
         }
+    }
+
+    if (typeof populateAdminBlankFilter === 'function') {
+        populateAdminBlankFilter();
     }
     
     updateFilterIndicators();
@@ -978,6 +1059,8 @@ function clearFilters() {
     });
     const partPerfSection = document.getElementById('part-performance-options');
     if (partPerfSection) partPerfSection.style.display = 'none';
+    const adminBlankSection = document.getElementById('admin-blank-options');
+    if (adminBlankSection) adminBlankSection.style.display = 'none';
 
     closeAllDropdowns();
 
@@ -1032,6 +1115,7 @@ function clearFilters() {
         curriculum: {}, 
         chapter: {}, 
         feature: featureDefault,
+        adminBlank: {},
         partPerformance: {},
         publisher: {},
         exam: {}, 
@@ -1202,7 +1286,8 @@ function updateSearchInfo() {
         'curriculum': '課程',
         'chapter': 'Chapter',
         'feature': '特徵',
-        'partPerformance': '分題表現',
+        'adminBlank': '空白／缺漏',
+        'partPerformance': '考生表現',
         'publisher': '出版商',
         'exam': '考試',
         'qtype': '題型',
@@ -1293,6 +1378,19 @@ async function filterQuestions() {
         if (window.UserSettings && typeof UserSettings.rememberSearchScope === 'function') {
             UserSettings.rememberSearchScope(scopeSelect.value);
         }
+    }
+
+    // 「有未審批事項」needs staging cache (same as question-tab ✓／✕).
+    // Await load so checked／excluded evaluation is not empty／all until ready.
+    const adminBlankMap = window.triStateFilters && window.triStateFilters.adminBlank;
+    const pendingStagingState = adminBlankMap && adminBlankMap['有未審批事項'];
+    if ((pendingStagingState === 'checked' || pendingStagingState === 'excluded')
+        && window.accessRights && window.accessRights.admin === true
+        && typeof ReportIssue !== 'undefined' && ReportIssue
+        && typeof ReportIssue.ensureStagingCache === 'function') {
+        try {
+            await ReportIssue.ensureStagingCache(false);
+        } catch (ignore) {}
     }
 
     updateFilterIndicators();

@@ -63,7 +63,7 @@
         },
         {
             id: 'questionParts',
-            label: '分題（標籤,分數,表現 | …）',
+            label: '分題（標籤,分數,考生表現 | …）',
             kind: 'parts',
             prop: 'questionParts',
             defaultOn: true,
@@ -834,7 +834,7 @@
         document.head.appendChild(style);
 
         overlay.addEventListener('click', function (event) {
-            if (event.target === overlay) closeBulkEditModal();
+            if (event.target === overlay && shouldCloseOnBackdropClick()) closeBulkEditModal();
         });
         overlay.querySelector('.be-close').addEventListener('click', closeBulkEditModal);
         overlay.querySelector('#be-cancel').addEventListener('click', closeBulkEditModal);

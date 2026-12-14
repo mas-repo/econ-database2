@@ -31,7 +31,9 @@
         busy: false,
         detailLevel: 'short',
         status: '',
-        statusKind: ''
+        statusKind: '',
+        // Session-only for this modal visit; reset on open / question change.
+        versionsExpanded: true
     };
     var defaultDetailLevel = 'short';
 
@@ -404,6 +406,22 @@
         return map[code] || ('操作失敗' + (code ? '（' + code + '）' : ''));
     }
 
+    // Append Poe/OpenRouter httpStatus + error.type when the proxy returned them.
+    function formatUpstreamFailMessage(data) {
+        var code = data && data.error;
+        var base = errorMessage(code);
+        var status = data && data.httpStatus;
+        var type = data && data.upstreamType ? String(data.upstreamType).trim() : '';
+        if ((status == null || status === '') && !type) return base;
+        var bits = [];
+        if (status != null && status !== '') bits.push(String(status));
+        if (type) bits.push(type);
+        if (code === 'upstream_error' || code === 'upstream_timeout') {
+            return '產生失敗（' + code + '｜' + bits.join('／') + '）';
+        }
+        return base + '（' + bits.join('／') + '）';
+    }
+
     function setModalStatus(text, kind) {
         modalState.status = String(text || '');
         modalState.statusKind = String(kind || '');
@@ -495,7 +513,7 @@
             + '</div>';
         document.body.appendChild(overlay);
         overlay.addEventListener('click', function (event) {
-            if (event.target === overlay) closeModal();
+            if (event.target === overlay && shouldCloseOnBackdropClick()) closeModal();
         });
         overlay.querySelector('.ai-explain-close').addEventListener('click', closeModal);
         overlay.querySelector('#ai-explain-done').addEventListener('click', closeModal);
@@ -506,6 +524,12 @@
             if (input) modalState.detailLevel = normalizeDetailLevel(input.value);
         });
         overlay.addEventListener('click', function (event) {
+            var versionsToggle = event.target.closest('[data-ai-versions-toggle]');
+            if (versionsToggle) {
+                modalState.versionsExpanded = !modalState.versionsExpanded;
+                applyVersionsExpandedUi();
+                return;
+            }
             var versionBtn = event.target.closest('[data-ai-select]');
             if (versionBtn) {
                 selectExplanation(versionBtn.getAttribute('data-ai-select'));
@@ -519,6 +543,11 @@
             var fbBtn = event.target.closest('[data-ai-feedback]');
             if (fbBtn) {
                 openFeedbackPrompt(fbBtn.getAttribute('data-ai-qid'), fbBtn.getAttribute('data-ai-eid'));
+                return;
+            }
+            var copyBtn = event.target.closest('[data-ai-copy]');
+            if (copyBtn) {
+                onCopyExplanationClick(copyBtn);
                 return;
             }
             var delBtn = event.target.closest('[data-ai-delete]');
@@ -590,6 +619,85 @@
         renderExplanationList();
     }
 
+
+    function copyTextWithFallback(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+            return navigator.clipboard.writeText(text).catch(function () {
+                return copyTextWithTextarea(text);
+            });
+        }
+        return copyTextWithTextarea(text);
+    }
+
+    function copyTextWithTextarea(text) {
+        return new Promise(function (resolve, reject) {
+            var area = document.createElement('textarea');
+            area.value = text;
+            area.setAttribute('readonly', '');
+            area.style.position = 'fixed';
+            area.style.top = '0';
+            area.style.left = '0';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.focus();
+            area.select();
+            var ok = false;
+            try { ok = document.execCommand('copy'); } catch (error) { ok = false; }
+            area.remove();
+            if (ok) resolve();
+            else reject(new Error('copy'));
+        });
+    }
+
+    function flashCopyButton(button) {
+        if (!button) return;
+        var original = button.getAttribute('data-ai-copy-label') || button.innerHTML;
+        button.setAttribute('data-ai-copy-label', original);
+        button.classList.add('is-copied');
+        button.innerHTML = '✓ 已複製';
+        button.setAttribute('aria-label', '已複製');
+        setTimeout(function () {
+            if (!button.classList.contains('is-copied')) return;
+            button.classList.remove('is-copied');
+            button.innerHTML = original;
+            button.setAttribute('aria-label', '複製解釋');
+        }, 1500);
+    }
+
+    function onCopyExplanationClick(button) {
+        var card = button && button.closest ? button.closest('.ai-explain-card') : null;
+        var body = card ? card.querySelector('.ai-explain-body') : null;
+        var text = body ? String(body.innerText || body.textContent || '').trim() : '';
+        if (!text) {
+            setModalStatus('沒有可複製的解釋內容。', 'warn');
+            return;
+        }
+        copyTextWithFallback(text).then(function () {
+            flashCopyButton(button);
+            setModalStatus('已複製到剪貼簿。', 'ok');
+        }).catch(function () {
+            setModalStatus('複製失敗，請手動選取文字。', 'error');
+        });
+    }
+
+    function applyVersionsExpandedUi() {
+        var expanded = modalState.versionsExpanded !== false;
+        modalState.versionsExpanded = expanded;
+        var versions = document.getElementById('ai-explain-versions');
+        var workspace = document.getElementById('ai-explain-workspace');
+        var toggle = versions ? versions.querySelector('[data-ai-versions-toggle]') : null;
+        var list = document.getElementById('ai-explain-versions-list');
+        if (versions) versions.classList.toggle('is-collapsed', !expanded);
+        if (workspace) workspace.classList.toggle('is-versions-collapsed', !expanded);
+        if (toggle) {
+            toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            toggle.setAttribute('title', expanded ? '收起過往版本' : '展開過往版本');
+            var chevron = toggle.querySelector('.ai-explain-versions-chevron');
+            if (chevron) chevron.textContent = expanded ? '▼' : '▶';
+        }
+        if (list) list.hidden = !expanded;
+    }
+
     function renderExplanationList() {
         var versions = document.getElementById('ai-explain-versions');
         var detail = document.getElementById('ai-explain-detail');
@@ -597,18 +705,30 @@
         var list = modalState.explanations || [];
         if (!list.length) {
             versions.innerHTML = '';
+            versions.classList.remove('is-collapsed');
+            var workspaceEmpty = document.getElementById('ai-explain-workspace');
+            if (workspaceEmpty) workspaceEmpty.classList.remove('is-versions-collapsed');
             detail.innerHTML = '<p class="ai-explain-empty">尚未有解釋。可選擇簡短或詳盡後產生。</p>';
             return;
         }
         if (!modalState.selectedId || !list.some(function (e) { return e && String(e.id) === String(modalState.selectedId); })) {
             modalState.selectedId = String(list[0].id || '');
         }
+        var expanded = modalState.versionsExpanded !== false;
+        modalState.versionsExpanded = expanded;
         versions.innerHTML = ''
-            + '<div class="ai-explain-versions-head">'
-            + '  <strong>過往版本</strong>'
+            + '<button type="button" class="ai-explain-versions-toggle" data-ai-versions-toggle="1"'
+            + ' aria-expanded="' + (expanded ? 'true' : 'false') + '"'
+            + ' aria-controls="ai-explain-versions-list"'
+            + ' title="' + (expanded ? '收起過往版本' : '展開過往版本') + '">'
+            + '  <span class="ai-explain-versions-toggle-label">'
+            + '    <strong>過往版本</strong>'
+            + '    <span class="ai-explain-versions-chevron" aria-hidden="true">' + (expanded ? '▼' : '▶') + '</span>'
+            + '  </span>'
             + '  <span class="ai-explain-meta">' + esc(String(list.length)) + ' 則</span>'
-            + '</div>'
-            + '<div class="ai-explain-versions-list" role="listbox" aria-label="選擇解釋版本">'
+            + '</button>'
+            + '<div class="ai-explain-versions-list" id="ai-explain-versions-list" role="listbox"'
+            + ' aria-label="選擇解釋版本"' + (expanded ? '' : ' hidden') + '>'
             + list.map(function (exp, index) {
                 var selected = String(exp.id) === String(modalState.selectedId);
                 var snippet = String(exp.text || '').replace(/\s+/g, ' ').trim().slice(0, 72);
@@ -626,6 +746,7 @@
                     + '</button>';
             }).join('')
             + '</div>';
+        applyVersionsExpandedUi();
 
         var exp = selectedExplanation();
         if (!exp) {
@@ -641,6 +762,8 @@
             + '    <span class="ai-explain-pill">' + esc(detailLevelLabel(exp.detailLevel)) + '</span>'
             + '    <span class="ai-explain-meta">' + esc(exp.model || '—') + '</span>'
             + '    <span class="ai-explain-meta">' + esc(formatWhen(exp.createdAt)) + '</span>'
+            + '    <button type="button" class="ai-explain-copy-btn" data-ai-copy="1"'
+            + ' title="複製解釋" aria-label="複製解釋">📋</button>'
             + '  </header>'
             + '  <div class="ai-explain-body ai-explain-md">' + renderMarkdownBody(exp.text) + '</div>'
             + '  <div class="ai-explain-actions">'
@@ -652,8 +775,8 @@
             + '" title="沒有幫助">👎 <span>' + esc(String(exp.downCount || 0)) + '</span></button>'
             + '    <button type="button" class="btn btn-outline-primary btn-sm" data-ai-feedback="1" data-ai-qid="'
             + esc(exp.questionId || modalState.questionId) + '" data-ai-eid="' + esc(exp.id)
-            + '">Feedback</button>'
-            + (exp.feedbackCount ? '    <span class="ai-explain-meta">Feedback ' + esc(String(exp.feedbackCount)) + '</span>' : '')
+            + '">反饋</button>'
+            + (exp.feedbackCount ? '    <span class="ai-explain-meta">反饋 ' + esc(String(exp.feedbackCount)) + '</span>' : '')
             + (hasAdminAccess()
                 ? '    <button type="button" class="btn btn-outline-danger btn-sm" data-ai-delete="1" data-ai-qid="'
                     + esc(exp.questionId || modalState.questionId) + '" data-ai-eid="' + esc(exp.id)
@@ -679,6 +802,7 @@
         bindEscape();
         modalState.questionId = qid;
         modalState.selectedId = '';
+        modalState.versionsExpanded = true;
         var preferredLevel = normalizeDetailLevel(
             defaultDetailLevel
             || (global.__userAiExplainStyle)
@@ -722,6 +846,7 @@
         modalState.explanations = [];
         modalState.selectedId = '';
         modalState.busy = false;
+        modalState.versionsExpanded = true;
         setModalStatus('', '');
         syncGenerateButton();
     }
@@ -782,7 +907,18 @@
                 }, waitMs);
                 var stillOpen = modalState.questionId === qid && overlay && !overlay.hidden;
                 if (!data || data.ok !== true) {
-                    var failMsg = errorMessage(data && data.error);
+                    var failMsg = formatUpstreamFailMessage(data || {});
+                    try {
+                        console.error('[AI解釋] generate failed', {
+                            questionId: qid,
+                            detailLevel: detailLevel,
+                            error: data && data.error,
+                            httpStatus: data && data.httpStatus,
+                            upstreamType: data && data.upstreamType,
+                            upstreamDetail: data && data.upstreamDetail,
+                            data: data
+                        });
+                    } catch (logErr) { /* ignore */ }
                     job.busy = false;
                     job.status = failMsg;
                     job.statusKind = 'error';
@@ -802,6 +938,15 @@
                 var okMsg = data.persisted === false
                     ? ('已產生，但未能寫入共用檔（' + errorMessage(data.error || 'github_error') + '）')
                     : '已產生並儲存';
+                if (data.persisted === false) {
+                    try {
+                        console.warn('[AI解釋] generated but not persisted', {
+                            questionId: qid,
+                            error: data.error,
+                            data: data
+                        });
+                    } catch (logErr) { /* ignore */ }
+                }
                 var okKind = data.persisted === false ? 'warn' : 'ok';
                 job.busy = false;
                 job.status = okMsg;
@@ -820,7 +965,22 @@
                 }
                 if (typeof populateDynamicFilters === 'function') populateDynamicFilters();
             } catch (err) {
-                var errMsg = errorMessage(err && err.code);
+                var errMsg = formatUpstreamFailMessage({
+                    error: err && err.code,
+                    httpStatus: err && err.httpStatus,
+                    upstreamType: err && err.upstreamType
+                });
+                try {
+                    console.error('[AI解釋] generate error', {
+                        questionId: qid,
+                        detailLevel: detailLevel,
+                        code: err && err.code,
+                        httpStatus: err && err.httpStatus,
+                        upstreamType: err && err.upstreamType,
+                        upstreamDetail: err && err.upstreamDetail,
+                        err: err
+                    });
+                } catch (logErr) { /* ignore */ }
                 job.busy = false;
                 job.status = errMsg;
                 job.statusKind = 'error';
@@ -842,7 +1002,7 @@
         var eid = String(explanationId || '');
         if (!qid || !eid) return;
         var ok = global.confirm
-            ? global.confirm('確定刪除此則 AI解釋？刪除後無法復原（連同其 Feedback 一併移除）。')
+            ? global.confirm('確定刪除此則 AI解釋？刪除後無法復原（連同其反饋一併移除）。')
             : true;
         if (!ok) return;
         modalState.busy = true;
@@ -917,10 +1077,10 @@
         feedbackOverlay.innerHTML = ''
             + '<div class="ai-explain-dialog ai-explain-feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="ai-fb-title">'
             + '  <header class="ai-explain-header">'
-            + '    <h2 id="ai-fb-title">Feedback</h2>'
+            + '    <h2 id="ai-fb-title">反饋</h2>'
             + '    <button type="button" class="ai-explain-close" aria-label="關閉">×</button>'
             + '  </header>'
-            + '  <p class="ai-explain-subtitle">簡短說明原因（會連同你的使用者名稱儲存）。</p>'
+            + '  <p class="ai-explain-subtitle">簡短說明原因。</p>'
             + '  <textarea id="ai-fb-text" rows="4" maxlength="2000" placeholder="例如：解釋漏了關鍵步驟／概念有誤…"></textarea>'
             + '  <p class="ai-explain-status" id="ai-fb-status" hidden></p>'
             + '  <footer class="ai-explain-footer">'
@@ -930,7 +1090,7 @@
             + '</div>';
         document.body.appendChild(feedbackOverlay);
         feedbackOverlay.addEventListener('click', function (event) {
-            if (event.target === feedbackOverlay) closeFeedbackPrompt();
+            if (event.target === feedbackOverlay && shouldCloseOnBackdropClick()) closeFeedbackPrompt();
         });
         feedbackOverlay.querySelector('.ai-explain-close').addEventListener('click', closeFeedbackPrompt);
         feedbackOverlay.querySelector('#ai-fb-cancel').addEventListener('click', closeFeedbackPrompt);
@@ -1000,7 +1160,7 @@
             }
             refreshModalListFromStore();
             closeFeedbackPrompt();
-            setModalStatus('已儲存 Feedback', 'ok');
+            setModalStatus('已儲存反饋', 'ok');
         } catch (err) {
             if (st) {
                 st.hidden = false;

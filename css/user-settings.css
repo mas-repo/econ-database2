@@ -225,3 +225,95 @@ body.user-lang-zh .q-lang-en {
 body.user-lang-en .q-lang-zh {
     display: none !important;
 }
+
+/* 檢視：練習只留題目；對答案留題目和答案；評卷留答案和評卷報告。 */
+body.user-view-practice .q-pair-answer,
+body.user-view-practice .q-pair-report,
+body.user-view-practice .q-reveal-answer,
+body.user-view-practice .q-reveal-report {
+    display: none !important;
+}
+
+body.user-view-check .q-pair-report,
+body.user-view-check .q-reveal-report {
+    display: none !important;
+}
+
+body.user-view-marking .q-pair-stem,
+body.user-view-marking .q-reveal-stem {
+    display: none !important;
+}
+
+/* 雙語並排。只有一種語言的區塊橫跨兩欄。窄螢幕改回上下。 */
+body.user-lang-both.user-layout-columns .q-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    margin-bottom: 10px;
+}
+
+body.user-lang-both.user-layout-columns .q-pair > .question-text {
+    margin-bottom: 0;
+    min-width: 0;
+}
+
+body.user-lang-both.user-layout-columns .q-pair > .question-text:only-child {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 800px) {
+    body.user-lang-both.user-layout-columns .q-pair {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.view-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.view-switch-toggle {
+    display: inline-flex;
+    border: 1px solid var(--border-light, #d0d7e2);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff;
+}
+
+.view-switch-btn {
+    appearance: none;
+    border: 0;
+    background: #fff;
+    padding: 6px 10px;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.2;
+    color: var(--text-color, #2c3e50);
+    cursor: pointer;
+}
+
+.view-switch-btn + .view-switch-btn {
+    border-left: 1px solid var(--border-light, #e0e0e0);
+}
+
+.view-switch-btn.is-active {
+    background: #e8f1ff;
+    color: #0f3d73;
+    font-weight: 700;
+}
+
+.view-switch-btn:hover {
+    background: #f4f8ff;
+}
+
+.view-switch-btn.is-active:hover {
+    background: #d6e8ff;
+}
+
+.view-switch-btn:focus-visible {
+    outline: 2px solid #3498db;
+    outline-offset: -2px;
+    z-index: 1;
+}

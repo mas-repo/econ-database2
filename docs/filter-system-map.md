@@ -5,6 +5,8 @@ Checkout: `main` @ `30d228f` (branch `cursor/filters-review-d2f5` tracks `origin
 Scope: how 題目 / 統計 / 進階篩選 / ConditionMatch / partsStatus / admin blanks / AI解釋 filters relate.  
 Constraint: map + pain points + bugs; prefer consolidations and small fixes over UI rewrites. No drive-by UI rewrite.
 
+**Shared Filter Contract（v1）：** 人繼續用現有篩選 UI。瀏覽器裡的代理只經 `window.__SFC__` 讀寫同一套 session 狀態（空欄＝不限制）。沒有瀏覽器時，`node tools/sfc-apply.js` 載入同一套 `applyQuestionsFilterContract`／`applyStatsFilterContract`，把分片濾成分類 workset（不另寫引擎）。規格 [`FILTER-SPEC.md`](../FILTER-SPEC.md) 第 10 節；實作 [`js/filter-contract.js`](../js/filter-contract.js)；知識檔 [`js/filter-contract.kb.md`](../js/filter-contract.kb.md)、[`tools/sfc-apply.kb.md`](../tools/sfc-apply.kb.md)。`IndexedDBStorage.applyFilters` 轉呼叫 `applyLegacyFilters`。篩選 JSON 不進 IndexedDB、GitHub sync、或題目匯入／匯出。
+
 ---
 
 ## 1. Architecture sketch
@@ -43,6 +45,7 @@ Constraint: map + pain points + bugs; prefer consolidations and small fixes over
 ┌─ ConditionMatch (condition-match.js) ─────────────────────────────┐
 │  Shared by: advanced-filter.js, data-checks.js                     │
 │  Field catalog, normalize, AND match, autocomplete collect         │
+│  data-checks adds modes (perQuestion | crossPaperSameYear) on top  │
 │  feature → questionFeatureOn (question-fields.js)                  │
 │  Applied on 題目 list via window.advancedFilter in applyFilters    │
 └────────────────────────────────────────────────────────────────────┘
@@ -130,9 +133,11 @@ Canonical semantics in `js/question-fields.js`:
 | --- | --- | --- |
 | `filled` | non-empty `questionParts` (always wins) | `有分題` |
 | `none` | confirmed no parts | `沒有分題` |
-| `pending` | legacy empty / unentered | `尚未輸入分題` |
+| `pending` | legacy empty / unentered (non-MC only) | `尚未輸入分題` |
 
 `questionFeatureOn(q, value)` is the **single** matcher for 題目 tri-state feature, 統計 feature dimension, and ConditionMatch `feature` field.
+- **MC and 分題：** `resolvePartsStatus` treats `questionType === 'MC'` with no `questionParts` as `none`（沒有分題）, not `pending`（尚未輸入分題）. Only non-MC empty parts stay pending until confirmed.
+
 
 統計 also exposes derived dimension `hasParts` (`STAT_TABS.hasParts`) with the same three labels; jump maps into `tri.feature[...]`.
 
@@ -157,16 +162,38 @@ These are **not** the same as modal `EMPTY_FIELD_SENTINEL` (`__empty__` / label�
 | `ai-explanation.js` | Side-file index; `filterValuesForQuestion` → `['有AI解釋', '簡短'?, '詳盡'?]` |
 | | `questionMatchesAiFilter(q, triAi)` — checked = AND, excluded = ANY block |
 | `storage-filters.js` | `filters.triState.ai` → `questionMatchesAiFilter` |
-| `filters.js` | Builds AI dropdown when `accessRights.ai` |
-| `stats-filters.js` | `kind: 'ai'` modal; hidden without AI right |
+| `filters.js` | Builds two-layer AI dropdown when `accessRights.ai` |
+| `stats-filters.js` | `kind: 'ai'` modal (same order + nest); hidden without AI right |
+
+**Two-layer UI** (題目 `#ai-options` and 統計 AI modal), visual order:
+
+1. 有AI解釋
+2. 詳盡 (indented child under 有)
+3. 簡短 (indented child under 有)
+4. 沒有AI解釋
+
+Labels stay `AiExplanation.LABEL_*` string keys; match engine unchanged.
+
+**Mutual exclusion** (`reconcileAiTriState` / `reconcileStatsAiTriState`):
+
+- Checking 「沒有AI解釋」 clears 有／簡短／詳盡.
+- Checking 有／簡短／詳盡 clears 「沒有AI解釋」 if it was checked.
+- Checking 簡短 or 詳盡 auto-checks 有 (unless 有 is excluded).
+- Excluding 有 clears 簡短／詳盡.
+- While 「沒有AI解釋」 is checked, 簡短／詳盡 render disabled (no toggle).
+
+Checked values remain **AND** in `questionMatchesAiFilter`.
 
 Legacy `question.AIExplanation` URL is ignored (schema v3 comment).
 
 ### 2.9 `data-checks.js` + ConditionMatch
 
-- Reuses `ConditionMatch.normalizeCondition` / `matchesAllConditions` / `collectFieldValues`.
-- Own overlay UI (nearly parallel row markup to 進階篩選).
--「篩選全部待處理」→ `applyQuestionIdSetFilter` (ID set, not advancedFilter).
+- Reuses `ConditionMatch.normalizeCondition` / `matchesAllConditions` / `collectFieldValues` for the condition rows (still AND).
+- Check **mode** (persisted on each check JSON as `mode`):
+  - `perQuestion` (default; omit or explicit; UI「普通檢查」) — every condition match minus exceptions needs handling (same as historically).
+  - `crossPaperSameYear` (UI「同年跨卷重疊」) — same condition match, then group by `examination` + year (`normalizeYearFilterKey` when available); hit only if the group has ≥2 distinct non-empty `paper` values; `needsHandling` = matching IDs in hit groups minus exceptions. Results show a 重疊年份(+exam/卷別) summary; mock years display as `MT##` (via `yearFilterLabel`), not bare digits under HKDSE.
+- Own overlay UI (nearly parallel row markup to 進階篩選) plus a mode selector on add/edit.
+-「篩選全部待處理」→ `applyQuestionIdSetFilter` (ID set, not advancedFilter); works for both modes.
 - Syncs check definitions to GitHub; advanced filter does not.
 
 ---
@@ -205,9 +232,9 @@ Intentionally separate: stats state must not mutate until jump — correct produ
 1. **`Out syl` excluded by default** on 題目 and 統計 (`globals.js:9`, `emptyStatsTriState`, `clearFilters`, stats modal clear). Hidden from badges/indicators so it looks like “no filter” while out-of-syllabus rows are dropped.
 2. **統計 search default `name`** does not search question text; only non-`name` scopes hit `applyFilters.search`.
 3. **Feature multi-select is AND** across keys (each `Object.entries` filter in `applyFilters`). Checking both `有分題` and `沒有分題` → empty set.
-4. **AI checked values are AND** (`questionMatchesAiFilter`); UI hint on「有AI解釋」says 剔選＝有／排除＝無, but combining「簡短」+「詳盡」requires both on one question.
+4. **AI checked values are AND** (`questionMatchesAiFilter`); two-layer UI mutual-excludes 有 vs 沒有 and nests 簡短／詳盡 under 有, but combining「簡短」+「詳盡」still requires both on one question.
 5. **Search scope `all`** omits concepts/patterns/stemPatterns (only dedicated scopes). ConditionMatch「字串」searches 題目+答案+評卷報告 via `questionSearchText`, not topic alone.
-6. **Confirmed-none vs 尚未輸入**: stored「沒有圖」≠ modal「尚未輸入」sentinel. Feature「複選」excludes「並非複選型」/「不適用」.
+6. **Confirmed-none vs 尚未輸入**: stored「沒有圖」≠ modal「尚未輸入」sentinel. Type filters (圖表／表格／計算／複選類型) cover presence; 特徵 no longer duplicates 含圖表／含表格／含計算／複選.
 7. **進階篩選 localStorage** survives `clearFilters` of the active layer (draft reopens); active `window.advancedFilter` is cleared by `clearFilters`.
 
 ---
@@ -215,6 +242,7 @@ Intentionally separate: stats state must not mutate until jump — correct produ
 ## 5. partsStatus / 特徵 / admin blank edge cases
 
 - Non-empty parts always → `filled` (`resolvePartsStatus`); stale `partsStatus: none` cannot win.
+- `questionType === 'MC'` with no parts → `none` (MC has no 分題); not counted as `尚未輸入分題`.
 - Choosing「有分題」with empty rows on save → stored as `pending` (`applyPartsFields`).
 - Sync (`storage-sync.js`): empty parts + missing status → leave pending; do not invent `none`.
 - Admin blanks: blank text fields (`-` counts blank); independent of partsStatus.
@@ -227,8 +255,9 @@ Intentionally separate: stats state must not mutate until jump — correct produ
 
 ```
 accessRights.ai
-  → populate AI dropdown (filters.js) / show stats ai def
-  → triState.ai[有AI解釋|簡短|詳盡] = checked|excluded
+  → populate two-layer AI dropdown (filters.js) / show stats ai def
+  → triState.ai[有AI解釋|簡短|詳盡|沒有AI解釋] = checked|excluded
+       (UI mutual exclusion; checked still AND in match)
   → applyFilters → questionMatchesAiFilter
        → filterValuesForQuestion(id) from AiExplanation.store
 ```
@@ -321,7 +350,9 @@ So an active data-checks ID set or 進階篩選 on 題目 **narrows 統計 count
 
 | Symbol | File |
 | --- | --- |
-| `applyFilters` | `js/storage-filters.js` |
+| `applyFilters` | `js/storage-filters.js`（轉呼叫 `applyLegacyFilters`） |
+| `applyLegacyFilters` / `window.__SFC__` | `js/filter-contract.js`（見 [`FILTER-SPEC.md`](../FILTER-SPEC.md)） |
+| `node tools/sfc-apply.js` | 無頭套用同一套 apply，輸出分類 workset（[`tools/sfc-apply.kb.md`](../tools/sfc-apply.kb.md)） |
 | `gatherFilterState` / `filterQuestions` / `clearFilters` | `js/filters.js` |
 | `emptyStatsTriState` / `statsStateToFilters` / `finishJumpToQuestions` | `js/stats-filters.js` |
 | `questionFeatureOn` / `resolvePartsStatus` / `effectiveFeatureItems` | `js/question-fields.js` |

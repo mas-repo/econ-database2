@@ -26,6 +26,10 @@ function clearForm() {
     setPartsStatusRadio('pending');
     renderQuestionPartRows([]);
     syncPartsEditorVisibility();
+    syncAllTagBadges();
+    if (window.FormDiagrams && typeof FormDiagrams.clear === 'function') {
+        FormDiagrams.clear();
+    }
 }
 
 function getPartsStatusRadio() {
@@ -92,7 +96,7 @@ function questionPartRowHtml(part) {
         <div class="question-part-row" data-question-part-row="1" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">
             <input type="text" data-part-label placeholder="分題（如 a）" value="${escapeHTML(String(label))}" style="width:5.5em;">
             <input type="number" data-part-marks min="0" step="0.5" placeholder="分數" value="${marks === '' ? '' : escapeHTML(String(marks))}" style="width:6em;">
-            <select data-part-performance aria-label="分題表現">${partPerformanceOptionsHtml(performance)}</select>
+            <select data-part-performance aria-label="考生表現">${partPerformanceOptionsHtml(performance)}</select>
             <button type="button" class="btn btn-secondary btn-sm" onclick="removeQuestionPartRow(this)" title="移除分題">✕</button>
         </div>
     `;
@@ -187,9 +191,84 @@ async function checkDuplicate(formData) {
 
 // Save question
 // Dependencies: globals.js (window.editingId), storage-core.js (window.storage), main.js (refreshViews)
+
+// Removable tag badges under comma-separated classification fields.
+// Input stays authoritative; badges mirror parse/join on commas.
+const TAG_BADGE_FIELDS = [
+    { inputId: 'concepts', badgesId: 'concepts-badges' },
+    { inputId: 'patterns', badgesId: 'patterns-badges' },
+    { inputId: 'stemPatterns', badgesId: 'stemPatterns-badges' },
+    { inputId: 'chapter-classification', badgesId: 'chapter-classification-badges' }
+];
+
+function parseTagInputValue(value) {
+    return String(value || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+}
+
+function syncTagBadges(inputId, badgesId) {
+    const input = document.getElementById(inputId);
+    const container = document.getElementById(badgesId);
+    if (!input || !container) return;
+    const tags = parseTagInputValue(input.value);
+    if (!tags.length) {
+        container.innerHTML = '';
+        return;
+    }
+    const esc = (typeof escapeHTML === 'function')
+        ? escapeHTML
+        : function (s) { return String(s == null ? '' : s); };
+    container.innerHTML = tags.map(function (tag, index) {
+        return '<span class="form-tag-badge">'
+            + '<span class="form-tag-badge-text">' + esc(tag) + '</span>'
+            + '<button type="button" class="form-tag-badge-remove" data-index="' + index
+            + '" aria-label="移除 ' + esc(tag) + '" title="移除">×</button>'
+            + '</span>';
+    }).join('');
+}
+
+function syncAllTagBadges() {
+    TAG_BADGE_FIELDS.forEach(function (field) {
+        syncTagBadges(field.inputId, field.badgesId);
+    });
+}
+
+function removeTagBadgeAt(inputId, badgesId, index) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const tags = parseTagInputValue(input.value);
+    if (index < 0 || index >= tags.length) return;
+    tags.splice(index, 1);
+    input.value = tags.join(', ');
+    syncTagBadges(inputId, badgesId);
+}
+
+function setupTagBadges() {
+    TAG_BADGE_FIELDS.forEach(function (field) {
+        const input = document.getElementById(field.inputId);
+        const container = document.getElementById(field.badgesId);
+        if (!input || !container) return;
+        input.addEventListener('input', function () {
+            syncTagBadges(field.inputId, field.badgesId);
+        });
+        input.addEventListener('change', function () {
+            syncTagBadges(field.inputId, field.badgesId);
+        });
+        container.addEventListener('click', function (e) {
+            const btn = e.target.closest('.form-tag-badge-remove');
+            if (!btn || !container.contains(btn)) return;
+            e.preventDefault();
+            const index = parseInt(btn.getAttribute('data-index'), 10);
+            if (!Number.isFinite(index)) return;
+            removeTagBadgeAt(field.inputId, field.badgesId, index);
+        });
+    });
+}
+
 function setupFormHandler() {
     const form = document.getElementById('question-form');
     if (!form) return;
+
+    setupTagBadges();
     
     form.addEventListener('submit', async function(e) {
         e.preventDefault();
@@ -228,7 +307,27 @@ function setupFormHandler() {
             }
         }
 
-        const question = {
+        // On edit, start from the existing row so fields not on this form
+        // (original* images, plainText, source, …) are not wiped.
+        let existingQuestion = null;
+        if (window.editingId && window.storage) {
+            try {
+                const allForMerge = (typeof window.storage.getAllQuestions === 'function')
+                    ? await window.storage.getAllQuestions()
+                    : await window.storage.getQuestions();
+                existingQuestion = (allForMerge || []).find(q => String(q && q.id) === String(window.editingId)) || null;
+            } catch (mergeErr) {
+                console.warn('edit merge load failed', mergeErr);
+            }
+        }
+
+        const inlineDiagramsValue = (window.FormDiagrams && typeof FormDiagrams.read === 'function')
+            ? FormDiagrams.read()
+            : (document.getElementById('inline-diagrams')
+                ? document.getElementById('inline-diagrams').value.trim()
+                : '');
+
+        const formFields = {
             id: window.editingId || document.getElementById('question-id').value.trim(),
             publisher: document.getElementById('publisher').value.trim(),
             examination: document.getElementById('examination').value,
@@ -259,12 +358,28 @@ function setupFormHandler() {
             stemPatterns: document.getElementById('stemPatterns').value.split(',').map(s => s.trim()).filter(s => s),
             optionDesign: document.getElementById('option-design').value.trim(),
             // Legacy AIExplanation URL field is unused; AI解釋 lives in
-            // shared/data/ai-explanations.json. Keep empty for bank compatibility.
-            AIExplanation: '',
+            // shared/data/ai-explanations.json. Keep empty for bank compatibility
+            // unless an existing row still carries a value we must not invent.
+            AIExplanation: existingQuestion && existingQuestion.AIExplanation
+                ? existingQuestion.AIExplanation
+                : '',
             remarks: document.getElementById('remarks').value.trim(),
-            dateAdded: window.editingId ? null : new Date().toISOString(),
+            inlineDiagrams: inlineDiagramsValue,
             dateModified: new Date().toISOString()
         };
+
+        const question = existingQuestion
+            ? Object.assign({}, existingQuestion, formFields, {
+                dateAdded: existingQuestion.dateAdded || existingQuestion.date_added || null
+            })
+            : Object.assign({}, formFields, {
+                dateAdded: new Date().toISOString()
+            });
+
+        // Keep plainText aligned with Chinese stem when the form edits stem.
+        if (question.questionTextChi) {
+            question.plainText = question.questionTextChi;
+        }
 
         const partsChoice = getPartsStatusRadio();
         const partsRaw = partsChoice === 'filled' ? readQuestionPartsFromForm() : [];
@@ -466,6 +581,11 @@ async function editQuestion(id) {
     document.getElementById('stemPatterns').value = (question.stemPatterns || []).join(', ');
     document.getElementById('option-design').value = question.optionDesign || '';
     document.getElementById('remarks').value = question.remarks || '';
+    if (window.FormDiagrams && typeof FormDiagrams.populate === 'function') {
+        FormDiagrams.populate(question);
+    } else if (document.getElementById('inline-diagrams')) {
+        document.getElementById('inline-diagrams').value = question.inlineDiagrams || '';
+    }
     const partsStatus = (typeof resolvePartsStatus === 'function')
         ? resolvePartsStatus(question)
         : (question.questionParts && question.questionParts.length
@@ -474,6 +594,7 @@ async function editQuestion(id) {
     setPartsStatusRadio(partsStatus);
     renderQuestionPartRows(partsStatus === 'filled' ? (question.questionParts || []) : []);
     syncPartsEditorVisibility();
+    syncAllTagBadges();
     
     document.getElementById('form-section').classList.remove('hidden');
     document.getElementById('form-title').textContent = '編輯題目';

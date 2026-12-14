@@ -4,10 +4,12 @@
 // What this is
 // ------------
 // A small, independent panel that lists consistency checks over the loaded
-// question bank. Each check is a free combination of conditions (AND).
-// Matching questions that are not in that check's exception list are the ones
-// that still need handling. Matching questions that are listed as exceptions
-// are counted separately and are not part of the "needs handling" set.
+// question bank. Each check has a mode plus a free combination of conditions
+// (AND). Default mode perQuestion: every matching question (minus exceptions)
+// needs handling. Mode crossPaperSameYear (UI: 同年跨卷重疊): match with the
+// same conditions, then group by examination + year; a group is a hit only when
+// ≥2 distinct non-empty paper values appear — all matching IDs in hit groups
+// (minus exceptions) need handling. Exceptions are unchanged in both modes.
 //
 // Who can see it
 // --------------
@@ -23,8 +25,8 @@
 // Automatic syncDataChecksDownload runs only on the first open in a session,
 // or when this browser has no usable cache; later opens reuse localStorage.
 // Use 「下載」 to pull the shared file manually. Mutating controls stay disabled
-// while a remote load is in flight. Saves upload only when the check list
-// actually changed.
+// while a remote load is in flight. 「新增檢查」 opens a local draft only;
+// upload runs on explicit 「儲存」 / delete when the list actually changed.
 //
 // The DEFAULT_DATA_CHECKS list below remains the seed / fallback when the
 // remote file is missing. You can still edit that list in source:
@@ -38,6 +40,8 @@
 // {
 //   id: 'stable-slug',
 //   name: 'Short Traditional Chinese label',
+//   // perQuestion (default; omit or explicit) | crossPaperSameYear (同年跨卷重疊)
+//   mode: 'perQuestion',
 //   conditions: [
 //     // Preferred shape (saved by the editor):
 //     //   { include: true|false, field: '<real field id>', value: '…' }
@@ -63,14 +67,25 @@
 //
 // Persistence
 // -----------
-// Source of truth across computers: shared/data/data-checks.json in
+// Modal has two tabs: 「資料檢查」(error/inconsistency checks) and
+// 「關注組合」(saved watch filter combos — match counts, not errors).
+// Both tabs share the same definition editor template (標題、模式含
+// 同年跨卷重疊、條件、例外); only persistence differs.
+//
+// 資料檢查 source of truth: shared/data/data-checks.json in
 // mas-repo/econ-database-data. Downloads prefer direct GitHub via
 // issueSharedReadToken; uploads stay on Apps Script syncDataChecksUpload
 // (ken + githubSync). localStorage key
 // econ_data_checks_v1:<username> is a session/cache. Auto-download is once
 // per session (or when cache is empty); 「下載」 forces a pull. Auto-upload
-// runs only after a real edit/add/delete. Missing remote file → keep
-// cache/defaults (does not wipe the bank).
+// runs only after explicit 「儲存」 or delete — not while a draft editor is
+// open. Remote refresh must not replace an in-progress draft. Missing remote
+// file → keep cache/defaults (does not wipe the bank).
+//
+// 關注組合 is local-only (econ_watch_combos_v1:<username>). Same editor /
+// evaluateCheck modes as checks, but counts stay non-error (「符合」) and it
+// never calls syncDataChecks* / never writes the shared checks file — so
+// adding a watch cannot clobber an in-progress check draft via upload refresh.
 //
 // Clicking a needs-handling ID clears the question filters, sets search scope
 // to 題目 ID, fills that id, switches to the 題目 tab, and runs filterQuestions
@@ -121,19 +136,28 @@
 
     var DATA_CHECKS_USERNAME = 'ken';
     var STORAGE_PREFIX = 'econ_data_checks_v1:';
+    var WATCH_STORAGE_PREFIX = 'econ_watch_combos_v1:';
     var REMOTE_SOURCE = 'remote';
     var DEFAULT_SOURCE = 'defaults';
     var CACHE_SOURCE = 'cache';
     var checksSource = DEFAULT_SOURCE;
     var checksBusy = false;
     var checksStatusText = '';
+    var activePanelTab = 'checks'; // 'checks' | 'watches'
+    var activeWatches = null;
+    var editingWatchId = null;
+    var unsavedWatchDraftIds = {};
     // Field catalog + matching live in condition-match.js (shared with 進階篩選).
     function Match() {
         return window.ConditionMatch || null;
     }
     function conditionFields() {
         var m = Match();
-        return (m && m.FIELDS) || [];
+        var fields = (m && m.FIELDS) || [];
+        var adminOk = !!(window.accessRights && window.accessRights.admin === true);
+        return fields.filter(function (def) {
+            return !(def.adminOnly && !adminOk);
+        });
     }
     function conditionFieldById() {
         var m = Match();
@@ -145,6 +169,8 @@
     var overlay = null;
     var openDetails = {};
     var editingCheckId = null;
+    // Ids created by 「新增檢查」 that have not been saved/uploaded yet.
+    var unsavedDraftIds = {};
     var cachedQuestions = null;
     var activeChecks = null;
     var conditionRowSeq = 0;
@@ -188,6 +214,12 @@
         return m ? m.normalizeCondition(raw) : null;
     }
 
+    function normalizeCheckMode(rawMode) {
+        var mode = String(rawMode == null ? '' : rawMode).trim();
+        if (mode === 'crossPaperSameYear') return 'crossPaperSameYear';
+        return 'perQuestion';
+    }
+
     function normalizeCheck(raw, index) {
         if (!raw || typeof raw !== 'object') return null;
         var id = String(raw.id == null ? '' : raw.id).trim();
@@ -203,6 +235,7 @@
         return {
             id: id,
             name: String(raw.name == null ? '' : raw.name).trim() || '未命名檢查',
+            mode: normalizeCheckMode(raw.mode),
             conditions: conditions,
             exceptions: exceptions
         };
@@ -245,6 +278,94 @@
         } catch (error) {
             return false;
         }
+    }
+
+
+    function watchStorageKeyForUser(username) {
+        var user = String(username || '').trim().toLowerCase();
+        if (!user) return '';
+        return WATCH_STORAGE_PREFIX + user;
+    }
+
+    function normalizeWatch(raw, index) {
+        if (!raw || typeof raw !== 'object') return null;
+        var id = String(raw.id == null ? '' : raw.id).trim();
+        if (!id) id = 'watch-' + String(index + 1) + '-' + Date.now().toString(36);
+        var conditions = Array.isArray(raw.conditions)
+            ? raw.conditions.map(normalizeCondition).filter(Boolean)
+            : [];
+        var exceptions = Array.isArray(raw.exceptions)
+            ? raw.exceptions.map(function (item) {
+                return String(item == null ? '' : item).trim();
+            }).filter(Boolean)
+            : [];
+        return {
+            id: id,
+            name: String(raw.name == null ? '' : raw.name).trim() || '未命名關注',
+            mode: normalizeCheckMode(raw.mode),
+            conditions: conditions,
+            exceptions: exceptions
+        };
+    }
+
+    function normalizeWatches(list) {
+        if (!Array.isArray(list)) return [];
+        return list.map(normalizeWatch).filter(Boolean);
+    }
+
+    function readSavedWatches(username) {
+        var key = watchStorageKeyForUser(username);
+        if (!key) return [];
+        try {
+            var raw = localStorage.getItem(key);
+            if (!raw) return [];
+            var parsed = JSON.parse(raw);
+            var list = Array.isArray(parsed) ? parsed
+                : (parsed && Array.isArray(parsed.watches) ? parsed.watches : null);
+            return normalizeWatches(list || []);
+        } catch (error) {
+            return [];
+        }
+    }
+
+    function writeSavedWatches(username, watches) {
+        var key = watchStorageKeyForUser(username);
+        if (!key) return false;
+        try {
+            localStorage.setItem(key, JSON.stringify({
+                version: 1,
+                watches: normalizeWatches(watches)
+            }));
+            return true;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function loadActiveWatches() {
+        if (!canSeeDataChecks()) {
+            activeWatches = [];
+            return activeWatches;
+        }
+        if (Array.isArray(activeWatches)) return activeWatches;
+        activeWatches = readSavedWatches(currentUsername());
+        return activeWatches;
+    }
+
+    function persistWatchesLocal() {
+        if (!canSeeDataChecks()) return false;
+        activeWatches = normalizeWatches(activeWatches);
+        var toSave = activeWatches.filter(function (watch) {
+            return !(watch && unsavedWatchDraftIds[watch.id]);
+        });
+        writeSavedWatches(currentUsername(), toSave);
+        setChecksStatus('關注組合已儲存本機');
+        return true;
+    }
+
+    function countWatchMatches(questions, watch) {
+        // Same evaluate path as checks (incl. 同年跨卷重疊); non-error label is UI-only.
+        return evaluateCheck(questions || [], watch).needsCount;
     }
 
     function setChecksStatus(text) {
@@ -372,9 +493,59 @@
 
     function applyToolbarLock() {
         var addBtn = document.getElementById('data-checks-add');
-        if (addBtn) addBtn.disabled = mutationsLocked;
+        if (addBtn) {
+            addBtn.disabled = mutationsLocked;
+            addBtn.textContent = activePanelTab === 'watches' ? '＋ 新增關注' : '＋ 新增檢查';
+        }
         var downloadBtn = document.getElementById('data-checks-download');
-        if (downloadBtn) downloadBtn.disabled = mutationsLocked;
+        if (downloadBtn) {
+            downloadBtn.disabled = mutationsLocked || activePanelTab === 'watches';
+            downloadBtn.hidden = activePanelTab === 'watches';
+        }
+    }
+
+    function updatePanelChrome() {
+        var subtitle = document.getElementById('data-checks-subtitle');
+        if (subtitle) {
+            if (activePanelTab === 'watches') {
+                subtitle.textContent = '儲存想持續留意的篩選組合（本機）。編輯介面與「資料檢查」相同（含普通／同年跨卷重疊模式、條件、例外）；顯示「符合」題數（非錯誤）。點題數或「套用」會篩選符合題目。關注組合不會上傳到共用資料庫。';
+            } else {
+                subtitle.textContent = '列出仍需處理的題目（符合條件且不在該檢查的例外清單）。檢查模式可選普通檢查或同年跨卷重疊；可編輯標題、條件與例外；點題號會用既有「題目 ID」篩選顯示該題；「篩選全部待處理」會一次套用整批待處理編號（不經搜尋框）。';
+            }
+        }
+        if (overlay) {
+            overlay.querySelectorAll('[data-dc-tab]').forEach(function (btn) {
+                var on = btn.getAttribute('data-dc-tab') === activePanelTab;
+                btn.classList.toggle('is-active', on);
+                btn.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+        }
+        applyToolbarLock();
+    }
+
+    function switchPanelTab(tab) {
+        var next = tab === 'watches' ? 'watches' : 'checks';
+        if (next === activePanelTab) return;
+        // Leaving a tab abandons unsaved drafts on that tab (same as cancel).
+        if (activePanelTab === 'checks' && editingCheckId && unsavedDraftIds[editingCheckId]) {
+            loadActiveChecks();
+            activeChecks = activeChecks.filter(function (check) {
+                return check.id !== editingCheckId;
+            });
+            delete unsavedDraftIds[editingCheckId];
+        }
+        if (activePanelTab === 'watches' && editingWatchId && unsavedWatchDraftIds[editingWatchId]) {
+            loadActiveWatches();
+            activeWatches = activeWatches.filter(function (watch) {
+                return watch.id !== editingWatchId;
+            });
+            delete unsavedWatchDraftIds[editingWatchId];
+        }
+        editingCheckId = null;
+        editingWatchId = null;
+        activePanelTab = next;
+        updatePanelChrome();
+        renderFromCache();
     }
 
     function setMutationsLocked(locked) {
@@ -398,6 +569,13 @@
             var remote = await downloadChecksFromRemote();
             if (token !== remoteLoadToken) return;
             sessionRemoteFetchDone = true;
+            // Never replace an in-progress editor from a post-download refresh.
+            if (editingCheckId) {
+                setMutationsLocked(false);
+                if (!overlay || overlay.hidden) return;
+                setChecksStatus('編輯中，略過遠端覆寫');
+                return;
+            }
             activeChecks = remote;
             checksSource = REMOTE_SOURCE;
             writeSavedChecks(currentUsername(), activeChecks);
@@ -443,8 +621,12 @@
         if (!canSeeDataChecks()) return false;
         if (mutationsLocked) return false;
         activeChecks = normalizeChecks(activeChecks);
-        writeSavedChecks(currentUsername(), activeChecks);
-        var fingerprint = fingerprintChecks(activeChecks);
+        // Never upload / cache-stamp an open 「新增檢查」 draft — only explicit save.
+        var toPersist = activeChecks.filter(function (check) {
+            return !(check && unsavedDraftIds[check.id]);
+        });
+        writeSavedChecks(currentUsername(), toPersist);
+        var fingerprint = fingerprintChecks(toPersist);
         if (fingerprint === lastSyncedFingerprint) {
             setChecksStatus('沒有變更，略過上傳');
             return true;
@@ -453,10 +635,10 @@
         checksBusy = true;
         setChecksStatus('正在儲存到資料庫…');
         try {
-            await uploadChecksToRemote(activeChecks);
+            await uploadChecksToRemote(toPersist);
             checksSource = REMOTE_SOURCE;
-            writeSavedChecks(currentUsername(), activeChecks);
-            markChecksSynced(activeChecks);
+            writeSavedChecks(currentUsername(), toPersist);
+            markChecksSynced(toPersist);
             setChecksStatus('已儲存到共用資料庫');
             return true;
         } catch (error) {
@@ -503,7 +685,28 @@
         return set;
     }
 
-    function evaluateCheck(questions, check) {
+    function yearKeyForCheck(year) {
+        if (typeof normalizeYearFilterKey === 'function') {
+            var keyed = normalizeYearFilterKey(year);
+            return String(keyed == null ? '' : keyed).trim();
+        }
+        return String(year == null ? '' : year).trim();
+    }
+
+    function examKeyForCheck(examination) {
+        return String(examination == null ? '' : examination).trim();
+    }
+
+    function paperKeyForCheck(paper) {
+        return String(paper == null ? '' : paper).trim();
+    }
+
+    function sortIdsLocale(list) {
+        list.sort(function (a, b) { return a.localeCompare(b, 'zh-HK'); });
+        return list;
+    }
+
+    function evaluatePerQuestionCheck(questions, check) {
         var excepted = exceptionSet(check);
         var needs = [];
         var exceptions = [];
@@ -514,15 +717,129 @@
             else if (id) needs.push(id);
             else needs.push('(無編號)');
         });
-        needs.sort(function (a, b) { return a.localeCompare(b, 'zh-HK'); });
-        exceptions.sort(function (a, b) { return a.localeCompare(b, 'zh-HK'); });
+        sortIdsLocale(needs);
+        sortIdsLocale(exceptions);
         return {
             check: check,
+            mode: 'perQuestion',
             needsHandling: needs,
             exceptionIds: exceptions,
             needsCount: needs.length,
-            exceptionCount: exceptions.length
+            exceptionCount: exceptions.length,
+            hitGroups: []
         };
+    }
+
+    function evaluateCrossPaperSameYearCheck(questions, check) {
+        var excepted = exceptionSet(check);
+        var groups = {};
+        (questions || []).forEach(function (question) {
+            if (!matchesCheck(question, check)) return;
+            var exam = examKeyForCheck(question && question.examination);
+            var yKey = yearKeyForCheck(question && question.year);
+            var groupKey = exam + '\0' + yKey;
+            if (!groups[groupKey]) {
+                groups[groupKey] = {
+                    examination: exam,
+                    yearKey: yKey,
+                    papers: {},
+                    ids: []
+                };
+            }
+            var paper = paperKeyForCheck(question && question.paper);
+            if (paper) groups[groupKey].papers[paper] = true;
+            var id = String(question && question.id != null ? question.id : '').trim();
+            groups[groupKey].ids.push(id || '(無編號)');
+        });
+
+        var needs = [];
+        var exceptions = [];
+        var hitGroups = [];
+        var seenNeed = {};
+        var seenExc = {};
+
+        Object.keys(groups).forEach(function (groupKey) {
+            var group = groups[groupKey];
+            var papers = Object.keys(group.papers);
+            if (papers.length < 2) return;
+            papers.sort(function (a, b) { return a.localeCompare(b, 'zh-HK'); });
+            hitGroups.push({
+                examination: group.examination,
+                yearKey: group.yearKey,
+                papers: papers,
+                ids: group.ids.slice()
+            });
+            group.ids.forEach(function (id) {
+                if (id && id !== '(無編號)' && excepted[id]) {
+                    if (!seenExc[id]) {
+                        seenExc[id] = true;
+                        exceptions.push(id);
+                    }
+                    return;
+                }
+                var key = id || '(無編號)';
+                if (!seenNeed[key]) {
+                    seenNeed[key] = true;
+                    needs.push(key);
+                }
+            });
+        });
+
+        hitGroups.sort(function (a, b) {
+            var ae = a.examination || '';
+            var be = b.examination || '';
+            if (ae !== be) return ae.localeCompare(be, 'zh-HK');
+            return String(a.yearKey || '').localeCompare(String(b.yearKey || ''), 'zh-HK');
+        });
+        sortIdsLocale(needs);
+        sortIdsLocale(exceptions);
+        return {
+            check: check,
+            mode: 'crossPaperSameYear',
+            needsHandling: needs,
+            exceptionIds: exceptions,
+            needsCount: needs.length,
+            exceptionCount: exceptions.length,
+            hitGroups: hitGroups
+        };
+    }
+
+    function evaluateCheck(questions, check) {
+        var mode = normalizeCheckMode(check && check.mode);
+        if (mode === 'crossPaperSameYear') {
+            return evaluateCrossPaperSameYearCheck(questions, check);
+        }
+        return evaluatePerQuestionCheck(questions, check);
+    }
+
+    function checkModeLabel(mode) {
+        return normalizeCheckMode(mode) === 'crossPaperSameYear'
+            ? '同年跨卷重疊'
+            : '普通檢查';
+    }
+
+    // Display year like the 題目 year filter (MT29 not bare 29). Mock papers
+    // store examination "HKDSE" + year "MT##"; after normalizeYearFilterKey the
+    // group key is digits-only — do not prefix those with HKDSE.
+    function formatHitGroupLabel(group) {
+        var yearRaw = group && group.yearKey != null ? group.yearKey : '';
+        var yearLabel;
+        if (typeof yearFilterLabel === 'function') {
+            yearLabel = yearFilterLabel(yearRaw);
+        } else {
+            yearLabel = String(yearRaw == null ? '' : yearRaw).trim();
+            if (/^\d{1,3}$/.test(yearLabel)) yearLabel = 'MT' + yearLabel;
+        }
+        if (!yearLabel) yearLabel = '（無年份）';
+        var papers = (group && group.papers && group.papers.length)
+            ? group.papers.join('、')
+            : '（無卷別）';
+        var isMockYear = /^MT\d/i.test(yearLabel) || /^\d{1,3}$/.test(String(yearRaw).trim());
+        if (isMockYear) {
+            return yearLabel + '（' + papers + '）';
+        }
+        var exam = (group && group.examination) ? group.examination : '（無考試）';
+        return exam + ' ' + yearLabel + '（' + papers + '）';
     }
 
     function ensureButton() {
@@ -536,8 +853,8 @@
         button.id = 'data-checks-btn';
         button.className = 'btn btn-outline-primary header-toolbar-btn';
         button.hidden = true;
-        button.textContent = '資料檢查';
-        button.setAttribute('aria-label', '資料檢查');
+        button.textContent = '檢查與關注';
+        button.setAttribute('aria-label', '檢查與關注');
         button.addEventListener('click', function () {
             openDataChecksPanel();
         });
@@ -578,11 +895,15 @@
             + '<div class="data-checks-dialog" role="dialog" aria-modal="true" aria-labelledby="data-checks-title">'
             + '  <header class="data-checks-header">'
             + '    <div>'
-            + '      <h2 id="data-checks-title">資料檢查</h2>'
-            + '      <p class="data-checks-subtitle">列出仍需處理的題目（符合條件且不在該檢查的例外清單）。可編輯標題、條件與例外；點題號會用既有「題目 ID」篩選顯示該題；「篩選全部待處理」會一次套用整批待處理編號（不經搜尋框）。</p>'
+            + '      <h2 id="data-checks-title">檢查與關注</h2>'
+            + '      <p class="data-checks-subtitle" id="data-checks-subtitle">列出仍需處理的題目（符合條件且不在該檢查的例外清單）。檢查模式可選普通檢查或同年跨卷重疊；可編輯標題、條件與例外；點題號會用既有「題目 ID」篩選顯示該題；「篩選全部待處理」會一次套用整批待處理編號（不經搜尋框）。</p>'
             + '    </div>'
             + '    <button type="button" class="data-checks-close" aria-label="關閉">×</button>'
             + '  </header>'
+            + '  <div class="data-checks-tabs" role="tablist" aria-label="資料檢查分頁">'
+            + '    <button type="button" class="data-checks-tab is-active" role="tab" data-dc-tab="checks" aria-selected="true">資料檢查</button>'
+            + '    <button type="button" class="data-checks-tab" role="tab" data-dc-tab="watches" aria-selected="false">關注組合</button>'
+            + '  </div>'
             + '  <div class="data-checks-toolbar">'
             + '    <button type="button" class="btn btn-outline-primary btn-sm" id="data-checks-add">＋ 新增檢查</button>'
             + '    <button type="button" class="btn btn-outline-primary btn-sm" id="data-checks-download">下載</button>'
@@ -595,15 +916,21 @@
             + '</div>';
         document.body.appendChild(overlay);
         overlay.addEventListener('click', function (event) {
-            if (event.target === overlay) closeDataChecksPanel();
+            if (event.target === overlay && shouldCloseOnBackdropClick()) closeDataChecksPanel();
         });
         overlay.querySelector('.data-checks-close').addEventListener('click', closeDataChecksPanel);
         overlay.querySelector('#data-checks-done').addEventListener('click', closeDataChecksPanel);
         overlay.querySelector('#data-checks-add').addEventListener('click', function () {
-            addBlankCheck();
+            if (activePanelTab === 'watches') addBlankWatch();
+            else addBlankCheck();
         });
         overlay.querySelector('#data-checks-download').addEventListener('click', function () {
             manualDownloadChecks();
+        });
+        overlay.querySelector('.data-checks-tabs').addEventListener('click', function (event) {
+            var tab = event.target.closest('[data-dc-tab]');
+            if (!tab) return;
+            switchPanelTab(tab.getAttribute('data-dc-tab'));
         });
         overlay.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
@@ -612,6 +939,46 @@
             }
         });
         overlay.addEventListener('click', function (event) {
+            var applyWatchBtn = event.target.closest('[data-dc-watch-apply]');
+            if (applyWatchBtn) {
+                event.preventDefault();
+                applyWatchCombo(applyWatchBtn.getAttribute('data-dc-watch-apply'));
+                return;
+            }
+            var editWatchBtn = event.target.closest('[data-dc-watch-edit]');
+            if (editWatchBtn) {
+                if (mutationsLocked) return;
+                editingWatchId = editWatchBtn.getAttribute('data-dc-watch-edit');
+                renderFromCache();
+                return;
+            }
+            var cancelWatchBtn = event.target.closest('[data-dc-watch-cancel]');
+            if (cancelWatchBtn) {
+                if (mutationsLocked) return;
+                var cancelWatchId = cancelWatchBtn.getAttribute('data-dc-watch-cancel');
+                if (cancelWatchId && unsavedWatchDraftIds[cancelWatchId]) {
+                    loadActiveWatches();
+                    activeWatches = activeWatches.filter(function (watch) {
+                        return watch.id !== cancelWatchId;
+                    });
+                    delete unsavedWatchDraftIds[cancelWatchId];
+                }
+                editingWatchId = null;
+                renderFromCache();
+                return;
+            }
+            var saveWatchBtn = event.target.closest('[data-dc-watch-save]');
+            if (saveWatchBtn) {
+                if (mutationsLocked) return;
+                saveEditedWatch(saveWatchBtn.getAttribute('data-dc-watch-save'));
+                return;
+            }
+            var deleteWatchBtn = event.target.closest('[data-dc-watch-delete]');
+            if (deleteWatchBtn) {
+                if (mutationsLocked) return;
+                deleteWatch(deleteWatchBtn.getAttribute('data-dc-watch-delete'));
+                return;
+            }
             var idBtn = event.target.closest('[data-dc-qid]');
             if (idBtn) {
                 event.preventDefault();
@@ -634,6 +1001,14 @@
             var cancelBtn = event.target.closest('[data-dc-cancel]');
             if (cancelBtn) {
                 if (mutationsLocked) return;
+                var cancelId = cancelBtn.getAttribute('data-dc-cancel');
+                if (cancelId && unsavedDraftIds[cancelId]) {
+                    loadActiveChecks();
+                    activeChecks = activeChecks.filter(function (check) {
+                        return check.id !== cancelId;
+                    });
+                    delete unsavedDraftIds[cancelId];
+                }
                 editingCheckId = null;
                 renderFromCache();
                 return;
@@ -654,6 +1029,13 @@
             if (addCond) {
                 if (mutationsLocked) return;
                 addConditionRow(addCond.getAttribute('data-dc-add-cond'));
+                return;
+            }
+            var addWatchCond = event.target.closest('[data-dc-watch-add-cond]');
+            if (addWatchCond) {
+                event.preventDefault();
+                if (mutationsLocked) return;
+                addConditionRow(addWatchCond.getAttribute('data-dc-watch-add-cond'));
                 return;
             }
             var removeCond = event.target.closest('[data-dc-remove-cond]');
@@ -811,14 +1193,23 @@
         var check = {
             id: newCheckId(),
             name: '新檢查',
+            mode: 'perQuestion',
             conditions: [{ include: true, field: 'text', value: '', type: 'textContains' }],
             exceptions: []
         };
         activeChecks.push(check);
+        unsavedDraftIds[check.id] = true;
         editingCheckId = check.id;
+        // Local draft only — do not upload / re-render after remote save.
+        // Immediate persist + post-upload renderFromCache was wiping typing.
         renderFromCache();
-        await persistActiveChecks();
-        renderFromCache();
+        var nameInput = overlay && overlay.querySelector(
+            '[data-check-id="' + check.id + '"] [data-dc-name]'
+        );
+        if (nameInput) {
+            nameInput.focus();
+            nameInput.select();
+        }
     }
 
     async function deleteCheck(checkId) {
@@ -827,17 +1218,29 @@
         var next = activeChecks.filter(function (check) { return check.id !== checkId; });
         if (next.length === activeChecks.length) return;
         if (!window.confirm('刪除此檢查？')) return;
+        var wasDraft = !!unsavedDraftIds[checkId];
         activeChecks = next;
         if (editingCheckId === checkId) editingCheckId = null;
+        delete unsavedDraftIds[checkId];
         renderFromCache();
+        if (wasDraft) {
+            // Never uploaded — nothing to push; leave lastSyncedFingerprint as-is.
+            return;
+        }
         await persistActiveChecks();
-        renderFromCache();
+        if (!editingCheckId) renderFromCache();
     }
 
-    function readEditorForm(checkId) {
-        var row = overlay && overlay.querySelector('[data-check-id="' + checkId + '"]');
+    function readDefinitionForm(itemId, kind) {
+        var isWatch = kind === 'watch';
+        var row = overlay && overlay.querySelector(
+            isWatch
+                ? ('[data-watch-id="' + itemId + '"]')
+                : ('[data-check-id="' + itemId + '"]')
+        );
         if (!row) return null;
         var nameInput = row.querySelector('[data-dc-name]');
+        var modeSelect = row.querySelector('[data-dc-mode]');
         var exceptionInput = row.querySelector('[data-dc-exceptions]');
         var conditionRows = row.querySelectorAll('[data-dc-cond-row]');
         var conditions = [];
@@ -857,11 +1260,17 @@
             .map(function (item) { return item.trim(); })
             .filter(Boolean);
         return {
-            id: checkId,
-            name: String(nameInput && nameInput.value || '').trim() || '未命名檢查',
+            id: itemId,
+            name: String(nameInput && nameInput.value || '').trim()
+                || (isWatch ? '未命名關注' : '未命名檢查'),
+            mode: normalizeCheckMode(modeSelect && modeSelect.value),
             conditions: conditions,
             exceptions: exceptions
         };
+    }
+
+    function readEditorForm(checkId) {
+        return readDefinitionForm(checkId, 'check');
     }
 
     async function saveEditedCheck(checkId) {
@@ -880,14 +1289,18 @@
             return edited;
         });
         if (!found) activeChecks.push(edited);
+        delete unsavedDraftIds[checkId];
         editingCheckId = null;
         renderFromCache();
         await persistActiveChecks();
-        renderFromCache();
+        // Upload can take seconds; do not clobber a newly opened editor.
+        if (!editingCheckId) renderFromCache();
     }
 
-    function addConditionRow(checkId) {
-        var row = overlay && overlay.querySelector('[data-check-id="' + checkId + '"] .data-checks-cond-list');
+    function addConditionRow(itemId) {
+        if (!overlay || !itemId) return;
+        var row = overlay.querySelector('[data-check-id="' + itemId + '"] .data-checks-cond-list')
+            || overlay.querySelector('[data-watch-id="' + itemId + '"] .data-checks-cond-list');
         if (!row) return;
         var wrap = document.createElement('div');
         wrap.innerHTML = conditionRowHtml({ type: 'textContains', value: '' });
@@ -989,32 +1402,53 @@
         }
     }
 
-    function renderEditor(check) {
-        var conditionsHtml = (check.conditions.length ? check.conditions : [{ type: 'textContains', value: '' }]).map(function (condition) {
+    // Shared definition editor for 資料檢查 and 關注組合 (same fields/modes;
+    // kind only changes action data-attrs + delete label + default empty name).
+    function renderEditor(item, kind) {
+        var isWatch = kind === 'watch';
+        var conditions = (item && item.conditions && item.conditions.length)
+            ? item.conditions
+            : [{ type: 'textContains', value: '' }];
+        var conditionsHtml = conditions.map(function (condition) {
             return conditionRowHtml(condition);
         }).join('');
+        var mode = normalizeCheckMode(item && item.mode);
+        var perSelected = mode === 'perQuestion' ? ' selected' : '';
+        var crossSelected = mode === 'crossPaperSameYear' ? ' selected' : '';
+        var itemId = escapeAttr(item && item.id);
+        var saveAttr = isWatch ? 'data-dc-watch-save' : 'data-dc-save';
+        var cancelAttr = isWatch ? 'data-dc-watch-cancel' : 'data-dc-cancel';
+        var deleteAttr = isWatch ? 'data-dc-watch-delete' : 'data-dc-delete';
+        var deleteLabel = isWatch ? '刪除關注' : '刪除檢查';
 
         return ''
             + '<div class="data-checks-editor">'
             + '  <label class="data-checks-field">'
             + '    <span>標題</span>'
-            + '    <input type="text" data-dc-name value="' + escapeAttr(check.name) + '" maxlength="120">'
+            + '    <input type="text" data-dc-name value="' + escapeAttr(item && item.name) + '" maxlength="120">'
+            + '  </label>'
+            + '  <label class="data-checks-field">'
+            + '    <span>檢查模式</span>'
+            + '    <select data-dc-mode aria-label="檢查模式">'
+            + '      <option value="perQuestion"' + perSelected + '>普通檢查</option>'
+            + '      <option value="crossPaperSameYear"' + crossSelected + '>同年跨卷重疊</option>'
+            + '    </select>'
             + '  </label>'
             + '  <div class="data-checks-field">'
             + '    <div class="data-checks-field-head">'
             + '      <span>條件（全部 AND；每列選 包含/不包括、欄位、值）</span>'
-            + '      <button type="button" class="btn btn-outline-primary btn-sm" data-dc-add-cond="' + escapeAttr(check.id) + '">＋ 條件</button>'
+            + '      <button type="button" class="btn btn-outline-primary btn-sm" data-dc-add-cond="' + itemId + '">＋ 條件</button>'
             + '    </div>'
             + '    <div class="data-checks-cond-list">' + conditionsHtml + '</div>'
             + '  </div>'
             + '  <label class="data-checks-field">'
             + '    <span>例外題號（每行一個，格式如 DSE-2026-P1-01）</span>'
-            + '    <textarea data-dc-exceptions rows="4" placeholder="DSE-2026-P1-01">' + escapeHtml((check.exceptions || []).join('\n')) + '</textarea>'
+            + '    <textarea data-dc-exceptions rows="4" placeholder="DSE-2026-P1-01">' + escapeHtml(((item && item.exceptions) || []).join('\n')) + '</textarea>'
             + '  </label>'
             + '  <div class="data-checks-edit-actions">'
-            + '    <button type="button" class="btn btn-primary btn-sm" data-dc-save="' + escapeAttr(check.id) + '">儲存</button>'
-            + '    <button type="button" class="btn btn-secondary btn-sm" data-dc-cancel="' + escapeAttr(check.id) + '">取消</button>'
-            + '    <button type="button" class="btn btn-secondary btn-sm" data-dc-delete="' + escapeAttr(check.id) + '">刪除檢查</button>'
+            + '    <button type="button" class="btn btn-primary btn-sm" ' + saveAttr + '="' + itemId + '">儲存</button>'
+            + '    <button type="button" class="btn btn-secondary btn-sm" ' + cancelAttr + '="' + itemId + '">取消</button>'
+            + '    <button type="button" class="btn btn-secondary btn-sm" ' + deleteAttr + '="' + itemId + '">' + deleteLabel + '</button>'
             + '  </div>'
             + '</div>';
     }
@@ -1055,13 +1489,27 @@
 
                 if (editingCheckId === check.id) {
                     var editorWrap = document.createElement('div');
-                    editorWrap.innerHTML = renderEditor(check);
+                    editorWrap.innerHTML = renderEditor(check, 'check');
                     row.appendChild(editorWrap.firstChild);
                 } else {
                     var summary = document.createElement('p');
                     summary.className = 'data-checks-row-summary';
-                    summary.textContent = conditionSummary(check) || '（尚未設定條件）';
+                    var modeText = checkModeLabel(check.mode);
+                    var condText = conditionSummary(check) || '（尚未設定條件）';
+                    summary.textContent = modeText + ' · ' + condText;
                     row.appendChild(summary);
+
+                    if (normalizeCheckMode(check.mode) === 'crossPaperSameYear') {
+                        var hitNote = document.createElement('p');
+                        hitNote.className = 'data-checks-hit-groups';
+                        var groups = result.hitGroups || [];
+                        if (groups.length) {
+                            hitNote.textContent = '重疊年份：' + groups.map(formatHitGroupLabel).join('；');
+                        } else {
+                            hitNote.textContent = '重疊年份：目前沒有同年跨卷命中';
+                        }
+                        row.appendChild(hitNote);
+                    }
 
                     var actions = document.createElement('div');
                     actions.className = 'data-checks-row-actions';
@@ -1131,18 +1579,261 @@
         }
     }
 
+
+    function newWatchId() {
+        return 'watch-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function readWatchEditorForm(watchId) {
+        return readDefinitionForm(watchId, 'watch');
+    }
+
+    async function addBlankWatch() {
+        if (!canSeeDataChecks() || mutationsLocked) return;
+        loadActiveWatches();
+        var watch = {
+            id: newWatchId(),
+            name: '新關注',
+            mode: 'perQuestion',
+            conditions: [{ include: true, field: 'text', value: '', type: 'textContains' }],
+            exceptions: []
+        };
+        activeWatches.push(watch);
+        unsavedWatchDraftIds[watch.id] = true;
+        editingWatchId = watch.id;
+        renderFromCache();
+        var nameInput = overlay && overlay.querySelector(
+            '[data-watch-id="' + watch.id + '"] [data-dc-name]'
+        );
+        if (nameInput) {
+            nameInput.focus();
+            nameInput.select();
+        }
+    }
+
+    function deleteWatch(watchId) {
+        if (!canSeeDataChecks() || mutationsLocked) return;
+        loadActiveWatches();
+        var next = activeWatches.filter(function (watch) { return watch.id !== watchId; });
+        if (next.length === activeWatches.length) return;
+        if (!window.confirm('刪除此關注組合？')) return;
+        var wasDraft = !!unsavedWatchDraftIds[watchId];
+        activeWatches = next;
+        if (editingWatchId === watchId) editingWatchId = null;
+        delete unsavedWatchDraftIds[watchId];
+        if (!wasDraft) persistWatchesLocal();
+        renderFromCache();
+    }
+
+    function saveEditedWatch(watchId) {
+        if (!canSeeDataChecks() || mutationsLocked) return;
+        loadActiveWatches();
+        var edited = readWatchEditorForm(watchId);
+        if (!edited) return;
+        if (!edited.conditions.length) {
+            window.alert('請至少保留一項條件。');
+            return;
+        }
+        var found = false;
+        activeWatches = activeWatches.map(function (watch) {
+            if (watch.id !== watchId) return watch;
+            found = true;
+            return edited;
+        });
+        if (!found) activeWatches.push(edited);
+        delete unsavedWatchDraftIds[watchId];
+        editingWatchId = null;
+        persistWatchesLocal();
+        renderFromCache();
+    }
+
+    function applyWatchCombo(watchId) {
+        if (!canSeeDataChecks()) {
+            refreshDataChecksVisibility();
+            return;
+        }
+        loadActiveWatches();
+        var watch = null;
+        (activeWatches || []).forEach(function (item) {
+            if (item && item.id === watchId) watch = item;
+        });
+        if (!watch || !watch.conditions || !watch.conditions.length) {
+            window.alert('此關注組合尚未設定條件。');
+            return;
+        }
+        var questions = Array.isArray(cachedQuestions) ? cachedQuestions : [];
+        var result = evaluateCheck(questions, watch);
+        var ids = (result.needsHandling || []).filter(function (qid) {
+            return qid && qid !== '(無編號)';
+        });
+        // crossPaperSameYear (and exceptions) need the evaluated ID set;
+        // plain perQuestion with no exceptions can still use advanced filter.
+        var useIdSet = normalizeCheckMode(watch.mode) === 'crossPaperSameYear'
+            || ((watch.exceptions || []).length > 0);
+        if (useIdSet) {
+            if (!ids.length) {
+                window.alert('此關注組合目前沒有符合題目。');
+                return;
+            }
+            closeDataChecksPanel();
+            if (typeof applyQuestionIdSetFilter === 'function') {
+                applyQuestionIdSetFilter(ids, {
+                    label: '關注：' + watch.name + ' · 符合 ' + ids.length + ' 題',
+                    source: 'watch-combo'
+                });
+            } else {
+                window.alert('題目集合篩選尚未載入。');
+            }
+            return;
+        }
+        closeDataChecksPanel();
+        if (typeof applyAdvancedConditionFilter === 'function') {
+            applyAdvancedConditionFilter(watch.conditions, {
+                clearIdSet: false,
+                label: '關注：' + watch.name
+            });
+        } else {
+            window.alert('進階篩選尚未載入。');
+        }
+    }
+
+    function renderWatches(questions) {
+        var body = document.getElementById('data-checks-body');
+        var note = document.getElementById('data-checks-footer-note');
+        if (!body) return;
+        body.textContent = '';
+        loadActiveWatches();
+        var watches = activeWatches || [];
+        if (!watches.length) {
+            var empty = document.createElement('p');
+            empty.className = 'data-checks-empty';
+            empty.textContent = '尚未設定關注組合。按上方「新增關注」儲存想留意的篩選條件。';
+            body.appendChild(empty);
+        } else {
+            watches.forEach(function (watch) {
+                var result = evaluateCheck(questions, watch);
+                var matchCount = result.needsCount;
+                var row = document.createElement('section');
+                row.className = 'data-checks-row';
+                row.setAttribute('data-watch-id', watch.id);
+
+                var head = document.createElement('div');
+                head.className = 'data-checks-row-head';
+                var title = document.createElement('h3');
+                title.className = 'data-checks-row-title';
+                title.textContent = watch.name;
+                head.appendChild(title);
+
+                var counts = document.createElement('div');
+                counts.className = 'data-checks-counts';
+                counts.innerHTML = ''
+                    + '<button type="button" class="data-checks-count is-watch" data-dc-watch-apply="' + escapeAttr(watch.id) + '"'
+                    + ' title="套用此關注組合到題目列表">符合 <strong>' + matchCount + '</strong></button>'
+                    + '<span class="data-checks-count is-exceptions">例外 <strong>' + result.exceptionCount + '</strong></span>';
+                head.appendChild(counts);
+                row.appendChild(head);
+
+                if (editingWatchId === watch.id) {
+                    var editorWrap = document.createElement('div');
+                    editorWrap.innerHTML = renderEditor(watch, 'watch');
+                    row.appendChild(editorWrap.firstChild);
+                } else {
+                    var summary = document.createElement('p');
+                    summary.className = 'data-checks-row-summary';
+                    var modeText = checkModeLabel(watch.mode);
+                    var condText = conditionSummary(watch) || '（尚未設定條件）';
+                    summary.textContent = modeText + ' · ' + condText;
+                    row.appendChild(summary);
+
+                    if (normalizeCheckMode(watch.mode) === 'crossPaperSameYear') {
+                        var hitNote = document.createElement('p');
+                        hitNote.className = 'data-checks-hit-groups';
+                        var groups = result.hitGroups || [];
+                        if (groups.length) {
+                            hitNote.textContent = '重疊年份：' + groups.map(formatHitGroupLabel).join('；');
+                        } else {
+                            hitNote.textContent = '重疊年份：目前沒有同年跨卷命中';
+                        }
+                        row.appendChild(hitNote);
+                    }
+
+                    var actions = document.createElement('div');
+                    actions.className = 'data-checks-row-actions';
+                    actions.innerHTML = ''
+                        + '<button type="button" class="btn btn-outline-primary btn-sm" data-dc-watch-apply="' + escapeAttr(watch.id) + '"'
+                        + (matchCount ? '' : ' disabled')
+                        + '>套用篩選'
+                        + (matchCount ? ('（' + matchCount + '）') : '')
+                        + '</button>'
+                        + '<button type="button" class="btn btn-outline-primary btn-sm" data-dc-watch-edit="' + escapeAttr(watch.id) + '">編輯</button>'
+                        + '<button type="button" class="btn btn-secondary btn-sm" data-dc-watch-delete="' + escapeAttr(watch.id) + '">刪除</button>';
+                    row.appendChild(actions);
+
+                    var details = document.createElement('details');
+                    details.className = 'data-checks-ids';
+                    if (openDetails['watch:' + watch.id]) details.open = true;
+                    details.addEventListener('toggle', function () {
+                        openDetails['watch:' + watch.id] = details.open;
+                    });
+                    var summaryEl = document.createElement('summary');
+                    summaryEl.textContent = matchCount
+                        ? ('查看符合題目編號（' + matchCount + '）— 點編號可篩選該題')
+                        : '沒有符合題目';
+                    details.appendChild(summaryEl);
+                    if (matchCount) {
+                        var list = document.createElement('ul');
+                        list.className = 'data-checks-id-list';
+                        result.needsHandling.forEach(function (id) {
+                            var item = document.createElement('li');
+                            if (id === '(無編號)') {
+                                item.textContent = id;
+                            } else {
+                                var btn = document.createElement('button');
+                                btn.type = 'button';
+                                btn.className = 'data-checks-qid';
+                                btn.setAttribute('data-dc-qid', id);
+                                btn.title = '用題目 ID 篩選顯示此題';
+                                btn.textContent = id;
+                                item.appendChild(btn);
+                            }
+                            list.appendChild(item);
+                        });
+                        details.appendChild(list);
+                    } else {
+                        var none = document.createElement('p');
+                        none.className = 'data-checks-empty';
+                        none.textContent = '目前沒有符合的題目。';
+                        details.appendChild(none);
+                    }
+                    row.appendChild(details);
+                }
+                body.appendChild(row);
+            });
+        }
+        if (note) {
+            var base = '已載入 ' + (questions || []).length + ' 題 · 共 ' + watches.length + ' 項關注 · 本機儲存';
+            note.setAttribute('data-dc-base', base);
+            note.textContent = checksStatusText ? (base + ' · ' + checksStatusText) : base;
+        }
+    }
+
     function renderFromCache() {
         if (!canSeeDataChecks()) {
             refreshDataChecksVisibility();
             return;
         }
-        loadActiveChecks();
         var questions = Array.isArray(cachedQuestions) ? cachedQuestions : [];
+        if (activePanelTab === 'watches') {
+            renderWatches(questions);
+            return;
+        }
+        loadActiveChecks();
         var results = activeChecks.map(function (check) {
             return evaluateCheck(questions, check);
         });
         renderResults(results, questions.length);
     }
+
 
     async function loadQuestionsForChecks() {
         var questions = [];
@@ -1171,9 +1862,15 @@
         overlay.hidden = false;
         document.body.classList.add('data-checks-open');
         editingCheckId = null;
+        unsavedDraftIds = {};
+        editingWatchId = null;
+        unsavedWatchDraftIds = {};
+        activeWatches = null;
+        activePanelTab = 'checks';
         checksStatusText = '';
         loadChecksFromLocalCache();
         markChecksSynced(activeChecks);
+        updatePanelChrome();
 
         var autoDownload = shouldAutoDownloadOnOpen();
         if (autoDownload) {
@@ -1222,10 +1919,27 @@
             + '  flex: 0 0 auto; width: 36px; height: 36px; border: 1px solid var(--border-light);'
             + '  border-radius: 999px; background: #fff; color: var(--text-color); font-size: 22px; line-height: 1;'
             + '}'
+            + '.data-checks-tabs {'
+            + '  display: flex; gap: 0; padding: 0 18px;'
+            + '  border-bottom: 1px solid var(--border-light); background: #fff;'
+            + '}'
+            + '.data-checks-tab {'
+            + '  appearance: none; border: 0; border-bottom: 2px solid transparent;'
+            + '  background: transparent; padding: 10px 14px; font: inherit; font-size: 14px;'
+            + '  cursor: pointer; color: #556677;'
+            + '}'
+            + '.data-checks-tab.is-active {'
+            + '  border-bottom-color: var(--primary-color); color: var(--primary-color); font-weight: 700;'
+            + '}'
             + '.data-checks-toolbar {'
             + '  display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 18px;'
             + '  border-bottom: 1px solid var(--border-light); background: #fff;'
             + '}'
+            + '.data-checks-count.is-watch {'
+            + '  background: #eef6ff; border-color: #bfd6f0; color: var(--secondary-color);'
+            + '  cursor: pointer; font: inherit;'
+            + '}'
+            + '.data-checks-count.is-watch:hover { background: #e0effc; }'
             + '.data-checks-body { flex: 1; min-height: 0; overflow: auto; padding: 16px 18px 24px; background: #f4f7fb; }'
             + '.data-checks-row {'
             + '  margin-bottom: 12px; padding: 14px 16px; border: 1px solid #d7e3ef;'
@@ -1263,10 +1977,11 @@
             + '.data-checks-field { display: grid; gap: 6px; font-size: 13px; color: var(--text-color); }'
             + '.data-checks-field > span, .data-checks-field-head span { font-weight: 700; color: var(--primary-color); }'
             + '.data-checks-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }'
-            + '.data-checks-field input[type="text"], .data-checks-field textarea, .data-checks-cond-row input[type="text"] {'
+            + '.data-checks-field input[type="text"], .data-checks-field textarea, .data-checks-field select, .data-checks-cond-row input[type="text"] {'
             + '  width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #d7e3ef;'
             + '  border-radius: 8px; font: inherit; color: inherit; background: #fff;'
             + '}'
+            + '.data-checks-hit-groups { margin: 6px 0 0; color: #9a3412; font-size: 13px; line-height: 1.55; font-weight: 600; }'
             + '.data-checks-field textarea { resize: vertical; min-height: 88px;'
             + '  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }'
             + '.data-checks-cond-list { display: grid; gap: 10px; }'

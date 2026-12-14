@@ -14,16 +14,25 @@
  *   GITHUB_OWNER
  *   GITHUB_REPO
  *   GITHUB_BRANCH        (optional; main when empty)
- *   GITHUB_DATA_PATH     (under shared prefix; shape data/database.json → shared/data/database.json)
+ *   GITHUB_DATA_PATH     (obsolete for bank I/O; publisher shards are fixed paths.
+ *                         Left unread by upload/download/approve. Migration: was
+ *                         data/database.json → shared/data/database.json.)
  *   GITHUB_AI_BACKUP_DIR (inside each user's folder; shape ai-backups)
  *   GITHUB_SHARED_PREFIX (optional; shared when empty)
  *   GITHUB_READ_TOKEN    (optional; fine-grained Contents: Read only — browser direct reads)
  *   GITHUB_APP_ID / GITHUB_APP_INSTALLATION_ID / GITHUB_APP_PRIVATE_KEY
  *                        (optional; preferred short-lived installation tokens for browser reads)
  *
- * Question-bank upload/download is shared for every githubSync user:
- *   <GITHUB_SHARED_PREFIX>/<GITHUB_DATA_PATH>
- *   e.g. shared/data/database.json
+ * Question-bank upload/download is shared for every githubSync user.
+ * Live files are publisher shards only:
+ *   <GITHUB_SHARED_PREFIX>/data/database-hkeaa.json
+ *   <GITHUB_SHARED_PREFIX>/data/database-aristo.json
+ * Combined shared/data/database.json is obsolete (D4–D12) and is not read or
+ * written. syncDataUpload accepts dirty shard files only. Legacy body.data and
+ * data/database.json are rejected (combined_retired). Empty shard payloads are
+ * refused (no silent wipe). syncDataDownload returns a shards merge:
+ * mockTests → hkeaa+aristo; otherwise HKEAA only. A missing required shard or
+ * unequal shard schemaVersion fails clearly (no combined fallback).
  * Username is required for auth only and must not appear in the bank path.
  * Bank paths under users/ are rejected.
  * Admin data-checks (ken only, githubSync) use a sibling shared file:
@@ -37,9 +46,12 @@
  * 回報問題 (any known user; admin list):
  *   <GITHUB_SHARED_PREFIX>/data/issue-reports.json
  *   e.g. shared/data/issue-reports.json
- * 分題提案 staging (propose never writes bank; approve patches database.json):
+ * 分題提案 staging (propose never writes bank; approve patches the owning shard only):
  *   <GITHUB_SHARED_PREFIX>/data/question-parts-proposals.json
  *   e.g. shared/data/question-parts-proposals.json
+ * 分類提案 staging (concepts / stemPatterns; pause at 200 pending):
+ *   <GITHUB_SHARED_PREFIX>/data/classification-proposals.json
+ *   e.g. shared/data/classification-proposals.json
  * Personal preferences (known user; getUserSettings / saveUserSettings):
  *   users/<username>/settings.json
  * Model-reply (AI出題) backups stay personal:
@@ -57,7 +69,13 @@
  *
  * Shared diagrams, the question bank, and paper packs live under the same prefix.
  * GITHUB_SHARED_PREFIX defaults to shared. The site asks for a relative path
- * such as data/database.json, diagrams/…, originals/…, or papers/….
+ * such as data/database-hkeaa.json, data/database-aristo.json,
+ * diagrams/…, originals/…, or papers/….
+ * data/database.json is retired and fetchSharedAsset rejects it.
+ * Publisher shards are the bank. database-aristo.json is mockTests-only
+ * (sharedMockOnly_). Client load is shards-only (mock merges both; else HKEAA).
+ * Upload writes dirty publisher shards only.
+ * Approve bank patches write the owning shard only.
  * The script reads <prefix>/<relative path> and will not read users/.
  * A static host such as GitHub Pages cannot read a private repository:
  * raw file URLs for a private repo answer 404 unless a token is sent, and
@@ -133,6 +151,14 @@
  *   bulkApproveQuestionPartsProposals → handleBulkApproveQuestionPartsProposals_ (admin; bank patch)
  *   rejectQuestionPartsProposal     → handleRejectQuestionPartsProposal_  (admin)
  *   bulkRejectQuestionPartsProposals  → handleBulkRejectQuestionPartsProposals_  (admin)
+ * 分類提案 staging (shared/data/classification-proposals.json; concepts / stemPatterns):
+ *   listClassificationProposals       → handleListClassificationProposals_       (admin)
+ *   submitClassificationProposal      → handleSubmitClassificationProposal_      (admin|githubSync; soft warn≥200)
+ *   approveClassificationProposal     → handleApproveClassificationProposal_     (admin; shard bank patch; multi-field + blank-only)
+ *   bulkApproveClassificationProposals → handleBulkApproveClassificationProposals_ (admin; bank patch)
+ *   rejectClassificationProposal      → handleRejectClassificationProposal_      (admin; optional rejectFields keeps other fields)
+ *   bulkRejectClassificationProposals → handleBulkRejectClassificationProposals_ (admin)
+ *   flushStagingApprovals             → handleFlushStagingApprovals_             (admin; validate-all then one write/file)
  * Personal user settings (users/<username>/settings.json; known user; not bank SCHEMA):
  *   getUserSettings  → handleGetUserSettings_
  *   saveUserSettings → handleSaveUserSettings_
@@ -143,9 +169,13 @@
  *   issueSharedReadToken → handleIssueSharedReadToken_
  *     GitHub App install token preferred (mintGithubInstallationToken_);
  *     else GITHUB_READ_TOKEN (issueGithubDirectReadCredential_)
+ * Shared asset write + vision describe (server GITHUB_TOKEN / AI proxy):
+ *   uploadSharedAsset → handleUploadSharedAsset_  (githubSync; diagrams/|originals/ only)
+ *   describeImage     → handleDescribeImage_      (ai; multimodal Poe/OpenRouter)
  * Admin Git sync (shared bank write/read via server GITHUB_TOKEN):
- *   syncDataUpload   → handleGitUpload_  (rejects schema_version_stale)
- *   syncDataDownload → handleGitDownload_ (returns schemaVersion)
+ *   syncDataUpload   → handleGitUpload_  (dirty shards only; schema gate on shards)
+ *   syncDataDownload → handleGitDownload_ (shards-only; schema from shards)
+ *   reconcileBankShards → handleReconcileBankShards_ (admin; counts + id digests)
  * Data-checks sync (ken + githubSync; shared/data/data-checks.json):
  *   syncDataChecksUpload   → handleDataChecksUpload_
  *   syncDataChecksDownload → handleDataChecksDownload_
@@ -167,7 +197,7 @@ var POE_MODEL_MAX_ = 120;
 // Dropdown presets for Poe (keep in sync with POE_MODELS in js/poe-generate-state.js).
 // Clients may also send a sanitized free-text Poe bot id (isAllowedPoeModelId_).
 // OpenRouter accepts free-text ids (validated by isAllowedOpenRouterModel_).
-var POE_ALLOWED_MODELS_ = ['Claude-Sonnet-5.5', 'GPT-6.1-Sol', 'Gemini-3.8-Flash', 'GLM-5.3-flash', 'GLM-5.3'];
+var POE_ALLOWED_MODELS_ = ['Claude-Opus-4.8', 'Claude-Sonnet-5.5', 'Grok-4.7', 'Gemini-3.8-Flash', 'Gemini-4-Hydrogen', 'MiniMax-M3', 'DeepSeek-V4-Pro', 'DeepSeek-V4-Flash', 'GPT-5.4'];
 // Ids and display names only. Prompts stay in POE_GENERATION_MODES on the client
 // and arrive as `instruction`. Keep ids and names in sync with that object.
 var POE_MODE_NAMES_ = {
@@ -242,16 +272,26 @@ function handlePost_(e) {
   if (action === 'bulkApproveQuestionPartsProposals') return handleBulkApproveQuestionPartsProposals_(body);
   if (action === 'rejectQuestionPartsProposal') return handleRejectQuestionPartsProposal_(body);
   if (action === 'bulkRejectQuestionPartsProposals') return handleBulkRejectQuestionPartsProposals_(body);
+  if (action === 'listClassificationProposals') return handleListClassificationProposals_(body);
+  if (action === 'submitClassificationProposal') return handleSubmitClassificationProposal_(body);
+  if (action === 'approveClassificationProposal') return handleApproveClassificationProposal_(body);
+  if (action === 'bulkApproveClassificationProposals') return handleBulkApproveClassificationProposals_(body);
+  if (action === 'rejectClassificationProposal') return handleRejectClassificationProposal_(body);
+  if (action === 'bulkRejectClassificationProposals') return handleBulkRejectClassificationProposals_(body);
+  if (action === 'flushStagingApprovals') return handleFlushStagingApprovals_(body);
   if (action === 'getUserSettings') return handleGetUserSettings_(body);
   if (action === 'saveUserSettings') return handleSaveUserSettings_(body);
   if (action === 'reviewStemPatterns') return handleReviewStemPatterns_(body);
   if (action === 'syncDataUpload') return handleGitUpload_(body);
   if (action === 'syncDataDownload') return handleGitDownload_(body);
+  if (action === 'reconcileBankShards') return handleReconcileBankShards_(body);
   if (action === 'syncDataChecksUpload') return handleDataChecksUpload_(body);
   if (action === 'syncDataChecksDownload') return handleDataChecksDownload_(body);
   if (action === 'fetchSharedAsset') return handleFetchShared_(body);
   if (action === 'listSharedData') return handleListShared_(body);
   if (action === 'issueSharedReadToken') return handleIssueSharedReadToken_(body);
+  if (action === 'uploadSharedAsset') return handleUploadSharedAsset_(body);
+  if (action === 'describeImage') return handleDescribeImage_(body);
   if (action === 'listAiBackups') return handleListAiBackups_(body);
   if (action === 'getAiBackup') return handleGetAiBackup_(body);
   if (action === 'listAiUsageRecords') return handleListAiUsageRecords_(body);
@@ -629,14 +669,13 @@ function handleGenerate_(body) {
     return finalizeGeneratePayload_(result, backupName, requestId);
   } catch (err) {
     releaseIntervalSlot_(username);
-    var code = classifyFetchError_(err);
+    var fail = upstreamFailurePayload_(err);
     safeLog_(err);
     writeLog_({
       username: username,
       action: 'generateQuestions',
       success: false,
-      metadata: {
-        error: code,
+      metadata: mergeUpstreamFailureMeta_({
         model: model,
         provider: provider,
         modeId: modeId,
@@ -646,9 +685,9 @@ function handleGenerate_(body) {
         instructionProvidedChars: instructionMeta.providedChars,
         customInstruction: instructionMeta.custom,
         source: source
-      }
+      }, err)
     }, true);
-    return { ok: false, error: code };
+    return fail;
   }
 }
 
@@ -840,23 +879,22 @@ function handleContinueGeneration_(body) {
     return finalizeGeneratePayload_(result, backupName, requestId);
   } catch (err) {
     releaseIntervalSlot_(username);
-    var code = classifyFetchError_(err);
+    var fail = upstreamFailurePayload_(err);
     safeLog_(err);
     writeLog_({
       username: username,
       action: 'continueGeneration',
       success: false,
-      metadata: {
-        error: code,
+      metadata: mergeUpstreamFailureMeta_({
         model: model,
         provider: provider,
         modeId: modeId,
         durationMs: Date.now() - started,
         source: source,
         messageCount: packedMessages.messageCount
-      }
+      }, err)
     }, true);
-    return { ok: false, error: code };
+    return fail;
   }
 }
 
@@ -977,10 +1015,7 @@ function mutateAiExplanationsStore_(username, message, mutator) {
     }
     safeLog_(err);
     releaseGitSlot_(username);
-    var code = err && err.code ? err.code : 'github_error';
-    if (code === 'payload_too_large') return gitClientError_('payload_too_large');
-    if (code === 'github_not_found') return gitClientError_('github_not_found');
-    return gitClientError_('github_error');
+    return gitClientErrorFromThrown_(err);
   }
 }
 
@@ -1228,15 +1263,19 @@ function handleGenerateAiExplanation_(body) {
     };
   } catch (err) {
     releaseIntervalSlot_(username);
-    var code = classifyFetchError_(err);
+    var fail = upstreamFailurePayload_(err);
     safeLog_(err);
     writeLog_({
       username: username,
       action: 'generateAiExplanation',
       success: false,
-      metadata: { error: code, questionId: questionId, model: model, detailLevel: detailLevel }
+      metadata: mergeUpstreamFailureMeta_({
+        questionId: questionId,
+        model: model,
+        detailLevel: detailLevel
+      }, err)
     }, true);
-    return { ok: false, error: code };
+    return fail;
   }
 }
 
@@ -1647,10 +1686,7 @@ function mutateIssueReportsStore_(username, message, mutator) {
     }
     safeLog_(err);
     releaseGitSlot_(username);
-    var code = err && err.code ? err.code : 'github_error';
-    if (code === 'payload_too_large') return gitClientError_('payload_too_large');
-    if (code === 'github_not_found') return gitClientError_('github_not_found');
-    return gitClientError_('github_error');
+    return gitClientErrorFromThrown_(err);
   }
 }
 
@@ -2000,32 +2036,172 @@ function removePartsProposalAt_(store, index) {
   return removed;
 }
 
-function readSharedBankForPartsApprove_(cfg) {
-  var path = githubSharedBankPath_(cfg);
-  if (!path) throw gitFail_('github_error');
-  var read = githubReadText_(cfg, path);
-  var parsed;
+// --- Approve bank workspace (owning shard only; combined retired D6/D11) ---
+// Resolve questionId across HKEAA / 雅集 shards. Write only shards whose questions changed.
+function tryReadBankFile_(cfg, path) {
+  if (!path) return null;
   try {
-    parsed = JSON.parse(read.text);
-  } catch (ignore) {
-    throw gitFail_('github_error');
+    var read = githubReadText_(cfg, path);
+    var parsed;
+    try {
+      parsed = JSON.parse(read.text);
+    } catch (ignore) {
+      return null;
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    if (!Array.isArray(parsed.questions)) parsed.questions = [];
+    return { bank: parsed, sha: read.sha || '', path: path };
+  } catch (err) {
+    if (err && err.code === 'github_not_found') return null;
+    throw err;
   }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw gitFail_('github_error');
+}
+
+function githubSharedBankShardPath_(cfg, key) {
+  var prefix = githubSharedPrefix_(cfg);
+  if (!prefix) return '';
+  var rel = '';
+  if (key === 'hkeaa') rel = 'data/database-hkeaa.json';
+  else if (key === 'aristo') rel = 'data/database-aristo.json';
+  else return '';
+  var full = joinGithubPath_(prefix, rel);
+  if (!full || full === 'users' || full.indexOf('users/') === 0) return '';
+  if (!githubPathOk_(full)) return '';
+  return full;
+}
+
+function publisherShardKeyForApprove_(publisher) {
+  var p = String(publisher == null ? '' : publisher).trim();
+  if (p === 'HKEAA') return 'hkeaa';
+  if (p === '雅集出版社') return 'aristo';
+  return '';
+}
+
+function readSharedBankForPartsApprove_(cfg) {
+  var hkeaaPath = githubSharedBankShardPath_(cfg, 'hkeaa');
+  var aristoPath = githubSharedBankShardPath_(cfg, 'aristo');
+  if (!hkeaaPath || !aristoPath) throw gitFail_('github_error');
+  var hkeaa = tryReadBankFile_(cfg, hkeaaPath);
+  var aristo = tryReadBankFile_(cfg, aristoPath);
+  if (!hkeaa) {
+    throw gitFail_('shards_missing', null, {
+      message: 'HKEAA 分片缺失或無法讀取（data/database-hkeaa.json）。已停止，不會改讀合併題庫。'
+    });
   }
-  if (!Array.isArray(parsed.questions)) parsed.questions = [];
-  return { bank: parsed, sha: read.sha || '', path: path };
+  if (!aristo) {
+    throw gitFail_('shards_missing', null, {
+      message: '雅集分片缺失或無法讀取（data/database-aristo.json）。已停止，不會改讀合併題庫。'
+    });
+  }
+  var hv = readBankSchemaVersion_(hkeaa.bank);
+  var av = readBankSchemaVersion_(aristo.bank);
+  if (hv !== av) {
+    var inconsistent = gitFail_('schema_inconsistent', null, {
+      message: '分片 schemaVersion 不一致（HKEAA ' + hv + '／雅集 ' + av + '）。已停止，不會改寫合併題庫。'
+    });
+    inconsistent.cloudSchemaVersion = Math.max(hv, av);
+    throw inconsistent;
+  }
+  var questions = [];
+  var i;
+  for (i = 0; i < hkeaa.bank.questions.length; i++) questions.push(hkeaa.bank.questions[i]);
+  for (i = 0; i < aristo.bank.questions.length; i++) questions.push(aristo.bank.questions[i]);
+  var viewBank = {
+    version: hkeaa.bank.version || aristo.bank.version || '1.0',
+    schemaVersion: hv,
+    exportDate: hkeaa.bank.exportDate || '',
+    questions: questions,
+    questionCount: questions.length
+  };
+  var keys = Object.keys(hkeaa.bank);
+  for (var k = 0; k < keys.length; k++) {
+    var key = keys[k];
+    if (key === 'questions' || key === 'questionCount' || key === 'exportDate') continue;
+    if (!Object.prototype.hasOwnProperty.call(viewBank, key)) viewBank[key] = hkeaa.bank[key];
+  }
+  viewBank.__approveWs = {
+    hkeaa: hkeaa,
+    aristo: aristo,
+    hkeaaSnapshot: JSON.stringify(hkeaa.bank.questions || []),
+    aristoSnapshot: JSON.stringify(aristo.bank.questions || [])
+  };
+  return {
+    bank: viewBank,
+    sha: hkeaa.sha || aristo.sha || '',
+    path: hkeaaPath
+  };
 }
 
 function writeSharedBankForPartsApprove_(cfg, bank, message) {
-  var path = githubSharedBankPath_(cfg);
-  if (!path) throw gitFail_('github_error');
-  bank.exportDate = new Date().toISOString();
-  bank.questionCount = Array.isArray(bank.questions) ? bank.questions.length : 0;
-  var text = JSON.stringify(bank);
-  if (utf8Length_(text) > GITHUB_DATA_MAX_BYTES_) throw gitFail_('payload_too_large');
-  var written = githubWriteText_(cfg, path, text, message || 'Approve question parts proposal');
-  return { sha: written.sha, path: path };
+  var ws = bank && bank.__approveWs;
+  if (!ws || !ws.hkeaa || !ws.hkeaa.path || !ws.aristo || !ws.aristo.path) {
+    throw gitFail_('github_error', null, {
+      message: 'Approve 需要出版社分片。合併題庫已停用。'
+    });
+  }
+  var hkeaaQs = [];
+  var aristoQs = [];
+  var unknown = [];
+  var list = Array.isArray(bank.questions) ? bank.questions : [];
+  var i;
+  for (i = 0; i < list.length; i++) {
+    var q = list[i];
+    var key = publisherShardKeyForApprove_(q && q.publisher);
+    if (key === 'hkeaa') hkeaaQs.push(q);
+    else if (key === 'aristo') aristoQs.push(q);
+    else unknown.push(q);
+  }
+  if (unknown.length) {
+    throw gitFail_('bad_request', null, {
+      message: 'Approve write refused: question publisher not HKEAA/雅集出版社 ('
+        + unknown.length + ')'
+    });
+  }
+
+  function cloneShell_(source, questions) {
+    var out = {};
+    if (source && typeof source === 'object' && !Array.isArray(source)) {
+      var sk = Object.keys(source);
+      for (var s = 0; s < sk.length; s++) {
+        var skk = sk[s];
+        if (skk === 'questions' || skk === 'questionCount' || skk === 'exportDate') continue;
+        if (skk === '__approveWs') continue;
+        out[skk] = source[skk];
+      }
+    }
+    out.questions = questions;
+    out.questionCount = questions.length;
+    if (typeof out.schemaVersion !== 'number') out.schemaVersion = readBankSchemaVersion_(bank);
+    return out;
+  }
+
+  var msg = message || 'Approve bank patch';
+  var last = { sha: ws.hkeaa.sha || '', path: ws.hkeaa.path };
+  var wrote = false;
+
+  function maybeWrite_(file, questions, snapshot, label) {
+    var next = JSON.stringify(questions);
+    if (next === snapshot) return;
+    var beforeCount = 0;
+    try {
+      var before = JSON.parse(snapshot || '[]');
+      if (Array.isArray(before)) beforeCount = before.length;
+    } catch (ignore) {}
+    if (questions.length === 0 && beforeCount > 0) {
+      throw gitFail_('bad_request', null, {
+        message: 'Refuse emptying ' + label + ' shard on approve'
+      });
+    }
+    var payload = cloneShell_(file.bank, questions);
+    last = writeBankFilePayload_(cfg, file.path, payload, msg + ' [' + label + ']');
+    file.bank = payload;
+    wrote = true;
+  }
+
+  maybeWrite_(ws.hkeaa, hkeaaQs, ws.hkeaaSnapshot, 'hkeaa');
+  maybeWrite_(ws.aristo, aristoQs, ws.aristoSnapshot, 'aristo');
+  if (!wrote) return { sha: last.sha, path: last.path };
+  return { sha: last.sha, path: last.path };
 }
 
 function findBankQuestionIndex_(bank, questionId) {
@@ -2220,10 +2396,7 @@ function mutateQuestionPartsProposalsStore_(username, message, mutator) {
     }
     safeLog_(err);
     releaseGitSlot_(username);
-    var code = err && err.code ? err.code : 'github_error';
-    if (code === 'payload_too_large') return gitClientError_('payload_too_large');
-    if (code === 'github_not_found') return gitClientError_('github_not_found');
-    return gitClientError_('github_error');
+    return gitClientErrorFromThrown_(err);
   }
 }
 
@@ -2238,7 +2411,7 @@ function handleApproveQuestionPartsProposal_(body) {
   if (!proposalId && !questionIdHint) return { ok: false, error: 'bad_request' };
 
   var cfg = githubConfig_();
-  if (!githubDataReady_(cfg) || !githubSharedBankPath_(cfg)) {
+  if (!githubDataReady_(cfg)) {
     return gitClientError_('github_not_configured');
   }
   if (!takeGitSlot_(username, 8)) return gitClientError_('rate_limited');
@@ -2364,10 +2537,7 @@ function handleApproveQuestionPartsProposal_(body) {
     }
     safeLog_(err);
     releaseGitSlot_(username);
-    var code = err && err.code ? err.code : 'github_error';
-    if (code === 'payload_too_large') return gitClientError_('payload_too_large');
-    if (code === 'github_not_found') return gitClientError_('github_not_found');
-    return gitClientError_('github_error');
+    return gitClientErrorFromThrown_(err);
   }
 }
 
@@ -2396,7 +2566,7 @@ function handleBulkApproveQuestionPartsProposals_(body) {
     || body.confirmOverwrite === 1;
 
   var cfg = githubConfig_();
-  if (!githubDataReady_(cfg) || !githubSharedBankPath_(cfg)) {
+  if (!githubDataReady_(cfg)) {
     return gitClientError_('github_not_configured');
   }
   if (!takeGitSlot_(username, 8)) return gitClientError_('rate_limited');
@@ -2566,10 +2736,7 @@ function handleBulkApproveQuestionPartsProposals_(body) {
     }
     safeLog_(err);
     releaseGitSlot_(username);
-    var code = err && err.code ? err.code : 'github_error';
-    if (code === 'payload_too_large') return gitClientError_('payload_too_large');
-    if (code === 'github_not_found') return gitClientError_('github_not_found');
-    return gitClientError_('github_error');
+    return gitClientErrorFromThrown_(err);
   }
 }
 
@@ -2681,6 +2848,1309 @@ function handleRejectQuestionPartsProposal_(body) {
   };
 }
 
+// === 分類提案 staging (shared/data/classification-proposals.json) ===
+// Agents propose concepts / stemPatterns here. Only approve patches the shared
+// bank (database.json). Propose never touches the bank. Pending-only file:
+// Multi-field staging (list/scalar/parts). Blank-only fields skip when filled.
+// approve and reject both remove staging fields/rows. Intake pauses at 200 pending.
+
+var CLASSIFICATION_PROPOSALS_REL_PATH_ = 'data/classification-proposals.json';
+var CLASSIFICATION_PROPOSALS_MAX_BYTES_ = 2000000;
+var CLASSIFICATION_PROPOSALS_MAX_ITEMS_ = 5000;
+var CLASSIFICATION_PROPOSALS_SCHEMA_VERSION_ = 1;
+var CLASSIFICATION_PROPOSALS_PAUSE_THRESHOLD_ = 200;
+// Bank field keys + kinds. blankOnly = propose/approve only when bank value empty.
+var CLASSIFICATION_FIELD_META_ = {
+  concepts: { kind: 'list', label: '概念', blankOnly: false },
+  stemPatterns: { kind: 'list', label: '題幹模式', blankOnly: false },
+  patterns: { kind: 'list', label: '題型', blankOnly: false },
+  graphType: { kind: 'scalar', label: '圖表類型', blankOnly: false },
+  tableType: { kind: 'scalar', label: '表格類型', blankOnly: false },
+  calculationType: { kind: 'scalar', label: '計算類型', blankOnly: false },
+  multipleSelectionType: { kind: 'scalar', label: '複選類型', blankOnly: false },
+  AristochapterClassification: { kind: 'list', label: 'Chapters', blankOnly: true },
+  curriculumClassification: { kind: 'list', label: '課程分類', blankOnly: true },
+  questionParts: { kind: 'parts', label: '分題', blankOnly: true }
+};
+var CLASSIFICATION_ALLOWED_FIELDS_ = (function () {
+  var out = {};
+  Object.keys(CLASSIFICATION_FIELD_META_).forEach(function (k) { out[k] = true; });
+  return out;
+})();
+var CLASSIFICATION_ALWAYS_FIELDS_ = [
+  'concepts', 'stemPatterns', 'patterns',
+  'graphType', 'tableType', 'calculationType', 'multipleSelectionType'
+];
+var CLASSIFICATION_BLANK_ONLY_FIELDS_ = [
+  'AristochapterClassification', 'curriculumClassification', 'questionParts'
+];
+var CLASSIFICATION_CONFIDENCE_ = { '高': true, '中': true, '低': true };
+
+function githubSharedClassificationProposalsPath_(cfg) {
+  var prefix = githubSharedPrefix_(cfg);
+  if (!prefix) return '';
+  return joinGithubPath_(prefix, CLASSIFICATION_PROPOSALS_REL_PATH_);
+}
+
+function emptyClassificationProposalsStore_() {
+  return {
+    schemaVersion: CLASSIFICATION_PROPOSALS_SCHEMA_VERSION_,
+    updatedAt: '',
+    proposals: []
+  };
+}
+
+function readClassificationProposalsStore_(cfg) {
+  var path = githubSharedClassificationProposalsPath_(cfg);
+  if (!path) throw gitFail_('github_error');
+  try {
+    var read = githubReadText_(cfg, path);
+    var parsed;
+    try {
+      parsed = JSON.parse(read.text);
+    } catch (ignore) {
+      throw gitFail_('github_error');
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw gitFail_('github_error');
+    }
+    if (!Array.isArray(parsed.proposals)) parsed.proposals = [];
+    if (typeof parsed.schemaVersion !== 'number') {
+      parsed.schemaVersion = CLASSIFICATION_PROPOSALS_SCHEMA_VERSION_;
+    }
+    return { store: parsed, sha: read.sha || '', path: path, existed: true };
+  } catch (err) {
+    if (err && err.code === 'github_not_found') {
+      return {
+        store: emptyClassificationProposalsStore_(),
+        sha: '',
+        path: path,
+        existed: false
+      };
+    }
+    throw err;
+  }
+}
+
+function writeClassificationProposalsStore_(cfg, store, message) {
+  var path = githubSharedClassificationProposalsPath_(cfg);
+  if (!path) throw gitFail_('github_error');
+  store.schemaVersion = CLASSIFICATION_PROPOSALS_SCHEMA_VERSION_;
+  store.updatedAt = new Date().toISOString();
+  if (!Array.isArray(store.proposals)) store.proposals = [];
+  var text = JSON.stringify(store);
+  if (utf8Length_(text) > CLASSIFICATION_PROPOSALS_MAX_BYTES_) {
+    throw gitFail_('payload_too_large');
+  }
+  var written = githubWriteText_(cfg, path, text, message || 'Update classification proposals');
+  return { sha: written.sha, path: path, store: store };
+}
+
+function classificationFieldMeta_(field) {
+  return CLASSIFICATION_FIELD_META_[String(field || '')] || null;
+}
+
+function classificationFieldKind_(field) {
+  var meta = classificationFieldMeta_(field);
+  return meta ? meta.kind : '';
+}
+
+function classificationFieldBlankOnly_(field) {
+  var meta = classificationFieldMeta_(field);
+  return !!(meta && meta.blankOnly);
+}
+
+function classificationFieldLabel_(field) {
+  var meta = classificationFieldMeta_(field);
+  return meta && meta.label ? meta.label : String(field || '');
+}
+
+function normalizeClassificationStringList_(raw) {
+  var out = [];
+  var seen = {};
+  var i;
+  if (Array.isArray(raw)) {
+    for (i = 0; i < raw.length; i++) {
+      var s = String(raw[i] == null ? '' : raw[i]).trim();
+      if (!s || seen[s]) continue;
+      seen[s] = true;
+      out.push(s);
+    }
+    return out;
+  }
+  if (raw == null) return out;
+  var text = String(raw).trim();
+  if (!text) return out;
+  var parts = text.split(/[|,\n；;]+/);
+  for (i = 0; i < parts.length; i++) {
+    var item = String(parts[i] || '').trim();
+    if (!item || seen[item]) continue;
+    seen[item] = true;
+    out.push(item);
+  }
+  return out;
+}
+
+function normalizeClassificationScalar_(raw) {
+  if (Array.isArray(raw)) {
+    for (var i = 0; i < raw.length; i++) {
+      var s = String(raw[i] == null ? '' : raw[i]).trim();
+      if (s) return s;
+    }
+    return '';
+  }
+  if (raw == null) return '';
+  return String(raw).trim();
+}
+
+function normalizeClassificationFieldValue_(field, raw) {
+  var kind = classificationFieldKind_(field);
+  if (kind === 'scalar') return normalizeClassificationScalar_(raw);
+  if (kind === 'parts') return normalizeProposalParts_(raw);
+  return normalizeClassificationStringList_(raw);
+}
+
+function classificationValueIsEmpty_(field, value) {
+  var kind = classificationFieldKind_(field);
+  if (kind === 'scalar') return !String(value == null ? '' : value).trim();
+  if (kind === 'parts') return !Array.isArray(value) || !value.length;
+  return !Array.isArray(value) || !value.length;
+}
+
+function classificationValuesEqual_(field, a, b) {
+  var kind = classificationFieldKind_(field);
+  if (kind === 'scalar') {
+    return normalizeClassificationScalar_(a) === normalizeClassificationScalar_(b);
+  }
+  if (kind === 'parts') {
+    var left = normalizeProposalParts_(a);
+    var right = normalizeProposalParts_(b);
+    if (left.length !== right.length) return false;
+    for (var i = 0; i < left.length; i++) {
+      if (left[i].label !== right[i].label) return false;
+      if (left[i].marks !== right[i].marks) return false;
+      if (left[i].performance !== right[i].performance) return false;
+    }
+    return true;
+  }
+  var la = normalizeClassificationStringList_(a);
+  var lb = normalizeClassificationStringList_(b);
+  if (la.length !== lb.length) return false;
+  for (var j = 0; j < la.length; j++) {
+    if (la[j] !== lb[j]) return false;
+  }
+  return true;
+}
+
+function normalizeClassificationFields_(raw) {
+  var out = [];
+  var seen = {};
+  var list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+  for (var i = 0; i < list.length; i++) {
+    var key = String(list[i] == null ? '' : list[i]).trim();
+    if (!CLASSIFICATION_ALLOWED_FIELDS_[key] || seen[key]) continue;
+    seen[key] = true;
+    out.push(key);
+  }
+  return out;
+}
+
+function normalizeClassificationConfidence_(raw) {
+  var s = String(raw == null ? '' : raw).trim();
+  if (CLASSIFICATION_CONFIDENCE_[s]) return s;
+  var lower = s.toLowerCase();
+  if (lower === 'high' || lower === 'h') return '高';
+  if (lower === 'medium' || lower === 'med' || lower === 'm') return '中';
+  if (lower === 'low' || lower === 'l') return '低';
+  return '';
+}
+
+function bankClassificationValue_(question, field) {
+  if (!question) return normalizeClassificationFieldValue_(field, null);
+  return normalizeClassificationFieldValue_(field, question[field]);
+}
+
+function bankClassificationList_(question, field) {
+  var kind = classificationFieldKind_(field);
+  var value = bankClassificationValue_(question, field);
+  if (kind === 'scalar') return value ? [value] : [];
+  if (kind === 'parts') {
+    return normalizeProposalParts_(value).map(function (p) {
+      return p.label + ',' + (p.marks == null ? '' : String(p.marks))
+        + (p.performance ? ',' + p.performance : '');
+    });
+  }
+  return Array.isArray(value) ? value : [];
+}
+
+function bankClassificationFieldFilled_(question, field) {
+  if (field === 'questionParts') return bankQuestionHasFilledParts_(question);
+  return !classificationValueIsEmpty_(field, bankClassificationValue_(question, field));
+}
+
+function bankQuestionReviewedByAi_(question) {
+  return String(question && question.reviewedByAI || '').trim().toUpperCase() === 'Y';
+}
+
+function classificationListsEqual_(a, b) {
+  var left = normalizeClassificationStringList_(a);
+  var right = normalizeClassificationStringList_(b);
+  if (left.length !== right.length) return false;
+  for (var i = 0; i < left.length; i++) {
+    if (left[i] !== right[i]) return false;
+  }
+  return true;
+}
+
+function applyClassificationValueToQuestion_(question, field, value) {
+  if (!question) return;
+  var kind = classificationFieldKind_(field);
+  var normalized = normalizeClassificationFieldValue_(field, value);
+  if (kind === 'parts') {
+    question.questionParts = normalized;
+    question.partsStatus = normalized.length ? 'filled' : 'none';
+    return;
+  }
+  question[field] = normalized;
+}
+
+function publicClassificationProposalView_(row) {
+  if (!row || typeof row !== 'object') return null;
+  var fields = normalizeClassificationFields_(row.fields);
+  var currentValues = row.currentValues && typeof row.currentValues === 'object'
+    ? row.currentValues
+    : {};
+  var proposedValues = row.proposedValues && typeof row.proposedValues === 'object'
+    ? row.proposedValues
+    : {};
+  var currentOut = {};
+  var proposedOut = {};
+  var i;
+  for (i = 0; i < fields.length; i++) {
+    var f = fields[i];
+    currentOut[f] = normalizeClassificationFieldValue_(f, currentValues[f]);
+    proposedOut[f] = normalizeClassificationFieldValue_(f, proposedValues[f]);
+  }
+  return {
+    id: String(row.id || ''),
+    questionId: String(row.questionId || ''),
+    fields: fields,
+    currentValues: currentOut,
+    proposedValues: proposedOut,
+    reason: String(row.reason == null ? '' : row.reason).trim(),
+    confidence: normalizeClassificationConfidence_(row.confidence),
+    createdAt: String(row.createdAt || row.proposedAt || ''),
+    createdBy: String(row.createdBy || row.proposedBy || ''),
+    status: 'pending'
+  };
+}
+
+function findClassificationProposal_(store, proposalId, questionId) {
+  var list = Array.isArray(store.proposals) ? store.proposals : [];
+  var wantId = String(proposalId || '').trim();
+  var wantQ = String(questionId || '').trim();
+  var i;
+  if (wantId) {
+    for (i = 0; i < list.length; i++) {
+      if (String(list[i] && list[i].id || '') === wantId) {
+        return { proposal: list[i], index: i };
+      }
+    }
+  }
+  if (wantQ) {
+    for (i = 0; i < list.length; i++) {
+      if (String(list[i] && list[i].questionId || '') === wantQ) {
+        return { proposal: list[i], index: i };
+      }
+    }
+  }
+  return null;
+}
+
+function removeClassificationProposalAt_(store, index) {
+  var list = Array.isArray(store.proposals) ? store.proposals : [];
+  if (index < 0 || index >= list.length) return null;
+  var removed = list[index];
+  list.splice(index, 1);
+  store.proposals = list;
+  return removed;
+}
+
+function publicBankClassificationSnapshot_(question, fields) {
+  if (!question) return null;
+  var keys = normalizeClassificationFields_(fields);
+  if (!keys.length) keys = CLASSIFICATION_ALWAYS_FIELDS_.slice();
+  var values = {};
+  for (var i = 0; i < keys.length; i++) {
+    values[keys[i]] = bankClassificationValue_(question, keys[i]);
+  }
+  return {
+    questionId: String(question.id || ''),
+    reviewedByAI: String(question.reviewedByAI || ''),
+    fields: keys,
+    values: values
+  };
+}
+
+
+function trimClassificationProposalFields_(proposal, removeFields) {
+  if (!proposal || typeof proposal !== 'object') return 0;
+  var remove = {};
+  var list = normalizeClassificationFields_(removeFields);
+  var i;
+  for (i = 0; i < list.length; i++) remove[list[i]] = true;
+  var fields = normalizeClassificationFields_(proposal.fields).filter(function (f) {
+    return !remove[f];
+  });
+  proposal.fields = fields;
+  if (proposal.proposedValues && typeof proposal.proposedValues === 'object') {
+    Object.keys(remove).forEach(function (f) { delete proposal.proposedValues[f]; });
+  }
+  if (proposal.currentValues && typeof proposal.currentValues === 'object') {
+    Object.keys(remove).forEach(function (f) { delete proposal.currentValues[f]; });
+  }
+  return fields.length;
+}
+
+/** Resolve approveFields / rejectFields / edited values for a proposal. */
+function resolveClassificationFieldActions_(body, proposalFields) {
+  var allFields = normalizeClassificationFields_(proposalFields);
+  var approveFields = normalizeClassificationFields_(
+    body && (body.approveFields != null ? body.approveFields : body.fields)
+  );
+  var rejectFields = normalizeClassificationFields_(body && body.rejectFields);
+  var i;
+  // Backward compatible: omit both → approve every field on the proposal.
+  if (!approveFields.length && !rejectFields.length) {
+    approveFields = allFields.slice();
+  }
+  var onProposal = {};
+  for (i = 0; i < allFields.length; i++) onProposal[allFields[i]] = true;
+  approveFields = approveFields.filter(function (f) { return onProposal[f]; });
+  var approveSet = {};
+  for (i = 0; i < approveFields.length; i++) approveSet[approveFields[i]] = true;
+  rejectFields = rejectFields.filter(function (f) {
+    return onProposal[f] && !approveSet[f];
+  });
+  return { approveFields: approveFields, rejectFields: rejectFields, allFields: allFields };
+}
+
+function classificationWriteValuesFromBody_(body, approveFields, proposedValues) {
+  var edited = {};
+  if (body && body.values && typeof body.values === 'object') edited = body.values;
+  else if (body && body.editedValues && typeof body.editedValues === 'object') edited = body.editedValues;
+  var proposed = proposedValues && typeof proposedValues === 'object' ? proposedValues : {};
+  var out = {};
+  for (var i = 0; i < approveFields.length; i++) {
+    var f = approveFields[i];
+    if (Object.prototype.hasOwnProperty.call(edited, f)) {
+      out[f] = normalizeClassificationFieldValue_(f, edited[f]);
+    } else {
+      out[f] = normalizeClassificationFieldValue_(f, proposed[f]);
+    }
+  }
+  return out;
+}
+
+/** Split approve fields into writable vs blank-only blocked (bank already filled). */
+function partitionBlankOnlyApproveFields_(question, approveFields) {
+  var allowed = [];
+  var blocked = [];
+  for (var i = 0; i < approveFields.length; i++) {
+    var f = approveFields[i];
+    if (classificationFieldBlankOnly_(f) && bankClassificationFieldFilled_(question, f)) {
+      blocked.push(f);
+    } else {
+      allowed.push(f);
+    }
+  }
+  return { allowed: allowed, blocked: blocked };
+}
+
+function classificationNeedsOverwriteConfirm_(question, fields) {
+  if (bankQuestionReviewedByAi_(question)) return true;
+  for (var i = 0; i < fields.length; i++) {
+    if (bankClassificationFieldFilled_(question, fields[i])) return true;
+  }
+  return false;
+}
+
+function mutateClassificationProposalsStore_(username, message, mutator) {
+  var cfg = githubConfig_();
+  if (!githubDataReady_(cfg)) {
+    return { ok: false, error: 'github_not_configured' };
+  }
+  if (!takeGitSlot_(username, 8)) return { ok: false, error: 'rate_limited' };
+  var lock = LockService.getScriptLock();
+  var held = false;
+  try {
+    if (!lock.tryLock(25000)) {
+      releaseGitSlot_(username);
+      return { ok: false, error: 'rate_limited' };
+    }
+    held = true;
+    var loaded = readClassificationProposalsStore_(cfg);
+    var result = mutator(loaded.store, loaded);
+    if (!result || result.ok !== true) {
+      lock.releaseLock();
+      held = false;
+      releaseGitSlot_(username);
+      return result || { ok: false, error: 'github_error' };
+    }
+    var written = writeClassificationProposalsStore_(cfg, loaded.store, message);
+    lock.releaseLock();
+    held = false;
+    releaseGitSlot_(username);
+    result.sha = written.sha;
+    result.path = written.path;
+    return result;
+  } catch (err) {
+    if (held) {
+      try { lock.releaseLock(); } catch (ignore) {}
+      held = false;
+    }
+    safeLog_(err);
+    releaseGitSlot_(username);
+    var code = err && err.code ? err.code : 'github_error';
+    if (code === 'payload_too_large') return { ok: false, error: 'payload_too_large' };
+    if (code === 'github_not_found') return { ok: false, error: 'github_not_found' };
+    return { ok: false, error: 'github_error' };
+  }
+}
+
+function prepareClassificationProposalItem_(item, defaultCreatedBy) {
+  if (!item || typeof item !== 'object') return null;
+  var questionId = String(item.questionId || '').trim();
+  if (!questionId || questionId.length > 80) return null;
+
+  var proposedValuesRaw = item.proposedValues && typeof item.proposedValues === 'object'
+    ? item.proposedValues
+    : {};
+  // Convenience: top-level known fields map into proposedValues.
+  Object.keys(CLASSIFICATION_FIELD_META_).forEach(function (key) {
+    if (item[key] != null && proposedValuesRaw[key] == null) {
+      proposedValuesRaw[key] = item[key];
+    }
+  });
+
+  var fields = normalizeClassificationFields_(item.fields);
+  if (!fields.length) {
+    Object.keys(CLASSIFICATION_FIELD_META_).forEach(function (key) {
+      if (Object.prototype.hasOwnProperty.call(proposedValuesRaw, key)) fields.push(key);
+    });
+  }
+  if (!fields.length) return null;
+
+  var currentValuesRaw = item.currentValues && typeof item.currentValues === 'object'
+    ? item.currentValues
+    : {};
+  var currentValues = {};
+  var proposedValues = {};
+  var hasAnyProposed = false;
+  var keptFields = [];
+  var skippedBlankOnly = [];
+  var i;
+  for (i = 0; i < fields.length; i++) {
+    var f = fields[i];
+    var currentVal = normalizeClassificationFieldValue_(f, currentValuesRaw[f]);
+    var proposedVal = normalizeClassificationFieldValue_(f, proposedValuesRaw[f]);
+    // Soft blank-only gate on submit when currentValues show the bank field filled.
+    if (classificationFieldBlankOnly_(f) && !classificationValueIsEmpty_(f, currentVal)) {
+      skippedBlankOnly.push(f);
+      continue;
+    }
+    currentValues[f] = currentVal;
+    proposedValues[f] = proposedVal;
+    keptFields.push(f);
+    if (!classificationValueIsEmpty_(f, proposedVal)
+        || Object.prototype.hasOwnProperty.call(proposedValuesRaw, f)) {
+      hasAnyProposed = true;
+    }
+  }
+  fields = keptFields;
+  if (!fields.length || !hasAnyProposed) return null;
+
+  var reason = String(item.reason == null ? '' : item.reason).trim();
+  if (reason.length > 2000) reason = reason.slice(0, 2000);
+  var confidence = normalizeClassificationConfidence_(item.confidence);
+  var createdBy = String(
+    item.createdBy != null ? item.createdBy
+      : (item.proposedBy != null ? item.proposedBy : (defaultCreatedBy || ''))
+  ).trim();
+  if (createdBy.length > 120) createdBy = createdBy.slice(0, 120);
+
+  return {
+    questionId: questionId,
+    fields: fields,
+    currentValues: currentValues,
+    proposedValues: proposedValues,
+    reason: reason,
+    confidence: confidence,
+    createdBy: createdBy
+  };
+}
+
+function handleListClassificationProposals_(body) {
+  var username = normalizeUsername_(body.username);
+  if (!username || !lookupRights_(username).admin) return { ok: false, error: 'feature_unavailable' };
+  var cfg = githubConfig_();
+  if (!githubDataReady_(cfg)) return gitClientError_('github_not_configured');
+  try {
+    var loaded = readClassificationProposalsStore_(cfg);
+    var rows = (loaded.store.proposals || []).map(publicClassificationProposalView_).filter(Boolean);
+    rows.sort(function (a, b) {
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    });
+    var pendingCount = rows.length;
+    var paused = pendingCount >= CLASSIFICATION_PROPOSALS_PAUSE_THRESHOLD_;
+    if (rows.length > 500) rows = rows.slice(0, 500);
+    return {
+      ok: true,
+      rows: rows,
+      pendingCount: pendingCount,
+      pauseThreshold: CLASSIFICATION_PROPOSALS_PAUSE_THRESHOLD_,
+      paused: paused,
+      path: loaded.path,
+      sha: loaded.sha,
+      schemaVersion: CLASSIFICATION_PROPOSALS_SCHEMA_VERSION_
+    };
+  } catch (err) {
+    if (err && err.code === 'github_not_found') {
+      return {
+        ok: true,
+        rows: [],
+        pendingCount: 0,
+        pauseThreshold: CLASSIFICATION_PROPOSALS_PAUSE_THRESHOLD_,
+        paused: false,
+        path: githubSharedClassificationProposalsPath_(cfg),
+        sha: '',
+        schemaVersion: CLASSIFICATION_PROPOSALS_SCHEMA_VERSION_
+      };
+    }
+    safeLog_(err);
+    return gitClientError_(err && err.code ? err.code : 'github_error');
+  }
+}
+
+// Intake: admin|githubSync. Never writes database.json.
+// Upserts one pending proposal per questionId.
+// When pending >= 200, still accepts new questionIds; response sets paused:true as a soft reminder.
+function handleSubmitClassificationProposal_(body) {
+  var username = normalizeUsername_(body.username);
+  var rights = lookupRights_(username);
+  if (!username || !(rights.admin || rights.githubSync)) {
+    return { ok: false, error: 'feature_unavailable' };
+  }
+
+  var incoming = [];
+  if (Array.isArray(body.proposals)) {
+    incoming = body.proposals;
+  } else if (body.questionId || body.proposedValues || body.concepts || body.stemPatterns) {
+    incoming = [body];
+  }
+  if (!incoming.length) return { ok: false, error: 'bad_request' };
+  if (incoming.length > 200) incoming = incoming.slice(0, 200);
+
+  var prepared = [];
+  var i;
+  for (i = 0; i < incoming.length; i++) {
+    var row = prepareClassificationProposalItem_(incoming[i], username);
+    if (row) prepared.push(row);
+  }
+  if (!prepared.length) return { ok: false, error: 'bad_request' };
+
+  var saved = mutateClassificationProposalsStore_(
+    username,
+    'Submit classification proposals (' + prepared.length + ')',
+    function (store) {
+      var list = Array.isArray(store.proposals) ? store.proposals : [];
+      var existingByQid = {};
+      var j;
+      for (j = 0; j < list.length; j++) {
+        var existingQid = String(list[j] && list[j].questionId || '');
+        if (existingQid && existingByQid[existingQid] == null) {
+          existingByQid[existingQid] = list[j];
+        }
+      }
+
+      var replacing = {};
+      for (j = 0; j < prepared.length; j++) replacing[prepared[j].questionId] = true;
+
+      var keptWithoutReplace = [];
+      for (j = 0; j < list.length; j++) {
+        var keepQid = String(list[j] && list[j].questionId || '');
+        if (replacing[keepQid]) continue;
+        keptWithoutReplace.push(list[j]);
+      }
+
+      // Soft warn when backlog >= 200: still accept new questionIds.
+      // Response paused:true is a reminder for agents / admin banner only (not a hard reject).
+      var upserted = [];
+      var nowIso = new Date().toISOString();
+      var kept = keptWithoutReplace.slice();
+      for (j = prepared.length - 1; j >= 0; j--) {
+        var prep = prepared[j];
+        var prior = existingByQid[prep.questionId];
+        var record = {
+          id: prior && prior.id
+            ? String(prior.id)
+            : ('cp_' + Utilities.getUuid().replace(/-/g, '').slice(0, 16)),
+          questionId: prep.questionId,
+          fields: prep.fields,
+          currentValues: prep.currentValues,
+          proposedValues: prep.proposedValues,
+          reason: prep.reason,
+          confidence: prep.confidence,
+          createdAt: nowIso,
+          createdBy: prep.createdBy || username,
+          status: 'pending'
+        };
+        kept.unshift(record);
+        upserted.unshift(publicClassificationProposalView_(record));
+      }
+      if (kept.length > CLASSIFICATION_PROPOSALS_MAX_ITEMS_) {
+        kept = kept.slice(0, CLASSIFICATION_PROPOSALS_MAX_ITEMS_);
+      }
+      store.proposals = kept;
+      return {
+        ok: true,
+        proposals: upserted,
+        pendingCount: kept.length,
+        pauseThreshold: CLASSIFICATION_PROPOSALS_PAUSE_THRESHOLD_,
+        paused: kept.length >= CLASSIFICATION_PROPOSALS_PAUSE_THRESHOLD_
+      };
+    }
+  );
+
+  if (!saved || saved.ok !== true) {
+    return { ok: false, error: (saved && saved.error) || 'github_error' };
+  }
+  writeLog_({
+    username: username,
+    action: 'submitClassificationProposal',
+    success: true,
+    metadata: { count: prepared.length, pendingCount: saved.pendingCount }
+  }, true);
+  var pausedNow = saved.paused === true;
+  return {
+    ok: true,
+    proposals: Array.isArray(saved.proposals) ? saved.proposals : [],
+    pendingCount: saved.pendingCount,
+    pauseThreshold: CLASSIFICATION_PROPOSALS_PAUSE_THRESHOLD_,
+    paused: pausedNow,
+    message: pausedNow
+      ? ('待審批分類提案已達提醒門檻（' + CLASSIFICATION_PROPOSALS_PAUSE_THRESHOLD_
+         + '）。新題仍可提交；請盡快審批。')
+      : '',
+    sha: saved.sha,
+    path: saved.path
+  };
+}
+
+function handleApproveClassificationProposal_(body) {
+  var username = normalizeUsername_(body.username);
+  if (!username || !lookupRights_(username).admin) return { ok: false, error: 'feature_unavailable' };
+  var proposalId = String(body.proposalId || body.id || '').trim();
+  var questionIdHint = String(body.questionId || '').trim();
+  var confirmOverwrite = body.confirmOverwrite === true
+    || body.confirmOverwrite === 'true'
+    || body.confirmOverwrite === 1;
+  if (!proposalId && !questionIdHint) return { ok: false, error: 'bad_request' };
+
+  var cfg = githubConfig_();
+  if (!githubDataReady_(cfg)) {
+    return gitClientError_('github_not_configured');
+  }
+  if (!takeGitSlot_(username, 8)) return gitClientError_('rate_limited');
+  var lock = LockService.getScriptLock();
+  var held = false;
+  try {
+    if (!lock.tryLock(25000)) {
+      releaseGitSlot_(username);
+      return gitClientError_('rate_limited');
+    }
+    held = true;
+
+    var loadedProposals = readClassificationProposalsStore_(cfg);
+    var found = findClassificationProposal_(loadedProposals.store, proposalId, questionIdHint);
+    if (!found) {
+      lock.releaseLock();
+      held = false;
+      releaseGitSlot_(username);
+      return { ok: false, error: 'not_found' };
+    }
+    var proposal = found.proposal;
+    var view = publicClassificationProposalView_(proposal);
+    var questionId = String(view && view.questionId || '').trim();
+    if (!questionId || !view.fields.length) {
+      lock.releaseLock();
+      held = false;
+      releaseGitSlot_(username);
+      return { ok: false, error: 'bad_request' };
+    }
+
+    var actions = resolveClassificationFieldActions_(body, view.fields);
+    var approveFields = actions.approveFields;
+    var rejectFields = actions.rejectFields;
+    if (!approveFields.length && !rejectFields.length) {
+      lock.releaseLock();
+      held = false;
+      releaseGitSlot_(username);
+      return { ok: false, error: 'bad_request', message: '沒有可通過或保留原值的欄位。' };
+    }
+
+    // Reject-only (no bank write): drop rejectFields from staging.
+    if (!approveFields.length) {
+      var remainingCount = trimClassificationProposalFields_(proposal, rejectFields);
+      var proposalRemaining = null;
+      if (remainingCount <= 0) {
+        removeClassificationProposalAt_(loadedProposals.store, found.index);
+      } else {
+        loadedProposals.store.proposals[found.index] = proposal;
+        proposalRemaining = publicClassificationProposalView_(proposal);
+      }
+      var proposalsWrittenOnly = writeClassificationProposalsStore_(
+        cfg,
+        loadedProposals.store,
+        'Keep-original classification fields for ' + questionId
+      );
+      lock.releaseLock();
+      held = false;
+      writeLog_({
+        username: username,
+        action: 'approveClassificationProposal',
+        success: true,
+        metadata: {
+          questionId: questionId,
+          proposalId: String(proposal.id || ''),
+          approveFields: [],
+          rejectFields: rejectFields,
+          removed: remainingCount <= 0
+        }
+      }, true);
+      return {
+        ok: true,
+        needsConfirm: false,
+        questionId: questionId,
+        proposalId: String(proposal.id || ''),
+        approvedFields: [],
+        rejectedFields: rejectFields,
+        question: null,
+        proposalRemaining: proposalRemaining,
+        removed: remainingCount <= 0,
+        proposalsSha: proposalsWrittenOnly.sha,
+        proposalsPath: proposalsWrittenOnly.path
+      };
+    }
+
+    var loadedBank = readSharedBankForPartsApprove_(cfg);
+    var qIndex = findBankQuestionIndex_(loadedBank.bank, questionId);
+    if (qIndex < 0) {
+      lock.releaseLock();
+      held = false;
+      releaseGitSlot_(username);
+      return { ok: false, error: 'not_found', message: '題庫找不到題目 ' + questionId };
+    }
+    var live = loadedBank.bank.questions[qIndex];
+
+    // Blank-only fields never overwrite a filled bank value (confirmOverwrite ignored).
+    var blankSplit = partitionBlankOnlyApproveFields_(live, approveFields);
+    var blockedBlankOnly = blankSplit.blocked;
+    if (blockedBlankOnly.length) {
+      rejectFields = rejectFields.concat(blockedBlankOnly.filter(function (f) {
+        return rejectFields.indexOf(f) < 0;
+      }));
+      approveFields = blankSplit.allowed;
+    }
+    if (!approveFields.length) {
+      // Nothing writable: drop blocked blank-only (+ any rejectFields) from staging.
+      var dropOnly = rejectFields.slice();
+      var remainingOnly = trimClassificationProposalFields_(proposal, dropOnly);
+      var proposalRemainingOnly = null;
+      if (remainingOnly <= 0) {
+        removeClassificationProposalAt_(loadedProposals.store, found.index);
+      } else {
+        loadedProposals.store.proposals[found.index] = proposal;
+        proposalRemainingOnly = publicClassificationProposalView_(proposal);
+      }
+      var proposalsWrittenBlocked = writeClassificationProposalsStore_(
+        cfg,
+        loadedProposals.store,
+        'Drop blank-only filled classification fields for ' + questionId
+      );
+      lock.releaseLock();
+      held = false;
+      releaseGitSlot_(username);
+      return {
+        ok: false,
+        error: 'blank_only_filled',
+        message: '空白才可寫入的欄位在題庫已有值，已略過：'
+          + blockedBlankOnly.map(classificationFieldLabel_).join('、'),
+        questionId: questionId,
+        proposalId: String(proposal.id || ''),
+        blockedFields: blockedBlankOnly,
+        rejectedFields: dropOnly,
+        proposalRemaining: proposalRemainingOnly,
+        removed: remainingOnly <= 0,
+        proposalsSha: proposalsWrittenBlocked.sha,
+        proposalsPath: proposalsWrittenBlocked.path
+      };
+    }
+
+    var writeValues = classificationWriteValuesFromBody_(body, approveFields, view.proposedValues);
+    var proposedSnap = {
+      questionId: questionId,
+      fields: approveFields,
+      values: writeValues,
+      reason: view.reason,
+      confidence: view.confidence
+    };
+    var currentSnap = publicBankClassificationSnapshot_(live, approveFields);
+
+    if (classificationNeedsOverwriteConfirm_(live, approveFields) && !confirmOverwrite) {
+      lock.releaseLock();
+      held = false;
+      releaseGitSlot_(username);
+      return {
+        ok: true,
+        needsConfirm: true,
+        proposalId: String(proposal.id || ''),
+        questionId: questionId,
+        approveFields: approveFields,
+        rejectFields: rejectFields,
+        blockedFields: blockedBlankOnly,
+        current: currentSnap,
+        proposed: proposedSnap,
+        reviewedByAI: String(live.reviewedByAI || ''),
+        message: bankQuestionReviewedByAi_(live)
+          ? '題目已標記 reviewedByAI=Y。若要覆寫分類，請確認後再通過。'
+          : '題目已有分類資料。若要覆寫，請確認後再通過。'
+      };
+    }
+
+    var fi;
+    for (fi = 0; fi < approveFields.length; fi++) {
+      applyClassificationValueToQuestion_(live, approveFields[fi], writeValues[approveFields[fi]]);
+    }
+    loadedBank.bank.questions[qIndex] = live;
+
+    var bankWritten = writeSharedBankForPartsApprove_(
+      cfg,
+      loadedBank.bank,
+      'Approve classification for ' + questionId + ' (' + approveFields.join(',') + ')'
+    );
+
+    var dropFields = approveFields.concat(rejectFields);
+    var left = trimClassificationProposalFields_(proposal, dropFields);
+    var remaining = null;
+    if (left <= 0) {
+      removeClassificationProposalAt_(loadedProposals.store, found.index);
+    } else {
+      loadedProposals.store.proposals[found.index] = proposal;
+      remaining = publicClassificationProposalView_(proposal);
+    }
+    var proposalsWritten = writeClassificationProposalsStore_(
+      cfg,
+      loadedProposals.store,
+      left <= 0
+        ? ('Remove approved classification proposal ' + String(proposal.id || questionId))
+        : ('Partial approve classification proposal ' + String(proposal.id || questionId))
+    );
+
+    lock.releaseLock();
+    held = false;
+    writeLog_({
+      username: username,
+      action: 'approveClassificationProposal',
+      success: true,
+      metadata: {
+        questionId: questionId,
+        proposalId: String(proposal.id || ''),
+        overwrite: confirmOverwrite === true,
+        approveFields: approveFields,
+        rejectFields: rejectFields,
+        removed: left <= 0
+      }
+    }, true);
+    return {
+      ok: true,
+      needsConfirm: false,
+      questionId: questionId,
+      proposalId: String(proposal.id || ''),
+      approvedFields: approveFields,
+      rejectedFields: rejectFields,
+      blockedFields: blockedBlankOnly,
+      question: publicBankClassificationSnapshot_(live, approveFields),
+      proposalRemaining: remaining,
+      removed: left <= 0,
+      bankSha: bankWritten.sha,
+      bankPath: bankWritten.path,
+      proposalsSha: proposalsWritten.sha,
+      proposalsPath: proposalsWritten.path
+    };
+  } catch (err) {
+    if (held) {
+      try { lock.releaseLock(); } catch (ignore) {}
+      held = false;
+    }
+    safeLog_(err);
+    releaseGitSlot_(username);
+    return gitClientErrorFromThrown_(err);
+  }
+}
+
+function handleBulkApproveClassificationProposals_(body) {
+  var username = normalizeUsername_(body.username);
+  if (!username || !lookupRights_(username).admin) return { ok: false, error: 'feature_unavailable' };
+
+  var rawIds = Array.isArray(body.proposalIds)
+    ? body.proposalIds
+    : (Array.isArray(body.ids) ? body.ids : []);
+  var want = {};
+  var ordered = [];
+  rawIds.forEach(function (raw) {
+    var id = String(raw == null ? '' : raw).trim();
+    if (!id || want[id]) return;
+    want[id] = true;
+    ordered.push(id);
+  });
+  if (!ordered.length) return { ok: false, error: 'bad_request' };
+  if (ordered.length > 200) ordered = ordered.slice(0, 200);
+
+  var confirmOverwrite = body.confirmOverwrite === true
+    || body.confirmOverwrite === 'true'
+    || body.confirmOverwrite === 1;
+
+  var cfg = githubConfig_();
+  if (!githubDataReady_(cfg)) {
+    return gitClientError_('github_not_configured');
+  }
+  if (!takeGitSlot_(username, 8)) return gitClientError_('rate_limited');
+  var lock = LockService.getScriptLock();
+  var held = false;
+  try {
+    if (!lock.tryLock(25000)) {
+      releaseGitSlot_(username);
+      return gitClientError_('rate_limited');
+    }
+    held = true;
+
+    var loadedProposals = readClassificationProposalsStore_(cfg);
+    var loadedBank = readSharedBankForPartsApprove_(cfg);
+
+    var approved = [];
+    var needsConfirm = [];
+    var failed = [];
+    var removeIndexes = [];
+    var i;
+
+    for (i = 0; i < ordered.length; i++) {
+      var proposalId = ordered[i];
+      var found = findClassificationProposal_(loadedProposals.store, proposalId, '');
+      if (!found) {
+        failed.push({ proposalId: proposalId, error: 'not_found', message: '找不到提案' });
+        continue;
+      }
+      var view = publicClassificationProposalView_(found.proposal);
+      var questionId = String(view && view.questionId || '').trim();
+      var fields = view && view.fields ? view.fields : [];
+      if (!questionId || !fields.length) {
+        failed.push({
+          proposalId: proposalId,
+          questionId: questionId,
+          error: 'bad_request',
+          message: '提案缺少有效分類欄位。'
+        });
+        continue;
+      }
+      var qIndex = findBankQuestionIndex_(loadedBank.bank, questionId);
+      if (qIndex < 0) {
+        failed.push({
+          proposalId: proposalId,
+          questionId: questionId,
+          error: 'not_found',
+          message: '題庫找不到題目 ' + questionId
+        });
+        continue;
+      }
+      var live = loadedBank.bank.questions[qIndex];
+      var blankSplit = partitionBlankOnlyApproveFields_(live, fields);
+      var writable = blankSplit.allowed;
+      if (!writable.length) {
+        failed.push({
+          proposalId: proposalId,
+          questionId: questionId,
+          error: 'blank_only_filled',
+          message: '空白才可寫入的欄位在題庫已有值：'
+            + blankSplit.blocked.map(classificationFieldLabel_).join('、'),
+          blockedFields: blankSplit.blocked
+        });
+        // Drop blocked blank-only fields from staging so they do not stick forever.
+        trimClassificationProposalFields_(found.proposal, blankSplit.blocked);
+        if (!(found.proposal.fields && found.proposal.fields.length)) {
+          removeIndexes.push(found.index);
+        }
+        continue;
+      }
+      if (blankSplit.blocked.length) {
+        trimClassificationProposalFields_(found.proposal, blankSplit.blocked);
+        fields = writable;
+        view = publicClassificationProposalView_(found.proposal);
+      }
+      if (classificationNeedsOverwriteConfirm_(live, writable) && !confirmOverwrite) {
+        needsConfirm.push({
+          proposalId: String(found.proposal.id || proposalId),
+          questionId: questionId,
+          current: publicBankClassificationSnapshot_(live, writable),
+          proposed: {
+            questionId: questionId,
+            fields: writable,
+            values: (function () {
+              var vals = {};
+              for (var wi = 0; wi < writable.length; wi++) {
+                vals[writable[wi]] = normalizeClassificationFieldValue_(
+                  writable[wi],
+                  view.proposedValues[writable[wi]]
+                );
+              }
+              return vals;
+            })()
+          },
+          reviewedByAI: String(live.reviewedByAI || ''),
+          blockedFields: blankSplit.blocked
+        });
+        continue;
+      }
+      for (var fi = 0; fi < writable.length; fi++) {
+        applyClassificationValueToQuestion_(
+          live,
+          writable[fi],
+          view.proposedValues[writable[fi]]
+        );
+      }
+      loadedBank.bank.questions[qIndex] = live;
+      removeIndexes.push(found.index);
+      approved.push({
+        proposalId: String(found.proposal.id || proposalId),
+        questionId: questionId,
+        question: publicBankClassificationSnapshot_(live, writable),
+        blockedFields: blankSplit.blocked
+      });
+    }
+
+    removeIndexes.sort(function (a, b) { return b - a; });
+    var seenIdx = {};
+    for (i = 0; i < removeIndexes.length; i++) {
+      var idx = removeIndexes[i];
+      if (seenIdx[idx]) continue;
+      seenIdx[idx] = true;
+      removeClassificationProposalAt_(loadedProposals.store, idx);
+    }
+
+    var bankSha = '';
+    var bankPath = '';
+    var proposalsSha = '';
+    var proposalsPath = '';
+    if (approved.length) {
+      var bankWritten = writeSharedBankForPartsApprove_(
+        cfg,
+        loadedBank.bank,
+        'Bulk approve classification (' + approved.length + ')'
+      );
+      bankSha = bankWritten.sha;
+      bankPath = bankWritten.path;
+      var proposalsWritten = writeClassificationProposalsStore_(
+        cfg,
+        loadedProposals.store,
+        'Remove bulk-approved classification proposals (' + approved.length + ')'
+      );
+      proposalsSha = proposalsWritten.sha;
+      proposalsPath = proposalsWritten.path;
+    }
+
+    lock.releaseLock();
+    held = false;
+    writeLog_({
+      username: username,
+      action: 'bulkApproveClassificationProposals',
+      success: true,
+      metadata: {
+        approved: approved.length,
+        needsConfirm: needsConfirm.length,
+        failed: failed.length,
+        overwrite: confirmOverwrite === true
+      }
+    }, true);
+    return {
+      ok: true,
+      approved: approved,
+      needsConfirm: needsConfirm,
+      failed: failed,
+      bankSha: bankSha,
+      bankPath: bankPath,
+      proposalsSha: proposalsSha,
+      proposalsPath: proposalsPath
+    };
+  } catch (err) {
+    if (held) {
+      try { lock.releaseLock(); } catch (ignore) {}
+      held = false;
+    }
+    safeLog_(err);
+    releaseGitSlot_(username);
+    return gitClientErrorFromThrown_(err);
+  }
+}
+
+function handleBulkRejectClassificationProposals_(body) {
+  var username = normalizeUsername_(body.username);
+  if (!username || !lookupRights_(username).admin) return { ok: false, error: 'feature_unavailable' };
+  var rawIds = Array.isArray(body.proposalIds)
+    ? body.proposalIds
+    : (Array.isArray(body.ids) ? body.ids : []);
+  var want = {};
+  var ordered = [];
+  rawIds.forEach(function (raw) {
+    var id = String(raw == null ? '' : raw).trim();
+    if (!id || want[id]) return;
+    want[id] = true;
+    ordered.push(id);
+  });
+  if (!ordered.length) return { ok: false, error: 'bad_request' };
+  if (ordered.length > 200) ordered = ordered.slice(0, 200);
+
+  var saved = mutateClassificationProposalsStore_(
+    username,
+    'Bulk reject classification proposals (' + ordered.length + ')',
+    function (store) {
+      var rejected = [];
+      var failed = [];
+      var removeIndexes = [];
+      var i;
+      for (i = 0; i < ordered.length; i++) {
+        var proposalId = ordered[i];
+        var found = findClassificationProposal_(store, proposalId, '');
+        if (!found) {
+          failed.push({ proposalId: proposalId, error: 'not_found' });
+          continue;
+        }
+        rejected.push(publicClassificationProposalView_(found.proposal));
+        removeIndexes.push(found.index);
+      }
+      removeIndexes.sort(function (a, b) { return b - a; });
+      var seenIdx = {};
+      for (i = 0; i < removeIndexes.length; i++) {
+        var idx = removeIndexes[i];
+        if (seenIdx[idx]) continue;
+        seenIdx[idx] = true;
+        removeClassificationProposalAt_(store, idx);
+      }
+      return { ok: true, proposals: rejected, failed: failed };
+    }
+  );
+  if (!saved || saved.ok !== true) {
+    return { ok: false, error: (saved && saved.error) || 'github_error' };
+  }
+  writeLog_({
+    username: username,
+    action: 'bulkRejectClassificationProposals',
+    success: true,
+    metadata: { count: Array.isArray(saved.proposals) ? saved.proposals.length : 0 }
+  }, true);
+  return {
+    ok: true,
+    action: 'bulkRejectClassificationProposals',
+    rejected: Array.isArray(saved.proposals) ? saved.proposals : [],
+    failed: Array.isArray(saved.failed) ? saved.failed : [],
+    sha: saved.sha,
+    path: saved.path
+  };
+}
+
+function handleRejectClassificationProposal_(body) {
+  var username = normalizeUsername_(body.username);
+  if (!username || !lookupRights_(username).admin) return { ok: false, error: 'feature_unavailable' };
+  var proposalId = String(body.proposalId || body.id || '').trim();
+  var questionId = String(body.questionId || '').trim();
+  if (!proposalId && !questionId) return { ok: false, error: 'bad_request' };
+
+  var rejectFields = normalizeClassificationFields_(body && body.rejectFields);
+  var saved = mutateClassificationProposalsStore_(
+    username,
+    rejectFields.length
+      ? ('Keep-original classification fields ' + rejectFields.join(',') + ' for ' + (proposalId || questionId))
+      : ('Reject classification proposal ' + (proposalId || questionId)),
+    function (store) {
+      var found = findClassificationProposal_(store, proposalId, questionId);
+      if (!found) return { ok: false, error: 'not_found' };
+      var proposal = found.proposal;
+      var view = publicClassificationProposalView_(proposal);
+      if (!rejectFields.length) {
+        var removed = removeClassificationProposalAt_(store, found.index);
+        return {
+          ok: true,
+          proposal: publicClassificationProposalView_(removed),
+          rejectedFields: view ? view.fields : [],
+          proposalRemaining: null,
+          removed: true
+        };
+      }
+      var onProposal = {};
+      (view.fields || []).forEach(function (f) { onProposal[f] = true; });
+      var drop = rejectFields.filter(function (f) { return onProposal[f]; });
+      if (!drop.length) {
+        return { ok: false, error: 'bad_request', message: '提案沒有這些欄位。' };
+      }
+      var left = trimClassificationProposalFields_(proposal, drop);
+      if (left <= 0) {
+        var gone = removeClassificationProposalAt_(store, found.index);
+        return {
+          ok: true,
+          proposal: publicClassificationProposalView_(gone),
+          rejectedFields: drop,
+          proposalRemaining: null,
+          removed: true
+        };
+      }
+      store.proposals[found.index] = proposal;
+      return {
+        ok: true,
+        proposal: view,
+        rejectedFields: drop,
+        proposalRemaining: publicClassificationProposalView_(proposal),
+        removed: false
+      };
+    }
+  );
+  if (!saved || saved.ok !== true) {
+    return {
+      ok: false,
+      error: (saved && saved.error) || 'github_error',
+      message: saved && saved.message ? saved.message : ''
+    };
+  }
+  writeLog_({
+    username: username,
+    action: 'rejectClassificationProposal',
+    success: true,
+    metadata: {
+      proposalId: saved.proposal && saved.proposal.id,
+      questionId: saved.proposal && saved.proposal.questionId,
+      rejectedFields: saved.rejectedFields || [],
+      removed: saved.removed === true
+    }
+  }, true);
+  return {
+    ok: true,
+    proposal: saved.proposal,
+    rejectedFields: saved.rejectedFields || [],
+    proposalRemaining: saved.proposalRemaining || null,
+    removed: saved.removed === true,
+    sha: saved.sha,
+    path: saved.path
+  };
+}
+
 // === Personal user settings (users/<username>/settings.json) ===
 // Preference blob only — never stores API keys, idSet, or live filter snapshots.
 // Path is always derived from the authenticated username (no client path).
@@ -2689,6 +4159,612 @@ function handleRejectQuestionPartsProposal_(body) {
 var USER_SETTINGS_REL_NAME_ = 'settings.json';
 var USER_SETTINGS_MAX_BYTES_ = 80000;
 var USER_SETTINGS_SCHEMA_VERSION_ = 1;
+
+// --- flushStagingApprovals: validate-all then one write per file ---
+// Cap keeps Apps Script under time/size limits; client chunks remaining.
+// One batch uses one git slot + one script lock (not one per op).
+var FLUSH_STAGING_APPROVALS_MAX_OPS_ = 50;
+
+/**
+ * Mixed parts+class approve/reject flush.
+ * Body: { ops: [{ localId, kind:'parts'|'class', op:'approve'|'reject',
+ *   proposalId, questionId, confirmOverwrite?, approveFields?, values?, rejectFields? }] }
+ * Validate all → apply okToApply in memory → write bank once (via writeSharedBankForPartsApprove_)
+ * + parts proposals + class proposals as needed. needsConfirm without confirmOverwrite → skip.
+ * Proposal already gone → noop success (idempotent). marks=0 is valid (blank/null auto-sums).
+ */
+function handleFlushStagingApprovals_(body) {
+  var username = normalizeUsername_(body.username);
+  if (!username || !lookupRights_(username).admin) return { ok: false, error: 'feature_unavailable' };
+
+  var rawOps = Array.isArray(body.ops) ? body.ops : [];
+  if (!rawOps.length) return { ok: false, error: 'bad_request', message: '沒有待同步項目。' };
+  if (rawOps.length > FLUSH_STAGING_APPROVALS_MAX_OPS_) {
+    return {
+      ok: false,
+      error: 'batch_too_large',
+      message: '單批最多 ' + FLUSH_STAGING_APPROVALS_MAX_OPS_
+        + ' 項（收到 ' + rawOps.length + '）。請分批同步其餘項目。',
+      maxBatch: FLUSH_STAGING_APPROVALS_MAX_OPS_,
+      received: rawOps.length
+    };
+  }
+
+  var cfg = githubConfig_();
+  if (!githubDataReady_(cfg)) {
+    return gitClientError_('github_not_configured');
+  }
+
+  if (!takeGitSlot_(username, 8)) return gitClientError_('rate_limited');
+  var lock = LockService.getScriptLock();
+  var held = false;
+  try {
+    if (!lock.tryLock(25000)) {
+      releaseGitSlot_(username);
+      return gitClientError_('rate_limited');
+    }
+    held = true;
+
+    var needParts = false;
+    var needClass = false;
+    var needBank = false;
+    var normalized = [];
+    var ni;
+    for (ni = 0; ni < rawOps.length; ni++) {
+      var raw = rawOps[ni];
+      if (!raw || typeof raw !== 'object') continue;
+      var kind = String(raw.kind || '').trim();
+      var opName = String(raw.op || '').trim();
+      if ((kind !== 'parts' && kind !== 'class') || (opName !== 'approve' && opName !== 'reject')) {
+        normalized.push({
+          localId: String(raw.localId || ''),
+          kind: kind,
+          op: opName,
+          proposalId: String(raw.proposalId || raw.id || '').trim(),
+          questionId: String(raw.questionId || '').trim(),
+          _invalid: true
+        });
+        continue;
+      }
+      if (kind === 'parts') needParts = true;
+      if (kind === 'class') needClass = true;
+      if (opName === 'approve') needBank = true;
+      var confirmOverwrite = raw.confirmOverwrite === true
+        || raw.confirmOverwrite === 'true'
+        || raw.confirmOverwrite === 1;
+      normalized.push({
+        localId: String(raw.localId || ''),
+        kind: kind,
+        op: opName,
+        proposalId: String(raw.proposalId || raw.id || '').trim(),
+        questionId: String(raw.questionId || '').trim(),
+        confirmOverwrite: confirmOverwrite,
+        approveFields: Array.isArray(raw.approveFields) ? raw.approveFields : null,
+        rejectFields: Array.isArray(raw.rejectFields) ? raw.rejectFields : null,
+        values: raw.values && typeof raw.values === 'object' ? raw.values : null
+      });
+    }
+
+    var partsLoaded = null;
+    var classLoaded = null;
+    var bankLoaded = null;
+    if (needParts) partsLoaded = readQuestionPartsProposalsStore_(cfg);
+    if (needClass) classLoaded = readClassificationProposalsStore_(cfg);
+    if (needBank) bankLoaded = readSharedBankForPartsApprove_(cfg);
+
+    var results = [];
+    var applyPlans = [];
+    var partsStoreDirty = false;
+    var classStoreDirty = false;
+    var bankDirty = false;
+
+    function pushResult(item) {
+      results.push(item);
+    }
+
+    for (ni = 0; ni < normalized.length; ni++) {
+      var item = normalized[ni];
+      if (item._invalid) {
+        pushResult({
+          localId: item.localId,
+          kind: item.kind,
+          op: item.op,
+          proposalId: item.proposalId,
+          questionId: item.questionId,
+          status: 'failed',
+          error: 'bad_request',
+          message: '無效的同步項目。'
+        });
+        continue;
+      }
+      if (item.kind === 'parts' && item.op === 'approve') {
+        flushValidatePartsApprove_(item, partsLoaded, bankLoaded, applyPlans, pushResult);
+      } else if (item.kind === 'parts' && item.op === 'reject') {
+        flushValidatePartsReject_(item, partsLoaded, applyPlans, pushResult);
+      } else if (item.kind === 'class' && item.op === 'approve') {
+        flushValidateClassApprove_(item, classLoaded, bankLoaded, applyPlans, pushResult);
+      } else if (item.kind === 'class' && item.op === 'reject') {
+        flushValidateClassReject_(item, classLoaded, applyPlans, pushResult);
+      }
+    }
+
+    for (ni = 0; ni < applyPlans.length; ni++) {
+      var plan = applyPlans[ni];
+      if (plan.type === 'partsApprove') {
+        var liveP = bankLoaded.bank.questions[plan.qIndex];
+        liveP.questionParts = plan.parts;
+        liveP.partsStatus = 'filled';
+        if (plan.filledMarksFromParts) liveP.marks = plan.sum;
+        bankLoaded.bank.questions[plan.qIndex] = liveP;
+        bankDirty = true;
+        var foundP = findPartsProposal_(partsLoaded.store, plan.proposalId, plan.questionId);
+        if (foundP) {
+          removePartsProposalAt_(partsLoaded.store, foundP.index);
+          partsStoreDirty = true;
+        }
+        plan.result.question = publicBankPartsSnapshot_(liveP);
+        plan.result.removed = true;
+      } else if (plan.type === 'partsReject') {
+        var foundPR = findPartsProposal_(partsLoaded.store, plan.proposalId, plan.questionId);
+        if (foundPR) {
+          removePartsProposalAt_(partsLoaded.store, foundPR.index);
+          partsStoreDirty = true;
+        }
+        plan.result.removed = true;
+      } else if (plan.type === 'classApprove') {
+        if (plan.approveFields.length && plan.qIndex >= 0 && bankLoaded) {
+          var liveC = bankLoaded.bank.questions[plan.qIndex];
+          var fi;
+          for (fi = 0; fi < plan.approveFields.length; fi++) {
+            applyClassificationValueToQuestion_(
+              liveC,
+              plan.approveFields[fi],
+              plan.writeValues[plan.approveFields[fi]]
+            );
+          }
+          bankLoaded.bank.questions[plan.qIndex] = liveC;
+          bankDirty = true;
+          plan.result.question = publicBankClassificationSnapshot_(liveC, plan.approveFields);
+        }
+        if (classLoaded) {
+          var foundC = findClassificationProposal_(classLoaded.store, plan.proposalId, plan.questionId);
+          if (foundC) {
+            var dropFields = plan.approveFields.concat(plan.rejectFields || []);
+            var left = trimClassificationProposalFields_(foundC.proposal, dropFields);
+            var remaining = null;
+            if (left <= 0) {
+              removeClassificationProposalAt_(classLoaded.store, foundC.index);
+            } else {
+              classLoaded.store.proposals[foundC.index] = foundC.proposal;
+              remaining = publicClassificationProposalView_(foundC.proposal);
+            }
+            classStoreDirty = true;
+            plan.result.proposalRemaining = remaining;
+            plan.result.removed = left <= 0;
+          } else {
+            plan.result.removed = true;
+          }
+        }
+        plan.result.approvedFields = plan.approveFields;
+        plan.result.rejectedFields = plan.rejectFields || [];
+        plan.result.blockedFields = plan.blockedFields || [];
+      } else if (plan.type === 'classReject') {
+        var foundCR = findClassificationProposal_(classLoaded.store, plan.proposalId, plan.questionId);
+        if (foundCR) {
+          if (plan.rejectFields && plan.rejectFields.length) {
+            var leftR = trimClassificationProposalFields_(foundCR.proposal, plan.rejectFields);
+            var remR = null;
+            if (leftR <= 0) {
+              removeClassificationProposalAt_(classLoaded.store, foundCR.index);
+            } else {
+              classLoaded.store.proposals[foundCR.index] = foundCR.proposal;
+              remR = publicClassificationProposalView_(foundCR.proposal);
+            }
+            plan.result.proposalRemaining = remR;
+            plan.result.removed = leftR <= 0;
+            plan.result.rejectedFields = plan.rejectFields;
+          } else {
+            removeClassificationProposalAt_(classLoaded.store, foundCR.index);
+            plan.result.removed = true;
+            plan.result.proposalRemaining = null;
+          }
+          classStoreDirty = true;
+        } else {
+          plan.result.removed = true;
+        }
+      } else if (plan.type === 'classBlankOnly') {
+        var foundB = findClassificationProposal_(classLoaded.store, plan.proposalId, plan.questionId);
+        if (foundB) {
+          var leftB = trimClassificationProposalFields_(foundB.proposal, plan.dropFields);
+          var remB = null;
+          if (leftB <= 0) {
+            removeClassificationProposalAt_(classLoaded.store, foundB.index);
+          } else {
+            classLoaded.store.proposals[foundB.index] = foundB.proposal;
+            remB = publicClassificationProposalView_(foundB.proposal);
+          }
+          classStoreDirty = true;
+          plan.result.proposalRemaining = remB;
+          plan.result.removed = leftB <= 0;
+        } else {
+          plan.result.removed = true;
+        }
+        plan.result.blockedFields = plan.dropFields;
+        plan.result.blankOnlyFilled = true;
+      }
+    }
+
+    var bankSha = '';
+    var bankPath = '';
+    var partsSha = '';
+    var partsPath = '';
+    var classSha = '';
+    var classPath = '';
+    var gitWrites = 0;
+
+    if (bankDirty && bankLoaded) {
+      var bankWritten = writeSharedBankForPartsApprove_(
+        cfg,
+        bankLoaded.bank,
+        'Flush staging approvals (bank, ' + applyPlans.length + ' plans)'
+      );
+      bankSha = bankWritten.sha;
+      bankPath = bankWritten.path;
+      gitWrites += 1;
+    }
+    if (partsStoreDirty && partsLoaded) {
+      var partsWritten = writeQuestionPartsProposalsStore_(
+        cfg,
+        partsLoaded.store,
+        'Flush staging approvals (parts proposals)'
+      );
+      partsSha = partsWritten.sha;
+      partsPath = partsWritten.path;
+      gitWrites += 1;
+    }
+    if (classStoreDirty && classLoaded) {
+      var classWritten = writeClassificationProposalsStore_(
+        cfg,
+        classLoaded.store,
+        'Flush staging approvals (classification proposals)'
+      );
+      classSha = classWritten.sha;
+      classPath = classWritten.path;
+      gitWrites += 1;
+    }
+
+    lock.releaseLock();
+    held = false;
+
+    var summary = {
+      ok: 0,
+      noop: 0,
+      failed: 0,
+      needsConfirm: 0,
+      bankWritten: bankDirty,
+      partsProposalsWritten: partsStoreDirty,
+      classProposalsWritten: classStoreDirty,
+      gitWriteGroups: gitWrites
+    };
+    for (ni = 0; ni < results.length; ni++) {
+      var st = results[ni].status;
+      if (st === 'ok') summary.ok += 1;
+      else if (st === 'noop') summary.noop += 1;
+      else if (st === 'needsConfirm') summary.needsConfirm += 1;
+      else summary.failed += 1;
+    }
+
+    writeLog_({
+      username: username,
+      action: 'flushStagingApprovals',
+      success: true,
+      metadata: summary
+    }, true);
+
+    return {
+      ok: true,
+      action: 'flushStagingApprovals',
+      results: results,
+      summary: summary,
+      bankSha: bankSha,
+      bankPath: bankPath,
+      partsProposalsSha: partsSha,
+      partsProposalsPath: partsPath,
+      classProposalsSha: classSha,
+      classProposalsPath: classPath,
+      maxBatch: FLUSH_STAGING_APPROVALS_MAX_OPS_
+    };
+  } catch (err) {
+    if (held) {
+      try { lock.releaseLock(); } catch (ignore) {}
+      held = false;
+    }
+    safeLog_(err);
+    releaseGitSlot_(username);
+    return gitClientErrorFromThrown_(err);
+  }
+}
+
+function flushResultBase_(item, extra) {
+  var out = {
+    localId: item.localId,
+    kind: item.kind,
+    op: item.op,
+    proposalId: item.proposalId,
+    questionId: item.questionId
+  };
+  if (extra) {
+    var keys = Object.keys(extra);
+    for (var i = 0; i < keys.length; i++) out[keys[i]] = extra[keys[i]];
+  }
+  return out;
+}
+
+function flushValidatePartsApprove_(item, partsLoaded, bankLoaded, applyPlans, pushResult) {
+  var found = findPartsProposal_(partsLoaded.store, item.proposalId, item.questionId);
+  if (!found) {
+    pushResult(flushResultBase_(item, {
+      status: 'noop',
+      message: '提案已不存在（視為已完成）。'
+    }));
+    return;
+  }
+  var proposal = found.proposal;
+  var questionId = String(proposal.questionId || '').trim();
+  var parts = normalizeProposalParts_(proposal.questionParts);
+  item.proposalId = String(proposal.id || item.proposalId);
+  item.questionId = questionId;
+  if (!questionId || !parts.length) {
+    pushResult(flushResultBase_(item, {
+      status: 'failed',
+      error: 'bad_request',
+      message: '提案缺少有效分題。'
+    }));
+    return;
+  }
+  var qIndex = findBankQuestionIndex_(bankLoaded.bank, questionId);
+  if (qIndex < 0) {
+    pushResult(flushResultBase_(item, {
+      status: 'failed',
+      error: 'not_found',
+      message: '題庫找不到題目「' + questionId + '」'
+    }));
+    return;
+  }
+  var live = bankLoaded.bank.questions[qIndex];
+  if (bankQuestionHasFilledParts_(live) && !item.confirmOverwrite) {
+    pushResult(flushResultBase_(item, {
+      status: 'needsConfirm',
+      needsConfirm: true,
+      error: 'needs_confirm',
+      message: '題目已有分題資料，需確認覆寫後再同步。',
+      current: publicBankPartsSnapshot_(live),
+      proposed: {
+        questionId: questionId,
+        marks: live.marks,
+        partsStatus: 'filled',
+        questionParts: parts
+      }
+    }));
+    return;
+  }
+  var sumCheck = validateProposalPartsSum_(parts, live.marks, questionId);
+  if (!sumCheck.ok) {
+    pushResult(flushResultBase_(item, {
+      status: 'failed',
+      error: sumCheck.error || 'validation_failed',
+      message: sumCheck.message || ''
+    }));
+    return;
+  }
+  var result = flushResultBase_(item, { status: 'ok', needsConfirm: false });
+  applyPlans.push({
+    type: 'partsApprove',
+    proposalId: item.proposalId,
+    questionId: questionId,
+    qIndex: qIndex,
+    parts: parts,
+    sum: sumCheck.sum,
+    filledMarksFromParts: sumCheck.filledMarksFromParts === true,
+    result: result
+  });
+  pushResult(result);
+}
+
+function flushValidatePartsReject_(item, partsLoaded, applyPlans, pushResult) {
+  var found = findPartsProposal_(partsLoaded.store, item.proposalId, item.questionId);
+  if (!found) {
+    pushResult(flushResultBase_(item, {
+      status: 'noop',
+      message: '提案已不存在（視為已完成）。'
+    }));
+    return;
+  }
+  item.proposalId = String(found.proposal.id || item.proposalId);
+  item.questionId = String(found.proposal.questionId || item.questionId);
+  var result = flushResultBase_(item, { status: 'ok' });
+  applyPlans.push({
+    type: 'partsReject',
+    proposalId: item.proposalId,
+    questionId: item.questionId,
+    result: result
+  });
+  pushResult(result);
+}
+
+function flushValidateClassApprove_(item, classLoaded, bankLoaded, applyPlans, pushResult) {
+  var found = findClassificationProposal_(classLoaded.store, item.proposalId, item.questionId);
+  if (!found) {
+    pushResult(flushResultBase_(item, {
+      status: 'noop',
+      message: '提案已不存在（視為已完成）。'
+    }));
+    return;
+  }
+  var proposal = found.proposal;
+  var view = publicClassificationProposalView_(proposal);
+  var questionId = String(view && view.questionId || '').trim();
+  item.proposalId = String(proposal.id || item.proposalId);
+  item.questionId = questionId;
+  if (!questionId || !view.fields.length) {
+    pushResult(flushResultBase_(item, {
+      status: 'failed',
+      error: 'bad_request',
+      message: '提案缺少有效分類欄位。'
+    }));
+    return;
+  }
+  var fakeBody = {
+    approveFields: item.approveFields,
+    rejectFields: item.rejectFields,
+    values: item.values
+  };
+  var actions = resolveClassificationFieldActions_(fakeBody, view.fields);
+  var approveFields = actions.approveFields;
+  var rejectFields = actions.rejectFields;
+  if (!approveFields.length && !rejectFields.length) {
+    pushResult(flushResultBase_(item, {
+      status: 'failed',
+      error: 'bad_request',
+      message: '沒有指定要通過或保留原值的欄位。'
+    }));
+    return;
+  }
+
+  if (!approveFields.length) {
+    var resultRO = flushResultBase_(item, {
+      status: 'ok',
+      approvedFields: [],
+      rejectedFields: rejectFields
+    });
+    applyPlans.push({
+      type: 'classApprove',
+      proposalId: item.proposalId,
+      questionId: questionId,
+      qIndex: -1,
+      approveFields: [],
+      rejectFields: rejectFields,
+      writeValues: {},
+      blockedFields: [],
+      result: resultRO
+    });
+    pushResult(resultRO);
+    return;
+  }
+
+  var qIndex = findBankQuestionIndex_(bankLoaded.bank, questionId);
+  if (qIndex < 0) {
+    pushResult(flushResultBase_(item, {
+      status: 'failed',
+      error: 'not_found',
+      message: '題庫找不到題目「' + questionId + '」'
+    }));
+    return;
+  }
+  var live = bankLoaded.bank.questions[qIndex];
+  var blankSplit = partitionBlankOnlyApproveFields_(live, approveFields);
+  var blockedBlankOnly = blankSplit.blocked;
+  if (blockedBlankOnly.length) {
+    rejectFields = rejectFields.concat(blockedBlankOnly.filter(function (f) {
+      return rejectFields.indexOf(f) < 0;
+    }));
+    approveFields = blankSplit.allowed;
+  }
+  if (!approveFields.length) {
+    var resultBO = flushResultBase_(item, {
+      status: 'ok',
+      error: 'blank_only_filled',
+      blankOnlyFilled: true,
+      message: '空白才可寫入的欄位在題庫已有值，已略過：'
+        + blockedBlankOnly.map(classificationFieldLabel_).join('、'),
+      blockedFields: blockedBlankOnly,
+      rejectedFields: rejectFields
+    });
+    applyPlans.push({
+      type: 'classBlankOnly',
+      proposalId: item.proposalId,
+      questionId: questionId,
+      dropFields: rejectFields.slice(),
+      result: resultBO
+    });
+    pushResult(resultBO);
+    return;
+  }
+
+  var writeValues = classificationWriteValuesFromBody_(
+    { values: item.values || {} },
+    approveFields,
+    view.proposedValues
+  );
+  if (classificationNeedsOverwriteConfirm_(live, approveFields) && !item.confirmOverwrite) {
+    pushResult(flushResultBase_(item, {
+      status: 'needsConfirm',
+      needsConfirm: true,
+      error: 'needs_confirm',
+      message: bankQuestionReviewedByAi_(live)
+        ? '題目已標記 reviewedByAI=Y，需確認覆寫後再同步。'
+        : '題目已有分類資料，需確認覆寫後再同步。',
+      approveFields: approveFields,
+      rejectFields: rejectFields,
+      blockedFields: blockedBlankOnly,
+      current: publicBankClassificationSnapshot_(live, approveFields),
+      proposed: {
+        questionId: questionId,
+        fields: approveFields,
+        values: writeValues,
+        reason: view.reason,
+        confidence: view.confidence
+      },
+      reviewedByAI: String(live.reviewedByAI || '')
+    }));
+    return;
+  }
+
+  var result = flushResultBase_(item, {
+    status: 'ok',
+    needsConfirm: false,
+    approvedFields: approveFields,
+    rejectedFields: rejectFields,
+    blockedFields: blockedBlankOnly
+  });
+  applyPlans.push({
+    type: 'classApprove',
+    proposalId: item.proposalId,
+    questionId: questionId,
+    qIndex: qIndex,
+    approveFields: approveFields,
+    rejectFields: rejectFields,
+    writeValues: writeValues,
+    blockedFields: blockedBlankOnly,
+    result: result
+  });
+  pushResult(result);
+}
+
+function flushValidateClassReject_(item, classLoaded, applyPlans, pushResult) {
+  var found = findClassificationProposal_(classLoaded.store, item.proposalId, item.questionId);
+  if (!found) {
+    pushResult(flushResultBase_(item, {
+      status: 'noop',
+      message: '提案已不存在（視為已完成）。'
+    }));
+    return;
+  }
+  item.proposalId = String(found.proposal.id || item.proposalId);
+  item.questionId = String(found.proposal.questionId || item.questionId);
+  var rejectFields = normalizeClassificationFields_(item.rejectFields);
+  var result = flushResultBase_(item, { status: 'ok', rejectedFields: rejectFields });
+  applyPlans.push({
+    type: 'classReject',
+    proposalId: item.proposalId,
+    questionId: item.questionId,
+    rejectFields: rejectFields,
+    result: result
+  });
+  pushResult(result);
+}
+
+
 
 function githubUserSettingsPath_(username) {
   var segment = githubUserSegment_(username);
@@ -2997,20 +5073,19 @@ function handleTest_(body) {
     return result;
   } catch (err) {
     releaseIntervalSlot_(username, 'test');
-    var code = classifyFetchError_(err);
+    var fail = upstreamFailurePayload_(err);
     safeLog_(err);
     writeLog_({
       username: username,
       action: 'testModel',
       success: false,
-      metadata: {
-        error: code,
+      metadata: mergeUpstreamFailureMeta_({
         model: model,
         provider: provider,
         durationMs: Date.now() - started
-      }
+      }, err)
     }, true);
-    return { ok: false, error: code };
+    return fail;
   }
 }
 
@@ -3103,21 +5178,20 @@ function handleReviewStemPatterns_(body) {
     return result;
   } catch (err) {
     releaseIntervalSlot_(username, 'review');
-    var code = classifyFetchError_(err);
+    var fail = upstreamFailurePayload_(err);
     safeLog_(err);
     writeLog_({
       username: username,
       action: 'reviewStemPatterns',
       success: false,
-      metadata: {
-        error: code,
+      metadata: mergeUpstreamFailureMeta_({
         model: model,
         provider: provider,
         sentCount: packed.questions.length,
         durationMs: Date.now() - started
-      }
+      }, err)
     }, true);
-    return { ok: false, error: code };
+    return fail;
   }
 }
 
@@ -3295,6 +5369,25 @@ function requestCompletionMessages_(apiKey, model, messages, provider) {
   if (status < 200 || status >= 300) {
     var httpError = new Error('upstream_http_' + status);
     httpError.code = status === 408 || status === 504 ? 'upstream_timeout' : 'upstream_error';
+    httpError.httpStatus = status;
+    httpError.upstreamType = '';
+    httpError.upstreamMessage = '';
+    try {
+      var errBody = JSON.parse(raw);
+      var errObj = errBody && errBody.error;
+      if (errObj && typeof errObj === 'object') {
+        var typeStr = errObj.type != null ? String(errObj.type).trim() : '';
+        var codeStr = errObj.code != null ? String(errObj.code).trim() : '';
+        httpError.upstreamType = (typeStr || codeStr).slice(0, 80);
+        if (errObj.message != null) {
+          httpError.upstreamMessage = clip_(errObj.message, 200);
+        }
+      } else if (typeof errObj === 'string' && errObj) {
+        httpError.upstreamMessage = clip_(errObj, 200);
+      }
+    } catch (parseIgnore) {
+      // Non-JSON error body — keep httpStatus only.
+    }
     throw httpError;
   }
   var parsed;
@@ -3496,6 +5589,8 @@ function stripMockQuestions_(text) {
 function sharedMockOnly_(rel) {
   var path = String(rel || '');
   if (path === 'data/database.js') return true;
+  // Publisher shard: 雅集 only for mockTests (HKEAA shard stays readable).
+  if (path === 'data/database-aristo.json') return true;
   if (path === 'build' || path.indexOf('build/') === 0) return true;
   if (path === 'diagrams' || path.indexOf('diagrams/') === 0) return true;
   if (path === 'papers/mock-tests' || path.indexOf('papers/mock-tests/') === 0) return true;
@@ -3881,6 +5976,8 @@ function selfTestRoleRights() {
   if (!sharedMockOnly_('papers/mock-tests/file.pdf')) throw new Error('mock_path_paper');
   if (sharedMockOnly_('originals/dse/2012/q-p1-01.jpg')) throw new Error('mock_path_dse');
   if (sharedMockOnly_('data/database.json')) throw new Error('mock_path_bank');
+  if (sharedMockOnly_('data/database-hkeaa.json')) throw new Error('mock_path_hkeaa');
+  if (!sharedMockOnly_('data/database-aristo.json')) throw new Error('mock_path_aristo');
   if (sharedMockOnly_('papers/past-papers/file.pdf')) throw new Error('mock_path_past');
 }
 
@@ -3926,7 +6023,7 @@ function selfTestPromptShape() {
   if (singleBuilt.indexOf('測試題幹') === -1 || singleBuilt.indexOf('測試答案A') === -1) throw new Error('single_missing_qa');
   if (singleBuilt.indexOf('只附上使用者指定的一題') === -1) throw new Error('single_prompt_frame');
   if (singleBuilt.indexOf('答案：') === -1) throw new Error('single_answer_label');
-  if (resolveModel_('GPT-6.1-Sol', 'poe') !== 'GPT-6.1-Sol') throw new Error('model_allow');
+  if (resolveModel_('Claude-Opus-4.8', 'poe') !== 'Claude-Opus-4.8') throw new Error('model_allow');
   if (resolveModel_('  Gemini-3.8-Flash ', 'poe') !== 'Gemini-3.8-Flash') throw new Error('model_trim');
   if (resolveModel_('Claude-Sonnet-4.6', 'poe') !== 'Claude-Sonnet-4.6') throw new Error('model_custom_allow');
   if (resolveModel_('bad model!!', 'poe') !== POE_DEFAULT_MODEL_) throw new Error('model_reject');
@@ -3955,6 +6052,298 @@ function selfTestPromptShape() {
   if (testReplyOk_('未能連線')) throw new Error('test_reply_wrong');
   selfTestAiBackupPaging_();
   console.log('selfTestPromptShape ok');
+}
+
+
+// === Shared asset upload (diagrams / originals) + AI image describe ===
+
+var SHARED_UPLOAD_MAX_BYTES_ = 800000; // under GitHub Contents ~1MB and AS practical POST size
+var DESCRIBE_IMAGE_MAX_BYTES_ = 900000;
+var DESCRIBE_IMAGE_SYSTEM_PROMPT_ =
+  '你是香港經濟科試題資料庫助手。根據附上的圖（通常是題目內嵌圖或原題截圖），'
+  + '用繁體中文寫一段簡短描述（約 40–120 字），適合放進備註、alt 文字或分類提示。'
+  + '說明圖的類型（例如供需圖、生產可能線、表格截圖）與可見的關鍵標示／軸／曲線，'
+  + '不要臆造題幹沒有顯示的數字或結論。只輸出描述正文，不要標題或 markdown。';
+
+function sharedUploadRelOk_(rel) {
+  var path = String(rel || '');
+  if (!githubSharedRelOk_(path)) return false;
+  if (path.indexOf('diagrams/') === 0) return true;
+  if (path.indexOf('originals/') === 0) return true;
+  return false;
+}
+
+function cleanBase64Payload_(raw) {
+  var text = String(raw || '').trim();
+  // Allow data URLs from the browser file reader.
+  var dataUrl = /^data:([a-z0-9.+\/-]+);base64,(.+)$/i.exec(text);
+  if (dataUrl) text = dataUrl[2];
+  text = text.replace(/\s+/g, '');
+  if (!text || !/^[A-Za-z0-9+/=]+$/.test(text)) return '';
+  return text;
+}
+
+function base64ByteLength_(b64) {
+  var cleaned = String(b64 || '').replace(/=+$/, '');
+  return Math.floor(cleaned.length * 0.75);
+}
+
+function sanitizeSharedUploadFileName_(name) {
+  var file = String(name || '').trim().replace(/\\/g, '/').split('/').pop() || '';
+  file = file.replace(/[^\w.\-() ]+/g, '_').replace(/\s+/g, '-');
+  if (file.length > 120) {
+    var dot = file.lastIndexOf('.');
+    var ext = dot > 0 ? file.slice(dot) : '';
+    file = file.slice(0, Math.max(1, 120 - ext.length)) + ext;
+  }
+  return file;
+}
+
+function guessImageMime_(pathOrName, fallback) {
+  var file = String(pathOrName || '').toLowerCase();
+  if (/\.jpe?g$/.test(file)) return 'image/jpeg';
+  if (/\.png$/.test(file)) return 'image/png';
+  if (/\.gif$/.test(file)) return 'image/gif';
+  if (/\.webp$/.test(file)) return 'image/webp';
+  if (/\.svg$/.test(file)) return 'image/svg+xml';
+  var fb = String(fallback || '').trim().toLowerCase();
+  if (/^image\/(jpeg|jpg|png|gif|webp|svg\+xml)$/.test(fb)) {
+    return fb === 'image/jpg' ? 'image/jpeg' : fb;
+  }
+  return 'application/octet-stream';
+}
+
+// Write raw file bytes (already base64) via Contents API. Does not UTF-8-re-encode.
+function githubWriteBase64Content_(cfg, path, base64Content, message) {
+  if (!githubPathOk_(path)) throw gitFail_('github_error');
+  var b64 = cleanBase64Payload_(base64Content);
+  if (!b64) throw gitFail_('bad_request');
+  var bytes = base64ByteLength_(b64);
+  if (bytes <= 0) throw gitFail_('bad_request');
+  if (bytes > GITHUB_CONTENTS_MAX_BYTES_) throw gitFail_('payload_too_large');
+  var api = githubContentsApi_(cfg, path);
+  var existing = githubFetch_(cfg, 'get', api + '?ref=' + encodeURIComponent(cfg.branch), null);
+  if (isGithubTooLarge_(existing)) throw gitFail_('payload_too_large');
+  var sha = '';
+  if (existing.status === 200) {
+    if (!existing.body || existing.body.type === 'dir' || Array.isArray(existing.body)) throw gitFail_('github_error');
+    sha = existing.body.sha ? String(existing.body.sha) : '';
+  } else if (existing.status !== 404) {
+    throw gitFail_('github_error');
+  }
+  var payload = {
+    message: clip_(message, 200) || 'Upload shared asset',
+    content: b64,
+    branch: cfg.branch
+  };
+  if (sha) payload.sha = sha;
+  var put = githubFetch_(cfg, 'put', api, payload);
+  if (isGithubConflict_(put)) throw gitFail_('github_conflict');
+  if (put.status < 200 || put.status >= 300) throw gitFail_('github_error');
+  var newSha = put.body && put.body.content && put.body.content.sha
+    ? put.body.content.sha
+    : (put.body && put.body.commit && put.body.commit.sha);
+  return { sha: sanitizeSha_(newSha), path: path, bytes: bytes };
+}
+
+// githubSync: upload one file under shared/diagrams/ or shared/originals/.
+// Body: { username, path?: 'diagrams/…', fileName?, folder?: 'diagrams'|'originals', contentBase64, message? }
+function handleUploadSharedAsset_(body) {
+  var username = normalizeUsername_(body.username);
+  if (!username || !lookupRights_(username).githubSync) return gitClientError_('feature_unavailable');
+  var cfg = githubConfig_();
+  if (!githubDataReady_(cfg) || !githubSharedReady_(cfg)) return gitClientError_('github_not_configured');
+
+  var b64 = cleanBase64Payload_(body && (body.contentBase64 || body.content || body.base64));
+  if (!b64) return gitClientError_('bad_request');
+  var bytes = base64ByteLength_(b64);
+  if (bytes <= 0 || bytes > SHARED_UPLOAD_MAX_BYTES_) return gitClientError_('payload_too_large');
+
+  var rel = String(body.path || '').trim();
+  if (!rel) {
+    var folder = String(body.folder || 'diagrams').trim().replace(/^\/+|\/+$/g, '');
+    if (folder !== 'diagrams' && folder !== 'originals') folder = 'diagrams';
+    var fileName = sanitizeSharedUploadFileName_(body.fileName || body.name || '');
+    if (!fileName) {
+      var tz = Session.getScriptTimeZone() || 'Asia/Hong_Kong';
+      var stamp = Utilities.formatDate(new Date(), tz, 'yyyyMMdd-HHmmss');
+      fileName = 'upload-' + stamp + '.jpg';
+    }
+    rel = folder + '/' + fileName;
+  }
+  if (!sharedUploadRelOk_(rel)) return gitClientError_('bad_request');
+  var fullPath = githubSharedFilePath_(cfg, rel);
+  if (!fullPath) return gitClientError_('github_error');
+
+  if (!takeGitSlot_(username, 8)) return gitClientError_('rate_limited');
+  var lock = LockService.getScriptLock();
+  var held = false;
+  try {
+    if (!lock.tryLock(20000)) {
+      releaseGitSlot_(username);
+      return gitClientError_('rate_limited');
+    }
+    held = true;
+    var written;
+    try {
+      written = githubWriteBase64Content_(
+        cfg,
+        fullPath,
+        b64,
+        String(body.message || '').trim() || ('Upload shared asset ' + rel + ' by ' + username)
+      );
+    } catch (writeErr) {
+      if (writeErr && writeErr.code === 'github_conflict') {
+        // One retry after conflict (sha race).
+        written = githubWriteBase64Content_(
+          cfg,
+          fullPath,
+          b64,
+          String(body.message || '').trim() || ('Upload shared asset ' + rel + ' by ' + username)
+        );
+      } else {
+        throw writeErr;
+      }
+    }
+    lock.releaseLock();
+    held = false;
+    writeLog_({
+      username: username,
+      action: 'uploadSharedAsset',
+      success: true,
+      metadata: { path: rel, bytes: bytes, sha: written.sha || '' }
+    }, true);
+    return gitOk_({
+      path: rel,
+      fullPath: fullPath,
+      sha: written.sha,
+      bytes: bytes,
+      mediaType: guessImageMime_(rel, body.mediaType || body.mimeType)
+    });
+  } catch (err) {
+    if (held) {
+      try { lock.releaseLock(); } catch (ignore) {}
+    }
+    safeLog_(err);
+    releaseGitSlot_(username);
+    var code = err && err.code ? err.code : 'github_error';
+    if (code !== 'payload_too_large' && code !== 'bad_request' && code !== 'rate_limited') {
+      code = 'github_error';
+    }
+    writeLog_({
+      username: username,
+      action: 'uploadSharedAsset',
+      success: false,
+      metadata: { error: code, path: rel, detail: clip_(err && err.message, 120) }
+    }, true);
+    return gitClientError_(code);
+  }
+}
+
+// ai: multimodal describe for alt / remarks / classification hints.
+// Body: { username, imageBase64|contentBase64, mimeType?, hint?, model?, provider?, poeApiKey?, openRouterApiKey? }
+function handleDescribeImage_(body) {
+  var username = normalizeUsername_(body.username);
+  if (!username || !lookupRights_(username).ai) {
+    return { ok: false, error: 'feature_unavailable' };
+  }
+  var provider = resolveProvider_(body);
+  var apiKey = resolveApiKey_(body, username, provider);
+  if (!apiKey) return { ok: false, error: 'missing_api_key' };
+
+  var b64 = cleanBase64Payload_(body && (body.imageBase64 || body.contentBase64 || body.base64 || body.content));
+  if (!b64) return { ok: false, error: 'bad_request' };
+  var bytes = base64ByteLength_(b64);
+  if (bytes <= 0 || bytes > DESCRIBE_IMAGE_MAX_BYTES_) return { ok: false, error: 'payload_too_large' };
+
+  var mime = guessImageMime_(body.fileName || body.path || '', body.mimeType || body.mediaType || 'image/jpeg');
+  if (mime.indexOf('image/') !== 0) mime = 'image/jpeg';
+  var hint = clipChars_(String(body.hint || body.prompt || '').trim(), 500);
+
+  var dailyLimit = nonNegativeInt_(props_().getProperty('POE_DAILY_LIMIT'), 40);
+  if (dailyLimit > 0 && countTodayGenerations_(username) >= dailyLimit) {
+    return { ok: false, error: 'rate_limited' };
+  }
+  var intervalSeconds = nonNegativeInt_(props_().getProperty('POE_MIN_INTERVAL_SECONDS'), 20);
+  if (!takeIntervalSlot_(username, intervalSeconds)) {
+    return { ok: false, error: 'rate_limited' };
+  }
+
+  var model = resolveModel_(body.model, provider);
+  var userText = '請描述這張圖，供經濟科題庫備註／alt／分類參考。';
+  if (hint) userText += '\n補充說明：' + hint;
+  var dataUrl = 'data:' + mime + ';base64,' + b64;
+  var messages = [
+    { role: 'system', content: DESCRIBE_IMAGE_SYSTEM_PROMPT_ },
+    {
+      role: 'user',
+      content: [
+        { type: 'text', text: userText },
+        { type: 'image_url', image_url: { url: dataUrl } }
+      ]
+    }
+  ];
+
+  var started = Date.now();
+  try {
+    var completion = requestCompletionMessages_(apiKey, model, messages, provider);
+    var durationMs = Date.now() - started;
+    var description = String(completion.content || '').trim();
+    if (!description) {
+      releaseIntervalSlot_(username);
+      return { ok: false, error: 'empty_response' };
+    }
+    // Cap client-facing description.
+    description = clipChars_(description, 800);
+    writeLog_({
+      username: username,
+      action: 'describeImage',
+      success: true,
+      metadata: {
+        model: completion.model || model,
+        provider: provider,
+        durationMs: durationMs,
+        bytes: bytes,
+        promptTokens: completion.promptTokens,
+        completionTokens: completion.completionTokens
+      }
+    }, true);
+    // Count toward daily usage like other AI actions when sheet helper exists.
+    try {
+      if (typeof recordGenerationRow_ === 'function') {
+        recordGenerationRow_({
+          username: username,
+          action: 'describeImage',
+          model: completion.model || model,
+          provider: provider,
+          durationMs: durationMs,
+          success: true
+        });
+      }
+    } catch (ignoreRow) {}
+    return {
+      ok: true,
+      description: description,
+      model: completion.model || model,
+      provider: provider,
+      durationMs: durationMs
+    };
+  } catch (err) {
+    releaseIntervalSlot_(username);
+    safeLog_(err);
+    var fail = upstreamFailurePayload_(err);
+    writeLog_({
+      username: username,
+      action: 'describeImage',
+      success: false,
+      metadata: mergeUpstreamFailureMeta_({
+        model: model,
+        provider: provider,
+        detail: clip_(err && err.message, 120)
+      }, err)
+    }, true);
+    return fail;
+  }
 }
 
 // === Admin shared-bank Git sync (server GITHUB_TOKEN) ===
@@ -3987,105 +6376,231 @@ var AI_BACKUP_CONTENT_CHUNK_CHARS_ = 40000;
 // The request cannot add, remove, or rename these folders.
 var AI_USAGE_RECORD_USERS_ = ['ryan', 'user57'];
 
-// Shared question-bank upload for githubSync users.
-// Rejects when the client's schemaVersion is older than the cloud bank's.
+// Allowlisted relative bank paths for Phase 3 multi-file syncDataUpload.
+// Joined with GITHUB_SHARED_PREFIX → shared/data/database*.json.
+var GITHUB_UPLOAD_ALLOWLIST_RELS_ = {
+  'data/database-hkeaa.json': true,
+  'data/database-aristo.json': true
+};
+
+function githubResolveUploadBankPath_(cfg, relPath) {
+  var prefix = githubSharedPrefix_(cfg);
+  if (!prefix) return '';
+  var rel = String(relPath || '').replace(/^\/+|\/+$/g, '');
+  if (!rel || !GITHUB_UPLOAD_ALLOWLIST_RELS_[rel]) return '';
+  if (!githubPathOk_(rel)) return '';
+  var full = joinGithubPath_(prefix, rel);
+  if (!full || full === 'users' || full.indexOf('users/') === 0) return '';
+  if (!githubPathOk_(full)) return '';
+  return full;
+}
+
+function isShardRelPath_(rel) {
+  return rel === 'data/database-hkeaa.json' || rel === 'data/database-aristo.json';
+}
+
+function readCloudBankOrNull_(cfg, fullPath) {
+  if (!fullPath) return null;
+  try {
+    var existing = githubReadText_(cfg, fullPath);
+    try {
+      return JSON.parse(existing && existing.text);
+    } catch (ignoreParse) {
+      return null;
+    }
+  } catch (readErr) {
+    if (readErr && readErr.code === 'github_not_found') return null;
+    throw readErr;
+  }
+}
+
+// Prepare one allowlisted bank file for write. Enforces schema gate, validation,
+// and empty-shard safety (never overwrite a non-empty cloud shard with 0 questions
+// unless body.confirmEmptyWipe === true).
+function prepareUploadFileWrite_(cfg, relPath, payload, confirmEmptyWipe) {
+  var fullPath = githubResolveUploadBankPath_(cfg, relPath);
+  if (!fullPath) {
+    throw gitFail_('bad_request', null, { message: 'Upload path not allowlisted: ' + relPath });
+  }
+  var clientSchemaVersion = readBankSchemaVersion_(payload);
+  var cloudData = readCloudBankOrNull_(cfg, fullPath);
+  var cloudSchemaVersion = readBankSchemaVersion_(cloudData);
+  if (clientSchemaVersion < cloudSchemaVersion) {
+    var stale = gitFail_('schema_version_stale');
+    stale.clientSchemaVersion = clientSchemaVersion;
+    stale.cloudSchemaVersion = cloudSchemaVersion;
+    throw stale;
+  }
+  var text;
+  try {
+    text = questionPayloadText_(payload, cloudData);
+  } catch (err) {
+    throw err;
+  }
+  var bytes = utf8Length_(text);
+  if (bytes > GITHUB_DATA_MAX_BYTES_) throw gitFail_('payload_too_large');
+  var writtenPayload;
+  try {
+    writtenPayload = JSON.parse(text);
+  } catch (ignore) {
+    throw gitFail_('bad_request');
+  }
+  var count = writtenPayload && typeof writtenPayload.questionCount === 'number'
+    ? writtenPayload.questionCount
+    : 0;
+  // Safety: refuse empty shard overwrite of existing non-empty cloud shard.
+  if (isShardRelPath_(relPath) && count === 0) {
+    var cloudCount = 0;
+    if (cloudData && Array.isArray(cloudData.questions)) cloudCount = cloudData.questions.length;
+    else if (cloudData && typeof cloudData.questionCount === 'number') cloudCount = cloudData.questionCount;
+    if (cloudCount > 0 && confirmEmptyWipe !== true) {
+      throw gitFail_('empty_shard_refused', null, {
+        message: 'Refuse empty overwrite of ' + relPath + ' (cloud has ' + cloudCount
+          + ' questions). Pass confirmEmptyWipe to wipe.'
+      });
+    }
+  }
+  return {
+    relPath: relPath,
+    fullPath: fullPath,
+    text: text,
+    bytes: bytes,
+    count: count,
+    schemaVersion: readBankSchemaVersion_(writtenPayload)
+  };
+}
+
+// After per-file schema gates: both publisher shards must exist (a missing shard
+// may be created only when this request writes it) and end with the same schemaVersion.
+function assertUploadShardsPresentAndConsistent_(cfg, prepared) {
+  var keys = ['hkeaa', 'aristo'];
+  var versions = {};
+  var i;
+  for (i = 0; i < keys.length; i++) {
+    var key = keys[i];
+    var rel = key === 'hkeaa' ? 'data/database-hkeaa.json' : 'data/database-aristo.json';
+    var fromReq = null;
+    var p;
+    for (p = 0; p < prepared.length; p++) {
+      if (prepared[p].relPath === rel) fromReq = prepared[p];
+    }
+    var cloud = null;
+    if (!fromReq) cloud = readCloudBankOrNull_(cfg, githubSharedBankShardPath_(cfg, key));
+    if (!fromReq && !cloud) {
+      throw gitFail_('shards_missing', null, {
+        message: '雲端分片缺失或無法讀取（' + rel + '）。已停止，不會改寫合併題庫。'
+      });
+    }
+    versions[key] = fromReq ? fromReq.schemaVersion : readBankSchemaVersion_(cloud);
+  }
+  if (versions.hkeaa !== versions.aristo) {
+    var err = gitFail_('schema_inconsistent', null, {
+      message: '分片 schemaVersion 不一致（HKEAA ' + versions.hkeaa + '／雅集 ' + versions.aristo + '）。'
+    });
+    err.cloudSchemaVersion = Math.max(versions.hkeaa, versions.aristo);
+    throw err;
+  }
+}
+
+// Shared question-bank upload for githubSync users. Dirty publisher shards only.
+// body.files: [{ path: 'data/database-hkeaa.json'|'data/database-aristo.json', data }].
+// Legacy body.data / data/database.json → combined_retired.
+// Schema gate per file, then both shards must agree. Empty shard overwrite refused
+// unless confirmEmptyWipe.
 function handleGitUpload_(body) {
   var username = normalizeUsername_(body.username);
   if (!username || !lookupRights_(username).githubSync) return gitClientError_('feature_unavailable');
   var cfg = githubConfig_();
   if (!githubDataReady_(cfg)) return gitClientError_('github_not_configured');
-  var payload = coerceJson_(body && body.data);
-  var clientSchemaVersion = readBankSchemaVersion_(payload);
-  var text;
-  var dataPath = githubSharedBankPath_(cfg);
-  if (!dataPath) return gitClientError_('github_error');
   if (!takeGitSlot_(username, 8)) return gitClientError_('rate_limited');
+
+  var confirmEmptyWipe = body && (body.confirmEmptyWipe === true
+    || body.confirmEmptyWipe === 'true'
+    || body.confirmEmptyWipe === 1);
+
+  var fileSpecs = [];
+  if (body && Array.isArray(body.files) && body.files.length) {
+    for (var fi = 0; fi < body.files.length; fi++) {
+      var spec = body.files[fi];
+      if (!spec || typeof spec !== 'object') {
+        releaseGitSlot_(username);
+        return gitClientError_('bad_request');
+      }
+      var relPath = String(spec.path || '').replace(/^\/+|\/+$/g, '');
+      if (relPath === 'data/database.json' || relPath === 'shared/data/database.json') {
+        releaseGitSlot_(username);
+        return gitClientError_('combined_retired', {
+          message: '合併題庫上傳已停用。請只上傳 data/database-hkeaa.json 或 data/database-aristo.json。'
+        });
+      }
+      fileSpecs.push({
+        path: relPath,
+        data: coerceJson_(spec.data)
+      });
+    }
+  } else {
+    releaseGitSlot_(username);
+    return gitClientError_('combined_retired', {
+      message: '合併題庫上傳已停用。請只上傳 data/database-hkeaa.json 或 data/database-aristo.json。'
+    });
+  }
+  if (!fileSpecs.length) {
+    releaseGitSlot_(username);
+    return gitClientError_('bad_request');
+  }
+  if (fileSpecs.length > 2) {
+    releaseGitSlot_(username);
+    return gitClientError_('bad_request');
+  }
+
   var lock = LockService.getScriptLock();
   var held = false;
   try {
-    if (!lock.tryLock(20000)) {
+    if (!lock.tryLock(30000)) {
       releaseGitSlot_(username);
       return gitClientError_('rate_limited');
     }
     held = true;
-    var cloudData = null;
-    try {
-      var existing = githubReadText_(cfg, dataPath);
-      try {
-        cloudData = JSON.parse(existing && existing.text);
-      } catch (ignoreParse) {
-        cloudData = null;
-      }
-    } catch (readErr) {
-      if (!(readErr && readErr.code === 'github_not_found')) {
-        throw readErr;
-      }
-      cloudData = null;
+
+    var prepared = [];
+    for (var i = 0; i < fileSpecs.length; i++) {
+      prepared.push(prepareUploadFileWrite_(
+        cfg,
+        fileSpecs[i].path,
+        fileSpecs[i].data,
+        confirmEmptyWipe
+      ));
     }
-    var cloudSchemaVersion = readBankSchemaVersion_(cloudData);
-    if (clientSchemaVersion < cloudSchemaVersion) {
-      lock.releaseLock();
-      held = false;
-      releaseGitSlot_(username);
-      writeLog_({
-        username: username,
-        action: 'syncDataUpload',
-        success: false,
-        metadata: {
-          error: 'schema_version_stale',
-          clientSchemaVersion: clientSchemaVersion,
-          cloudSchemaVersion: cloudSchemaVersion
-        }
-      }, true);
-      return gitClientError_('schema_version_stale', {
-        clientSchemaVersion: clientSchemaVersion,
-        cloudSchemaVersion: cloudSchemaVersion
+    assertUploadShardsPresentAndConsistent_(cfg, prepared);
+
+    var writtenList = [];
+    var maxSchema = 0;
+    var totalBytes = 0;
+    var lastSha = '';
+    var lastPath = '';
+    for (var w = 0; w < prepared.length; w++) {
+      var item = prepared[w];
+      var label = item.relPath.indexOf('aristo') !== -1 ? 'aristo' : 'hkeaa';
+      var written = githubWriteText_(
+        cfg,
+        item.fullPath,
+        item.text,
+        'Update question data [' + label + '] (' + item.count + ')'
+      );
+      writtenList.push({
+        path: item.fullPath,
+        relPath: item.relPath,
+        sha: written.sha,
+        questionCount: item.count,
+        schemaVersion: item.schemaVersion,
+        bytes: item.bytes
       });
+      totalBytes += item.bytes;
+      if (item.schemaVersion > maxSchema) maxSchema = item.schemaVersion;
+      lastSha = written.sha;
+      lastPath = item.fullPath;
     }
-    try {
-      text = questionPayloadText_(payload, cloudData);
-    } catch (err) {
-      lock.releaseLock();
-      held = false;
-      releaseGitSlot_(username);
-      var failCode = err && err.code ? err.code : 'bad_request';
-      if (failCode === 'validation_failed') {
-        writeLog_({
-          username: username,
-          action: 'syncDataUpload',
-          success: false,
-          metadata: {
-            error: 'validation_failed',
-            failingCount: err.failingCount || 0,
-            detail: clip_(err.clientMessage || '', 120)
-          }
-        }, true);
-        return gitClientError_('validation_failed', {
-          message: err.clientMessage || '',
-          failingIds: err.failingIds || [],
-          failingCount: err.failingCount
-        });
-      }
-      return gitClientError_(failCode);
-    }
-    var bytes = utf8Length_(text);
-    if (bytes > GITHUB_DATA_MAX_BYTES_) {
-      lock.releaseLock();
-      held = false;
-      releaseGitSlot_(username);
-      return gitClientError_('payload_too_large');
-    }
-    var count = 0;
-    var writtenSchemaVersion = 0;
-    try {
-      var writtenPayload = JSON.parse(text);
-      count = writtenPayload.questionCount;
-      writtenSchemaVersion = readBankSchemaVersion_(writtenPayload);
-    } catch (ignore) {
-      count = 0;
-      writtenSchemaVersion = 0;
-    }
-    var written = githubWriteText_(cfg, dataPath, text, 'Update question data (' + count + ')');
+
     lock.releaseLock();
     held = false;
     writeLog_({
@@ -4093,16 +6608,19 @@ function handleGitUpload_(body) {
       action: 'syncDataUpload',
       success: true,
       metadata: {
-        questionCount: count,
-        bytes: bytes,
-        schemaVersion: writtenSchemaVersion
+        files: writtenList.map(function (row) { return row.relPath; }),
+        questionCount: writtenList.length ? writtenList[writtenList.length - 1].questionCount : 0,
+        bytes: totalBytes,
+        schemaVersion: maxSchema
       }
     }, true);
-    return gitOk_({
-      sha: written.sha,
-      path: dataPath,
-      schemaVersion: writtenSchemaVersion
+    var ok = gitOk_({
+      sha: lastSha,
+      path: lastPath,
+      schemaVersion: maxSchema
     });
+    ok.written = writtenList;
+    return ok;
   } catch (err) {
     if (held) {
       try { lock.releaseLock(); } catch (ignore) {}
@@ -4110,32 +6628,147 @@ function handleGitUpload_(body) {
     }
     safeLog_(err);
     releaseGitSlot_(username);
-    var code = err && err.code === 'payload_too_large' ? 'payload_too_large' : 'github_error';
+    var code = err && err.code ? err.code : 'github_error';
+    if (code === 'schema_version_stale') {
+      writeLog_({
+        username: username,
+        action: 'syncDataUpload',
+        success: false,
+        metadata: {
+          error: 'schema_version_stale',
+          clientSchemaVersion: err.clientSchemaVersion,
+          cloudSchemaVersion: err.cloudSchemaVersion
+        }
+      }, true);
+      return gitClientError_('schema_version_stale', {
+        clientSchemaVersion: err.clientSchemaVersion,
+        cloudSchemaVersion: err.cloudSchemaVersion
+      });
+    }
+    if (code === 'validation_failed') {
+      writeLog_({
+        username: username,
+        action: 'syncDataUpload',
+        success: false,
+        metadata: {
+          error: 'validation_failed',
+          failingCount: err.failingCount || 0,
+          detail: clip_(err.clientMessage || '', 120)
+        }
+      }, true);
+      return gitClientError_('validation_failed', {
+        message: err.clientMessage || '',
+        failingIds: err.failingIds || [],
+        failingCount: err.failingCount
+      });
+    }
+    if (code === 'empty_shard_refused') {
+      writeLog_({
+        username: username,
+        action: 'syncDataUpload',
+        success: false,
+        metadata: { error: 'empty_shard_refused', detail: clip_(err.clientMessage || '', 120) }
+      }, true);
+      return gitClientError_('empty_shard_refused', { message: err.clientMessage || '' });
+    }
+    if (code === 'payload_too_large') {
+      return gitClientError_('payload_too_large');
+    }
+    if (code === 'schema_inconsistent' || code === 'shards_missing' || code === 'combined_retired' || code === 'bad_request') {
+      writeLog_({
+        username: username,
+        action: 'syncDataUpload',
+        success: false,
+        metadata: { error: code, detail: clip_(err.clientMessage || '', 120) }
+      }, true);
+      return gitClientErrorFromThrown_(err);
+    }
     writeLog_({
       username: username,
       action: 'syncDataUpload',
       success: false,
-      metadata: { error: code , detail: clip_(err && err.message, 120) }
+      metadata: { error: 'github_error', detail: clip_(err && err.message, 120) }
     }, true);
-    return gitClientError_(code);
+    return gitClientError_('github_error');
   }
 }
 
 // Shared question-bank download for githubSync users (Apps Script body path).
+// Shards-only: mockTests merges hkeaa+aristo; otherwise HKEAA only.
+// Missing shard or unequal schemaVersion → error. Combined is not read.
 function handleGitDownload_(body) {
   var username = normalizeUsername_(body.username);
-  if (!username || !lookupRights_(username).githubSync) return gitClientError_('feature_unavailable');
+  var rights = username ? lookupRights_(username) : null;
+  if (!username || !rights || !rights.githubSync) return gitClientError_('feature_unavailable');
   var cfg = githubConfig_();
   if (!githubDataReady_(cfg)) return gitClientError_('github_not_configured');
-  var dataPath = githubSharedBankPath_(cfg);
-  if (!dataPath) return gitClientError_('github_error');
+  var hkeaaPath = githubSharedBankShardPath_(cfg, 'hkeaa');
+  if (!hkeaaPath) return gitClientError_('github_error');
   try {
-    var read = githubReadText_(cfg, dataPath);
+    var hkeaa = tryReadBankFile_(cfg, hkeaaPath);
+    if (!hkeaa || !hkeaa.bank || !Array.isArray(hkeaa.bank.questions)) {
+      writeLog_({
+        username: username,
+        action: 'syncDataDownload',
+        success: false,
+        metadata: { error: 'shards_missing', shard: 'hkeaa' }
+      }, true);
+      return gitClientError_('shards_missing', {
+        message: 'HKEAA 分片缺失或無法讀取（data/database-hkeaa.json）。已停止，不會改讀合併題庫。'
+      });
+    }
     var parsed;
-    try {
-      parsed = JSON.parse(read.text);
-    } catch (ignore) {
-      return gitClientError_('github_error');
+    var sha;
+    var pathMeta;
+    var bytesApprox = 0;
+    if (rights.mockTests === true) {
+      var aristoPath = githubSharedBankShardPath_(cfg, 'aristo');
+      if (!aristoPath) return gitClientError_('github_error');
+      var aristo = tryReadBankFile_(cfg, aristoPath);
+      if (!aristo || !aristo.bank || !Array.isArray(aristo.bank.questions)) {
+        writeLog_({
+        username: username,
+        action: 'syncDataDownload',
+        success: false,
+        metadata: { error: 'shards_missing', shard: 'aristo' }
+      }, true);
+      return gitClientError_('shards_missing', {
+        message: '雅集分片缺失或無法讀取（data/database-aristo.json）。已停止，不會改讀合併題庫。'
+      });
+    }
+      var hv = readBankSchemaVersion_(hkeaa.bank);
+      var av = readBankSchemaVersion_(aristo.bank);
+      if (hv !== av) {
+        writeLog_({
+          username: username,
+          action: 'syncDataDownload',
+          success: false,
+          metadata: { error: 'schema_inconsistent', hkeaa: hv, aristo: av }
+        }, true);
+        return gitClientError_('schema_inconsistent', {
+          message: '分片 schemaVersion 不一致（HKEAA ' + hv + '／雅集 ' + av + '）。',
+          cloudSchemaVersion: Math.max(hv, av)
+        });
+      }
+      var questions = hkeaa.bank.questions.concat(aristo.bank.questions);
+      parsed = {};
+      var baseKeys = Object.keys(hkeaa.bank);
+      for (var bi = 0; bi < baseKeys.length; bi++) {
+        var bk = baseKeys[bi];
+        if (bk === 'questions' || bk === 'questionCount') continue;
+        parsed[bk] = hkeaa.bank[bk];
+      }
+      parsed.questions = questions;
+      parsed.questionCount = questions.length;
+      parsed.schemaVersion = hv;
+      sha = hkeaa.sha || aristo.sha || '';
+      pathMeta = 'data/database-hkeaa.json+data/database-aristo.json';
+      bytesApprox = JSON.stringify(parsed).length;
+    } else {
+      parsed = hkeaa.bank;
+      sha = hkeaa.sha || '';
+      pathMeta = 'data/database-hkeaa.json';
+      bytesApprox = JSON.stringify(parsed).length;
     }
     if (!parsed || typeof parsed !== 'object') return gitClientError_('github_error');
     writeLog_({
@@ -4143,13 +6776,14 @@ function handleGitDownload_(body) {
       action: 'syncDataDownload',
       success: true,
       metadata: {
-        bytes: String(read.text || '').length,
-        schemaVersion: readBankSchemaVersion_(parsed)
+        bytes: bytesApprox,
+        schemaVersion: readBankSchemaVersion_(parsed),
+        shards: pathMeta
       }
     }, true);
     return gitOk_({
-      sha: read.sha,
-      path: dataPath,
+      sha: sha,
+      path: pathMeta,
       data: parsed,
       schemaVersion: readBankSchemaVersion_(parsed)
     });
@@ -4163,6 +6797,131 @@ function handleGitDownload_(body) {
       metadata: { error: code === 'github_not_found' ? 'github_not_found' : 'github_error' }
     }, true);
     return gitClientError_(code);
+  }
+}
+
+function shardQuestionIds_(bank) {
+  var list = bank && Array.isArray(bank.questions) ? bank.questions : [];
+  var ids = [];
+  var i;
+  for (i = 0; i < list.length; i++) ids.push(String(list[i] && list[i].id || ''));
+  return ids;
+}
+
+function duplicateIdCount_(ids) {
+  var seen = {};
+  var n = 0;
+  var i;
+  for (i = 0; i < ids.length; i++) {
+    var id = ids[i];
+    if (seen[id]) n++;
+    else seen[id] = true;
+  }
+  return n;
+}
+
+function summarizeShardForReconcile_(label, loaded) {
+  if (!loaded || !loaded.bank || !Array.isArray(loaded.bank.questions)) {
+    return {
+      summary: {
+        label: label,
+        present: false,
+        questionCount: 0,
+        schemaVersion: 0,
+        idDigest: '',
+        sha: '',
+        declaredCount: 0,
+        duplicateIds: 0
+      },
+      ids: []
+    };
+  }
+  var ids = shardQuestionIds_(loaded.bank);
+  var declared = typeof loaded.bank.questionCount === 'number' ? loaded.bank.questionCount : ids.length;
+  return {
+    summary: {
+      label: label,
+      present: true,
+      questionCount: ids.length,
+      schemaVersion: readBankSchemaVersion_(loaded.bank),
+      idDigest: sha256Hex_(ids.slice().sort().join('\n')),
+      sha: loaded.sha || '',
+      declaredCount: declared,
+      duplicateIds: duplicateIdCount_(ids)
+    },
+    ids: ids
+  };
+}
+
+// Compare publisher shards without reading combined database.json.
+// idDigest is SHA-256 hex of sorted question ids joined by newline.
+function reconcileBankShardsSummary_(hkeaaLoaded, aristoLoaded) {
+  var h = summarizeShardForReconcile_('hkeaa', hkeaaLoaded);
+  var a = summarizeShardForReconcile_('aristo', aristoLoaded);
+  var missing = [];
+  if (!h.summary.present) missing.push('hkeaa');
+  if (!a.summary.present) missing.push('aristo');
+  var overlap = [];
+  if (h.summary.present && a.summary.present) {
+    var set = {};
+    var i;
+    for (i = 0; i < h.ids.length; i++) set[h.ids[i]] = true;
+    for (i = 0; i < a.ids.length; i++) {
+      if (set[a.ids[i]]) overlap.push(a.ids[i]);
+    }
+  }
+  var schemaConsistent = h.summary.present && a.summary.present
+    && h.summary.schemaVersion === a.summary.schemaVersion;
+  var declaredCountMismatch = (h.summary.present && h.summary.declaredCount !== h.summary.questionCount)
+    || (a.summary.present && a.summary.declaredCount !== a.summary.questionCount);
+  var dup = (h.summary.duplicateIds || 0) + (a.summary.duplicateIds || 0);
+  return {
+    hkeaa: h.summary,
+    aristo: a.summary,
+    totalQuestions: h.summary.questionCount + a.summary.questionCount,
+    overlapCount: overlap.length,
+    overlapSample: overlap.slice(0, 20),
+    missing: missing,
+    schemaConsistent: schemaConsistent,
+    declaredCountMismatch: declaredCountMismatch,
+    consistent: missing.length === 0 && schemaConsistent && overlap.length === 0
+      && !declaredCountMismatch && dup === 0
+  };
+}
+
+// Admin read-only check of HKEAA + 雅集 shards (counts, schemaVersion, id digest, overlap).
+function handleReconcileBankShards_(body) {
+  var username = normalizeUsername_(body.username);
+  if (!username || !lookupRights_(username).admin) return { ok: false, error: 'feature_unavailable' };
+  var cfg = githubConfig_();
+  if (!githubDataReady_(cfg)) return gitClientError_('github_not_configured');
+  try {
+    var hkeaa = tryReadBankFile_(cfg, githubSharedBankShardPath_(cfg, 'hkeaa'));
+    var aristo = tryReadBankFile_(cfg, githubSharedBankShardPath_(cfg, 'aristo'));
+    var summary = reconcileBankShardsSummary_(hkeaa, aristo);
+    writeLog_({
+      username: username,
+      action: 'reconcileBankShards',
+      success: true,
+      metadata: {
+        hkeaa: summary.hkeaa.questionCount,
+        aristo: summary.aristo.questionCount,
+        consistent: summary.consistent,
+        overlapCount: summary.overlapCount,
+        missing: summary.missing.join(',')
+      }
+    }, true);
+    summary.ok = true;
+    return summary;
+  } catch (err) {
+    safeLog_(err);
+    writeLog_({
+      username: username,
+      action: 'reconcileBankShards',
+      success: false,
+      metadata: { error: err && err.code ? err.code : 'github_error' }
+    }, true);
+    return gitClientErrorFromThrown_(err);
   }
 }
 
@@ -4376,6 +7135,11 @@ function handleFetchShared_(body) {
     return gitClientError_('feature_unavailable');
   }
   if (!rights.mockTests && sharedMockOnly_(rel)) return gitClientError_('feature_unavailable');
+  if (rel === 'data/database.json') {
+    return gitClientError_('combined_retired', {
+      message: '合併題庫 data/database.json 已停用。請改讀出版社分片。'
+    });
+  }
   var ext = sharedExt_(rel);
   try {
     var read = githubReadBase64_(cfg, full);
@@ -4386,10 +7150,6 @@ function handleFetchShared_(body) {
     var textExt = sharedTextExt_(ext);
     var content = textExt ? decodeGithubBase64_(read.b64) : read.b64;
     var bytes = read.bytes;
-    if (textExt && !rights.mockTests && rel === 'data/database.json') {
-      content = stripMockQuestions_(content);
-      bytes = utf8Length_(content);
-    }
     logSharedRead_(username, 'fetchSharedAsset', true, {
       path: clip_(rel, 180),
       bytes: bytes
@@ -5239,7 +7999,8 @@ function issueGithubDirectReadCredential_(cfg) {
 // === Shared GitHub path / Contents / Git Data I/O ===
 
 function githubDataReady_(cfg) {
-  return !!(cfg && cfg.token && githubIdentOk_(cfg.owner) && githubIdentOk_(cfg.repo) && githubBranchOk_(cfg.branch) && githubSharedBankPath_(cfg));
+  return !!(cfg && cfg.token && githubIdentOk_(cfg.owner) && githubIdentOk_(cfg.repo) && githubBranchOk_(cfg.branch)
+    && githubSharedBankShardPath_(cfg, 'hkeaa') && githubSharedBankShardPath_(cfg, 'aristo'));
 }
 
 function githubBackupReady_(cfg) {
@@ -5527,10 +8288,10 @@ function githubUserSegment_(username) {
   return segment;
 }
 
-// Shared question-bank path for syncDataUpload / syncDataDownload.
-// Joins GITHUB_SHARED_PREFIX (default shared) with GITHUB_DATA_PATH.
+// Legacy joiner for GITHUB_DATA_PATH. Bank read/write no longer calls this.
+// Publisher shards use githubSharedBankShardPath_. Kept so path-joining tests
+// still reject users/ and double-prefix. Do not wire it back as the live bank.
 // If dataPath already starts with the shared prefix, do not double-prefix.
-// Rejects any bank path under users/. Username is never part of this path.
 function githubSharedBankPath_(cfg) {
   var prefix = githubSharedPrefix_(cfg);
   if (!prefix) return '';
@@ -5802,6 +8563,17 @@ function gitFail_(code, httpStatus, extra) {
   return err;
 }
 
+function gitClientErrorFromThrown_(err) {
+  var code = err && err.code ? String(err.code) : 'github_error';
+  var extra = {};
+  if (err && typeof err.clientMessage === 'string' && err.clientMessage) extra.message = err.clientMessage;
+  if (err && typeof err.clientSchemaVersion === 'number') extra.clientSchemaVersion = err.clientSchemaVersion;
+  if (err && typeof err.cloudSchemaVersion === 'number') extra.cloudSchemaVersion = err.cloudSchemaVersion;
+  if (err && Array.isArray(err.failingIds)) extra.failingIds = err.failingIds;
+  if (err && typeof err.failingCount === 'number') extra.failingCount = err.failingCount;
+  return gitClientError_(code, extra);
+}
+
 function gitClientError_(code, extra) {
   var allowed = {
     feature_unavailable: true,
@@ -5816,7 +8588,12 @@ function gitClientError_(code, extra) {
     rate_limited: true,
     server_error: true,
     schema_version_stale: true,
-    validation_failed: true
+    schema_inconsistent: true,
+    shards_missing: true,
+    combined_retired: true,
+    validation_failed: true,
+    empty_shard_refused: true,
+    unknown_publisher: true
   };
   var out = { ok: false, error: allowed[code] ? code : 'github_error' };
   if (extra && typeof extra === 'object') {
@@ -6210,6 +8987,25 @@ function selfTestGitPaths() {
   }
   if (githubSharedBankPath_({ dataPath: '../questions.json', sharedPrefix: 'shared' })) throw new Error('shared_bank_escape');
   if (githubSharedBankPath_({ dataPath: 'data/database.json', sharedPrefix: 'users' })) throw new Error('shared_bank_bad_prefix');
+  // Phase 3 upload path allowlist / shard resolver
+  if (githubResolveUploadBankPath_({ sharedPrefix: 'shared' }, 'data/database-hkeaa.json') !== 'shared/data/database-hkeaa.json') {
+    throw new Error('upload_allow_hkeaa');
+  }
+  if (githubResolveUploadBankPath_({ sharedPrefix: 'shared' }, 'data/database-aristo.json') !== 'shared/data/database-aristo.json') {
+    throw new Error('upload_allow_aristo');
+  }
+  if (githubResolveUploadBankPath_({ sharedPrefix: 'shared' }, 'data/database.json')) {
+    throw new Error('upload_reject_combined');
+  }
+  if (githubResolveUploadBankPath_({ sharedPrefix: 'shared' }, 'data/other.json')) throw new Error('upload_reject_other');
+  if (githubResolveUploadBankPath_({ sharedPrefix: 'shared' }, 'users/x/data/database.json')) throw new Error('upload_reject_users');
+  if (githubSharedBankShardPath_({ sharedPrefix: 'shared', dataPath: 'data/database.json' }, 'hkeaa') !== 'shared/data/database-hkeaa.json') {
+    throw new Error('shard_path_hkeaa');
+  }
+  if (publisherShardKeyForApprove_('HKEAA') !== 'hkeaa') throw new Error('pub_hkeaa');
+  if (publisherShardKeyForApprove_('雅集出版社') !== 'aristo') throw new Error('pub_aristo');
+  if (publisherShardKeyForApprove_('-') !== '') throw new Error('pub_dash');
+  if (publisherShardKeyForApprove_('') !== '') throw new Error('pub_empty');
   if (githubUserBackupDir_({ backupDir: 'ai-backups' }, 'Example') !== 'users/example/ai-backups') {
     throw new Error('user_backup_dir');
   }
@@ -6420,6 +9216,8 @@ function selfTestGitPaths() {
   if (githubSharedPrefix_({ sharedPrefix: 'users/example' })) throw new Error('shared_prefix_users_child');
   if (githubSharedPrefix_({ sharedPrefix: 'shared' }) !== 'shared') throw new Error('shared_prefix_explicit');
   if (!githubSharedRelOk_('data/database.json')) throw new Error('shared_json');
+  if (!githubSharedRelOk_('data/database-hkeaa.json')) throw new Error('shared_json_hkeaa');
+  if (!githubSharedRelOk_('data/database-aristo.json')) throw new Error('shared_json_aristo');
   if (!githubSharedRelOk_('diagrams/MT27-P1-24.jpg')) throw new Error('shared_diagram');
   if (!githubSharedRelOk_('originals/dse/2019/q-p1-41.jpg')) throw new Error('shared_original');
   if (!githubSharedRelOk_('papers/mock-tests/Mock Test 27 Paper 1.pdf')) throw new Error('shared_mock_name');
@@ -6462,6 +9260,43 @@ function selfTestGitPaths() {
   if (sharedOut.path !== 'diagrams/MT27-P1-24.jpg' || sharedOut.encoding !== 'base64') throw new Error('shared_response_keep');
   if (JSON.stringify(sharedOut).indexOf('secret-token') !== -1) throw new Error('shared_response_secret');
   if (JSON.stringify(sharedOut).indexOf('private-data') !== -1) throw new Error('shared_response_repo');
+  var consistent = reconcileBankShardsSummary_({
+    bank: { schemaVersion: 8, questionCount: 2, questions: [{ id: 'a' }, { id: 'b' }] },
+    sha: '0123456789abcdef0123456789abcdef01234567',
+    path: 'shared/data/database-hkeaa.json'
+  }, {
+    bank: { schemaVersion: 8, questionCount: 1, questions: [{ id: 'c' }] },
+    sha: '0123456789abcdef0123456789abcdef01234567',
+    path: 'shared/data/database-aristo.json'
+  });
+  if (!consistent.consistent || consistent.totalQuestions !== 3 || consistent.overlapCount !== 0) {
+    throw new Error('reconcile_ok');
+  }
+  if (!consistent.hkeaa.idDigest || consistent.hkeaa.idDigest.length !== 64) throw new Error('reconcile_digest');
+  var overlap = reconcileBankShardsSummary_({
+    bank: { schemaVersion: 8, questions: [{ id: 'a' }] }, sha: '', path: 'h'
+  }, {
+    bank: { schemaVersion: 8, questions: [{ id: 'a' }] }, sha: '', path: 'a'
+  });
+  if (overlap.consistent || overlap.overlapCount !== 1 || overlap.overlapSample[0] !== 'a') {
+    throw new Error('reconcile_overlap');
+  }
+  var skew = reconcileBankShardsSummary_({
+    bank: { schemaVersion: 8, questions: [{ id: 'a' }] }, sha: '', path: 'h'
+  }, {
+    bank: { schemaVersion: 7, questions: [{ id: 'b' }] }, sha: '', path: 'a'
+  });
+  if (skew.schemaConsistent || skew.consistent) throw new Error('reconcile_schema');
+  var missingShard = reconcileBankShardsSummary_(null, {
+    bank: { schemaVersion: 8, questions: [{ id: 'b' }] }, sha: '', path: 'a'
+  });
+  if (missingShard.consistent || missingShard.missing.join(',') !== 'hkeaa') throw new Error('reconcile_missing');
+  var countSkew = reconcileBankShardsSummary_({
+    bank: { schemaVersion: 8, questionCount: 9, questions: [{ id: 'a' }] }, sha: '', path: 'h'
+  }, {
+    bank: { schemaVersion: 8, questionCount: 1, questions: [{ id: 'b' }] }, sha: '', path: 'a'
+  });
+  if (!countSkew.declaredCountMismatch || countSkew.consistent) throw new Error('reconcile_count');
   console.log('selfTestGitPaths ok');
 }
 
@@ -6561,6 +9396,41 @@ function classifyFetchError_(err) {
   var msg = String(err && err.message || err || '').toLowerCase();
   if (msg.indexOf('timeout') !== -1 || msg.indexOf('timed out') !== -1) return 'upstream_timeout';
   return 'upstream_error';
+}
+
+// Build client-facing upstream failure fields from a thrown UrlFetch error.
+// Keeps error as a stable code; passes Poe/OpenRouter HTTP status and error.type through.
+function upstreamFailurePayload_(err) {
+  var code = classifyFetchError_(err);
+  var httpStatus = null;
+  if (err && err.httpStatus != null && isFinite(Number(err.httpStatus))) {
+    httpStatus = Math.round(Number(err.httpStatus));
+  }
+  var upstreamType = '';
+  if (err && err.upstreamType != null) {
+    upstreamType = String(err.upstreamType).trim().slice(0, 80);
+  }
+  var upstreamDetail = '';
+  if (err && err.upstreamMessage != null) {
+    upstreamDetail = clip_(err.upstreamMessage, 200);
+  }
+  return {
+    ok: false,
+    error: code,
+    httpStatus: httpStatus,
+    upstreamType: upstreamType,
+    upstreamDetail: upstreamDetail
+  };
+}
+
+function mergeUpstreamFailureMeta_(meta, err) {
+  var payload = upstreamFailurePayload_(err);
+  var out = meta || {};
+  out.error = payload.error;
+  if (payload.httpStatus != null) out.httpStatus = payload.httpStatus;
+  if (payload.upstreamType) out.upstreamType = payload.upstreamType;
+  if (payload.upstreamDetail) out.upstreamDetail = payload.upstreamDetail;
+  return out;
 }
 
 function safeLog_(err) {

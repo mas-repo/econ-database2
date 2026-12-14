@@ -44,27 +44,59 @@ function renderTabContentsTemplate() {
         <!-- Active filter badges -->
         <div class="active-filters-panel" id="active-filters-display"></div>
 
-        <!-- Sort controls -->
-        <div class="sort-controls-wrapper">
-            <button type="button" class="btn btn-outline-primary" id="copy-filtered-btn" onclick="copyFilteredQuestions()">📋 複製篩選題目</button>
-            <button type="button" class="btn btn-outline-primary" id="poe-generate-btn" hidden aria-label="AI出題">AI出題</button>
-            <button type="button" class="btn btn-outline-primary" id="stem-pattern-review-btn" hidden aria-label="題幹模式檢視">題幹模式檢視</button>
-            <span class="sort-label">排序方式：</span>
-            <select id="sort-order" onchange="onSortOrderChange()">
-                <option value="default">預設 (年份新→舊，題號小→大)</option>
-                <option value="year-desc">年份 (新→舊)</option>
-                <option value="year-asc">年份 (舊→新)</option>
-                <option value="question-asc">題號 (小→大)</option>
-                <option value="question-desc">題號 (大→小)</option>
-                <option value="marks-asc">分數 (低→高)</option>
-                <option value="marks-desc">分數 (高→低)</option>
-                <option value="percentage-asc">答對率 (低→高)</option>
-                <option value="percentage-desc">答對率 (高→低)</option>
-            </select>
-            <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer;">
-                <input type="checkbox" id="show-tags-toggle" checked onchange="toggleTags(this)"> 顯示詳細標籤
-            </label>
-            <span class="total-count" id="question-count">總題目數: 0</span>
+        <!-- Split 操作列: action buttons vs 顯示偏好 -->
+        <div class="questions-toolbar" aria-label="題目操作列">
+            <div class="toolbar-group toolbar-group-results">
+                <div class="toolbar-group-controls">
+                    <button type="button" class="btn btn-outline-primary" id="copy-filtered-btn" onclick="copyFilteredQuestions()">📋 複製篩選題目</button>
+                    <button type="button" class="btn btn-outline-primary" id="poe-generate-btn" hidden aria-label="AI出題">AI出題</button>
+                    <button type="button" class="btn btn-outline-primary" id="stem-pattern-review-btn" hidden aria-label="題幹模式檢視">題幹模式檢視</button>
+                </div>
+            </div>
+            <div class="toolbar-group toolbar-group-display sort-controls-wrapper" aria-labelledby="toolbar-display-label">
+                <span id="toolbar-display-label" class="toolbar-group-label">顯示偏好</span>
+                <div class="toolbar-group-controls">
+                    <span class="sort-label">排序方式：</span>
+                    <select id="sort-order" onchange="onSortOrderChange()" aria-label="排序方式">
+                        <option value="default">預設 (年份新→舊，題號小→大)</option>
+                        <option value="year-desc">年份 (新→舊)</option>
+                        <option value="year-asc">年份 (舊→新)</option>
+                        <option value="question-asc">題號 (小→大)</option>
+                        <option value="question-desc">題號 (大→小)</option>
+                        <option value="marks-asc">分數 (低→高)</option>
+                        <option value="marks-desc">分數 (高→低)</option>
+                        <option value="percentage-asc">答對率 (低→高)</option>
+                        <option value="percentage-desc">答對率 (高→低)</option>
+                    </select>
+                    <label class="show-tags-label" style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer;">
+                        <input type="checkbox" id="show-tags-toggle" checked onchange="toggleTags(this)"> 顯示詳細標籤
+                    </label>
+                    <div class="view-switch" role="group" aria-label="語言">
+                        <span class="sort-label">語言</span>
+                        <div class="view-switch-toggle">
+                            <button type="button" class="view-switch-btn" data-view-lang="zh" aria-pressed="false" title="只顯示中文">中文</button>
+                            <button type="button" class="view-switch-btn" data-view-lang="en" aria-pressed="false" title="只顯示英文">英文</button>
+                            <button type="button" class="view-switch-btn" data-view-lang="both" aria-pressed="false" title="中文和英文一起顯示">雙語</button>
+                        </div>
+                    </div>
+                    <div class="view-switch" role="group" aria-label="檢視">
+                        <span class="sort-label">檢視</span>
+                        <div class="view-switch-toggle">
+                            <button type="button" class="view-switch-btn" data-view-mode="practice" aria-pressed="false" title="只顯示題目，方便做題">練習</button>
+                            <button type="button" class="view-switch-btn" data-view-mode="check" aria-pressed="false" title="顯示題目和答案，不顯示評卷報告">對答案</button>
+                            <button type="button" class="view-switch-btn" data-view-mode="full" aria-pressed="false" title="顯示題目、答案和評卷報告">完整</button>
+                            <button type="button" class="view-switch-btn" data-view-mode="marking" aria-pressed="false" title="只顯示答案和評卷報告">評卷</button>
+                        </div>
+                    </div>
+                    <div class="view-switch" id="view-layout-bar" role="group" aria-label="雙語排列">
+                        <span class="sort-label">排列</span>
+                        <div class="view-switch-toggle">
+                            <button type="button" class="view-switch-btn" data-view-layout="stack" aria-pressed="false" title="中文在上，英文在下">上下</button>
+                            <button type="button" class="view-switch-btn" data-view-layout="columns" aria-pressed="false" title="中文和英文並排">並排</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Action bar (admin-only actions) -->
@@ -88,6 +120,12 @@ function renderTabContentsTemplate() {
         </div>
 
         ${renderFormTemplate()}
+
+        <!-- List title + count (moved out of crowded toolbar) -->
+        <div class="question-list-heading">
+            <h2 class="question-list-title">題目列表</h2>
+            <span class="total-count" id="question-count">總題目數: 0</span>
+        </div>
 
         <!-- Top pagination -->
         <div class="pagination-container">

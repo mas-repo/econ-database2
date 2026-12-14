@@ -26,7 +26,14 @@ var GIT_ERROR_TEXT = {
     schema_too_new: '共用題庫是由較新版本寫入的，請先更新網頁再上傳',
     schema_version_stale: '共用題庫是由較新版本寫入的，請先更新網頁再上傳',
     schema_unreadable: '無法安全載入較新格式的題庫，請先更新網頁',
-    validation_failed: '上傳已拒絕：題目欄位驗證失敗'
+    schema_inconsistent: '分片 schemaVersion 不一致，已停止同步',
+    shards_missing: '雲端出版社分片缺失或不完整，已停止同步',
+    combined_retired: '合併題庫 database.json 已停用',
+    validation_failed: '上傳已拒絕：題目欄位驗證失敗',
+    unknown_publisher: '上傳已拒絕：有題目的出版社不是 HKEAA 或 雅集出版社',
+    empty_shard_refused: '上傳已拒絕：不可覆寫空白分片（請確認 wipe）',
+    nothing_to_upload: '題庫與雲端相同，無需上傳',
+    timeout: '同步逾時，請再試一次（大題庫上傳可能需數分鐘）'
 };
 
 function gitProxyUrl() {
@@ -74,6 +81,19 @@ function gitFailureText(error) {
         if (detail) return detail.length > 420 ? detail.slice(0, 419) + '…' : detail;
         return GIT_ERROR_TEXT.validation_failed;
     }
+    if (error && error.code === 'unknown_publisher') {
+        var unk = error.message ? String(error.message).trim() : '';
+        if (unk) return unk.length > 420 ? unk.slice(0, 419) + '…' : unk;
+        return GIT_ERROR_TEXT.unknown_publisher;
+    }
+    if (error && error.code === 'empty_shard_refused') {
+        return error.message || GIT_ERROR_TEXT.empty_shard_refused;
+    }
+    if (error && (error.code === 'schema_inconsistent' || error.code === 'shards_missing' || error.code === 'combined_retired')) {
+        return (error.message && String(error.message).indexOf('token') === -1)
+            ? String(error.message)
+            : GIT_ERROR_TEXT[error.code];
+    }
     if (error && error.code && GIT_ERROR_TEXT[error.code]) return GIT_ERROR_TEXT[error.code];
     var message = error && error.message ? String(error.message) : '';
     if (message && message.length <= 80 && message.indexOf('token') === -1 && message.indexOf('github.com') === -1) {
@@ -82,30 +102,42 @@ function gitFailureText(error) {
     return gitErrorMessage(error && error.code ? error.code : 'network');
 }
 
-// Read the shared bank for schemaVersion only (full JSON). Missing file → null.
-async function peekCloudQuestionBankForSchema() {
-    if (typeof fetchSharedJsonDirectOrProxy === 'function') {
-        try {
-            var direct = await fetchSharedJsonDirectOrProxy('data/database.json', 180000);
-            if (direct && direct.data) return direct.data;
-        } catch (directErr) {
-            var directCode = directErr && directErr.code ? String(directErr.code) : '';
-            if (directCode === 'github_not_found') return null;
-            // Fall through to admin syncDataDownload when direct read fails.
-        }
+// Schema gate reads publisher shards only. Missing required shard or unequal
+// schemaVersion throws. Combined database.json is never consulted.
+async function readCloudShardStrict(rel, label) {
+    if (typeof fetchSharedJsonDirectOrProxy !== 'function') {
+        var unavailable = new Error('無法讀取雲端' + label + '分片。已停止，不會改讀合併題庫。');
+        unavailable.code = 'shards_missing';
+        throw unavailable;
     }
-    var data = await gitProxyRequest({
-        action: 'syncDataDownload',
-        username: gitUsername()
-    }, 180000);
-    if (!data || data.ok !== true) {
-        var code = data && data.error ? String(data.error) : 'github_error';
-        if (code === 'github_not_found') return null;
-        var failed = new Error(code);
-        failed.code = code;
+    try {
+        var direct = await fetchSharedJsonDirectOrProxy(rel, 180000);
+        if (direct && direct.data) return direct.data;
+    } catch (err) {
+        var code = err && err.code ? String(err.code) : '';
+        if (code === 'github_not_found') {
+            var missing = new Error('雲端' + label + '分片缺失（' + rel + '）。已停止，不會改讀合併題庫。');
+            missing.code = 'shards_missing';
+            throw missing;
+        }
+        if (err && err.code) throw err;
+        var failed = new Error(code || 'github_error');
+        failed.code = code || 'github_error';
         throw failed;
     }
-    return data.data || null;
+    var empty = new Error('雲端' + label + '分片缺失（' + rel + '）。已停止，不會改讀合併題庫。');
+    empty.code = 'shards_missing';
+    throw empty;
+}
+
+function throwShardSchemaStatus(status) {
+    if (!status || status.ok) return;
+    var error = new Error(status.message || status.code || 'github_error');
+    error.code = status.code || 'github_error';
+    if (typeof status.hkeaa === 'number' || typeof status.aristo === 'number') {
+        error.cloudSchemaVersion = Math.max(Number(status.hkeaa) || 0, Number(status.aristo) || 0);
+    }
+    throw error;
 }
 
 function setGitStatus(text, kind) {
@@ -139,6 +171,10 @@ function parseGitProxyJson(text) {
 // A parsed JSON body (ok:true or ok:false) is never retried.
 var GIT_PROXY_RETRY_MAX = 3;
 var GIT_PROXY_RETRY_BASE_MS = 1200;
+// Bank upload (dirty publisher shards only) can exceed 3 minutes for multi-MB JSON
+// through Apps Script → GitHub. Uploads get 15 min per file so one AbortController
+// does not kill a still-running AS write. Combined database.json is not written.
+var GIT_PROXY_UPLOAD_TIMEOUT_MS = 900000;
 
 function gitProxyError(code) {
     var error = new Error(code || 'network');
@@ -177,8 +213,10 @@ async function gitProxyRequestOnce(payload, timeoutMs) {
             throw gitProxyError('bad_response');
         }
     } catch (error) {
-        if (error && error.code) throw error;
-        if (error && error.name === 'AbortError') throw gitProxyError('network');
+        // AbortController.abort() yields DOMException AbortError with numeric
+        // .code (20). Treat that as our timeout, not a gitProxyError code.
+        if (error && error.name === 'AbortError') throw gitProxyError('timeout');
+        if (error && typeof error.code === 'string' && error.code) throw error;
         throw gitProxyError('network');
     } finally {
         clearTimeout(timer);
@@ -248,6 +286,38 @@ async function runGitJob(kind, job) {
     }
 }
 
+function formatGitHubUploadLogTime(date) {
+    var d = date instanceof Date ? date : new Date(date);
+    if (isNaN(d.getTime())) return String(date == null ? '' : date);
+    try {
+        var parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Hong_Kong',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+        }).formatToParts(d);
+        var map = {};
+        for (var i = 0; i < parts.length; i++) {
+            if (parts[i].type !== 'literal') map[parts[i].type] = parts[i].value;
+        }
+        return map.year + '-' + map.month + '-' + map.day + ' '
+            + map.hour + ':' + map.minute + ':' + map.second + ' HKT';
+    } catch (err) {
+        return d.toISOString();
+    }
+}
+
+// Dirty-shard upload (shards only):
+// 1) Partition IndexedDB by exact publisher (HKEAA / 雅集出版社); reject unknowns.
+// 2) Schema gate reads publisher shards. Missing required shard, or unequal
+//    schemaVersion, fails clearly. Combined database.json is not read or written.
+// 3) Compare fingerprints vs those shards; write only dirty shards.
+// 4) Local zero rows for a publisher → skip that shard (never empty-wipe).
+
 async function uploadQuestionsToGit(options) {
     options = options || {};
     if (!gitSyncState.allowed) {
@@ -261,14 +331,9 @@ async function uploadQuestionsToGit(options) {
     }
     var mode = options.auto ? 'auto' : 'manual';
     await runGitJob(mode, async function () {
-        console.log('[GitHub upload] ' + new Date().toISOString() + ' starting (' + mode + ')');
+        console.log('[GitHub upload] ' + formatGitHubUploadLogTime(new Date()) + ' starting (' + mode + ')');
         setGitStatus(options.auto ? '正在自動同步到 GitHub…' : '正在上傳到 GitHub…', '');
         try {
-            setGitStatus('正在檢查共用題庫版本…', '');
-            var cloudPayload = await peekCloudQuestionBankForSchema();
-            if (typeof assertCanUploadOverCloud === 'function') {
-                assertCanUploadOverCloud(cloudPayload);
-            }
             setGitStatus(options.auto ? '正在自動同步到 GitHub…' : '正在上傳到 GitHub…', '');
             var exportData = typeof buildQuestionExport === 'function'
                 ? await buildQuestionExport(true)
@@ -279,40 +344,189 @@ async function uploadQuestionsToGit(options) {
             if (typeof stampSchemaVersion === 'function') {
                 stampSchemaVersion(exportData);
             }
-            var data = await gitProxyRequest({
-                action: 'syncDataUpload',
-                username: gitUsername(),
-                data: exportData
-            }, 180000);
-            if (!data || data.ok !== true) {
-                var failed = new Error((data && (data.message || data.error)) || 'github_error');
-                failed.code = data && data.error ? data.error : 'github_error';
-                if (data && typeof data.message === 'string' && data.message) {
-                    failed.message = data.message;
-                }
-                if (data && typeof data.clientSchemaVersion === 'number') {
-                    failed.clientSchemaVersion = data.clientSchemaVersion;
-                }
-                if (data && typeof data.cloudSchemaVersion === 'number') {
-                    failed.cloudSchemaVersion = data.cloudSchemaVersion;
-                }
-                if (data && Array.isArray(data.failingIds)) {
-                    failed.failingIds = data.failingIds;
-                }
-                throw failed;
+
+            if (typeof partitionQuestionsByPublisher !== 'function') {
+                throw Object.assign(new Error('bad_request'), { code: 'bad_request' });
             }
-            var count = exportData.questionCount;
-            var writtenSchema = (typeof data.schemaVersion === 'number')
-                ? data.schemaVersion
-                : (typeof readSchemaVersion === 'function' ? readSchemaVersion(exportData) : 0);
-            console.log('[GitHub upload] ' + new Date().toISOString() + ' succeeded (' + count + ' questions)');
-            var message = '已上傳 ' + count + ' 題到 GitHub';
+            var parts = partitionQuestionsByPublisher(exportData.questions);
+            if (parts.unknown && parts.unknown.length) {
+                var sample = parts.unknown.slice(0, 5).map(function (q) {
+                    return String(q && q.id || '?') + '=' + JSON.stringify(q && q.publisher);
+                }).join(', ');
+                var unkMsg = '上傳已拒絕：有 '
+                    + parts.unknown.length
+                    + ' 題的 publisher 不是「HKEAA」或「雅集出版社」（空／-／未知不允許靜默寫入分片）。例：'
+                    + sample;
+                throw Object.assign(new Error(unkMsg), { code: 'unknown_publisher', message: unkMsg });
+            }
+
+            function questionsOf(payload) {
+                if (typeof sharedBankQuestionsFromPayload === 'function') {
+                    return sharedBankQuestionsFromPayload(payload) || [];
+                }
+                if (payload && Array.isArray(payload.questions)) return payload.questions;
+                return [];
+            }
+
+            var localHkeaa = parts.hkeaa;
+            var localAristo = parts.aristo;
+            // Safety: never treat a missing local publisher as an empty dirty wipe.
+            var hkeaaPresent = localHkeaa.length > 0;
+            var aristoPresent = localAristo.length > 0;
+
+            setGitStatus('正在檢查分片格式版本…', '');
+            var hkeaaRel = typeof SHARED_BANK_HKEAA_REL === 'string' ? SHARED_BANK_HKEAA_REL : 'data/database-hkeaa.json';
+            var aristoRel = typeof SHARED_BANK_ARISTO_REL === 'string' ? SHARED_BANK_ARISTO_REL : 'data/database-aristo.json';
+            var cloudHkeaa = await readCloudShardStrict(hkeaaRel, 'HKEAA');
+            var needAristo = aristoPresent
+                || (typeof sharedBankHasMockAccess === 'function' && sharedBankHasMockAccess());
+            var cloudAristo = null;
+            var cloudSchemaVersion = (typeof readSchemaVersion === 'function')
+                ? readSchemaVersion(cloudHkeaa)
+                : 0;
+            if (needAristo) {
+                cloudAristo = await readCloudShardStrict(aristoRel, '雅集');
+                var pairStatus = (typeof sharedBankSchemaPairStatus === 'function')
+                    ? sharedBankSchemaPairStatus(cloudHkeaa, cloudAristo)
+                    : { ok: true, schemaVersion: cloudSchemaVersion };
+                throwShardSchemaStatus(pairStatus);
+                if (pairStatus && typeof pairStatus.schemaVersion === 'number') {
+                    cloudSchemaVersion = pairStatus.schemaVersion;
+                }
+            }
+            if (typeof assertCanUploadOverCloud === 'function') {
+                assertCanUploadOverCloud({ schemaVersion: cloudSchemaVersion });
+            }
+            setGitStatus('正在比對雲端分片…', '');
+
+            var fp = typeof sharedBankShardFingerprint === 'function'
+                ? sharedBankShardFingerprint
+                : function (qs) { return { count: (qs || []).length, idsKey: '', contentKey: JSON.stringify(qs || []) }; };
+            var fpEq = typeof sharedBankFingerprintsEqual === 'function'
+                ? sharedBankFingerprintsEqual
+                : function (a, b) { return a && b && a.contentKey === b.contentKey; };
+
+            var hkeaaDirty = false;
+            var aristoDirty = false;
+            if (hkeaaPresent) {
+                var cloudHkeaaQs = questionsOf(cloudHkeaa);
+                hkeaaDirty = !cloudHkeaa || !fpEq(fp(localHkeaa), fp(cloudHkeaaQs));
+            }
+            if (aristoPresent) {
+                var cloudAristoQs = questionsOf(cloudAristo);
+                aristoDirty = !cloudAristo || !fpEq(fp(localAristo), fp(cloudAristoQs));
+            }
+
+            if (!hkeaaDirty && !aristoDirty) {
+                var noopMsg = '題庫分片與雲端相同，無需上傳'
+                    + '（HKEAA '
+                    + localHkeaa.length
+                    + '／雅集 '
+                    + localAristo.length
+                    + (hkeaaPresent ? '' : '；本機無 HKEAA，已跳過該分片')
+                    + (aristoPresent ? '' : '；本機無雅集，已跳過該分片')
+                    + '）';
+                console.log('[GitHub upload] ' + formatGitHubUploadLogTime(new Date()) + ' noop: ' + noopMsg);
+                setGitStatus(noopMsg, 'ok');
+                if (typeof showNotification === 'function') showNotification(noopMsg, 'success');
+                return;
+            }
+
+            var buildPayload = typeof buildShardExportPayload === 'function'
+                ? buildShardExportPayload
+                : function (base, qs) {
+                    var o = Object.assign({}, base || {});
+                    o.questions = qs;
+                    o.questionCount = qs.length;
+                    o.exportDate = new Date().toISOString();
+                    return o;
+                };
+
+            var files = [];
+            if (hkeaaDirty) {
+                files.push({
+                    path: typeof SHARED_BANK_HKEAA_REL === 'string' ? SHARED_BANK_HKEAA_REL : 'data/database-hkeaa.json',
+                    data: buildPayload(exportData, localHkeaa)
+                });
+            }
+            if (aristoDirty) {
+                files.push({
+                    path: typeof SHARED_BANK_ARISTO_REL === 'string' ? SHARED_BANK_ARISTO_REL : 'data/database-aristo.json',
+                    data: buildPayload(exportData, localAristo)
+                });
+            }
+
+            // Upload one allowlisted shard per Apps Script call. Combined is not written.
+            var uploadTimeoutMs = typeof GIT_PROXY_UPLOAD_TIMEOUT_MS === 'number'
+                ? GIT_PROXY_UPLOAD_TIMEOUT_MS
+                : 900000;
+            var writtenList = [];
+            var writtenSchema = 0;
+            var data = null;
+            for (var fi = 0; fi < files.length; fi++) {
+                var fileSpec = files[fi];
+                var pathLabel = String(fileSpec.path || '');
+                var shortLabel = pathLabel.indexOf('hkeaa') !== -1
+                    ? ('HKEAA ' + localHkeaa.length)
+                    : ('雅集 ' + localAristo.length);
+                setGitStatus('正在上傳髒分片（'
+                    + shortLabel
+                    + '；'
+                    + (fi + 1)
+                    + '/'
+                    + files.length
+                    + '）…', '');
+                data = await gitProxyRequest({
+                    action: 'syncDataUpload',
+                    username: gitUsername(),
+                    files: [fileSpec]
+                }, uploadTimeoutMs);
+                if (!data || data.ok !== true) {
+                    var failed = new Error((data && (data.message || data.error)) || 'github_error');
+                    failed.code = data && data.error ? data.error : 'github_error';
+                    if (data && typeof data.message === 'string' && data.message) {
+                        failed.message = data.message;
+                    }
+                    if (data && typeof data.clientSchemaVersion === 'number') {
+                        failed.clientSchemaVersion = data.clientSchemaVersion;
+                    }
+                    if (data && typeof data.cloudSchemaVersion === 'number') {
+                        failed.cloudSchemaVersion = data.cloudSchemaVersion;
+                    }
+                    if (data && Array.isArray(data.failingIds)) {
+                        failed.failingIds = data.failingIds;
+                    }
+                    throw failed;
+                }
+                if (Array.isArray(data.written)) {
+                    for (var wi = 0; wi < data.written.length; wi++) {
+                        writtenList.push(data.written[wi]);
+                    }
+                }
+                if (typeof data.schemaVersion === 'number' && data.schemaVersion > writtenSchema) {
+                    writtenSchema = data.schemaVersion;
+                }
+            }
+            if (!writtenSchema && typeof readSchemaVersion === 'function') {
+                writtenSchema = readSchemaVersion(exportData) || 0;
+            }
+            var writtenPaths = writtenList.map(function (w) {
+                return w && (w.relPath || w.path) ? String(w.relPath || w.path) : '';
+            }).filter(Boolean);
+            console.log('[GitHub upload] ' + formatGitHubUploadLogTime(new Date())
+                + ' succeeded (dirty hkeaa=' + hkeaaDirty
+                + ' aristo=' + aristoDirty + '; wrote ' + writtenPaths.join(', ') + ')');
+            var message = '已上傳髒分片到 GitHub'
+                + (hkeaaDirty ? '（HKEAA ' + localHkeaa.length + ' 題）' : '')
+                + (aristoDirty ? '（雅集 ' + localAristo.length + ' 題）' : '')
+                + (!aristoPresent ? '；本機無雅集→未動 aristo 分片' : '')
+                + (!hkeaaPresent ? '；本機無 HKEAA→未動 hkeaa 分片' : '');
             if (writtenSchema > 0) message += '（格式版本 ' + writtenSchema + '）';
             setGitStatus(message, 'ok');
             if (typeof showNotification === 'function') showNotification(message, 'success');
         } catch (error) {
             var message = gitFailureText(error);
-            console.warn('[GitHub upload] ' + new Date().toISOString() + ' failed: ' + message);
+            console.warn('[GitHub upload] ' + formatGitHubUploadLogTime(new Date()) + ' failed: ' + message);
             setGitStatus(message, 'error');
             if (typeof showNotification === 'function') showNotification(message, 'error');
         }
@@ -334,14 +548,24 @@ async function downloadQuestionsFromGit(options) {
         try {
             var importedPayload = null;
             var data = null;
-            if (typeof fetchSharedJsonDirectOrProxy === 'function') {
+            // D2 shards-only: prefer fetchSharedQuestionBank (merge HKEAA[+雅集]).
+            // On failure, Apps Script syncDataDownload is also shards-only (no combined).
+            if (typeof fetchSharedQuestionBank === 'function') {
                 try {
-                    var direct = await fetchSharedJsonDirectOrProxy('data/database.json', 180000);
-                    if (direct && direct.data) {
-                        importedPayload = direct.data;
-                        data = { ok: true, data: direct.data, sha: direct.sha || '' };
+                    importedPayload = await fetchSharedQuestionBank();
+                    if (importedPayload) {
+                        data = {
+                            ok: true,
+                            data: importedPayload,
+                            sha: '',
+                            schemaVersion: (typeof readSchemaVersion === 'function')
+                                ? readSchemaVersion(importedPayload)
+                                : 0
+                        };
                     }
-                } catch (directErr) {
+                } catch (shardErr) {
+                    var shardCode = shardErr && shardErr.code ? String(shardErr.code) : '';
+                    if (shardCode === 'schema_inconsistent' || shardCode === 'shards_missing') throw shardErr;
                     importedPayload = null;
                 }
             }
@@ -352,8 +576,9 @@ async function downloadQuestionsFromGit(options) {
                 }, 180000);
             }
             if (!data || data.ok !== true) {
-                var failed = new Error((data && data.error) || 'github_error');
+                var failed = new Error((data && (data.message || data.error)) || 'github_error');
                 failed.code = data && data.error ? data.error : 'github_error';
+                if (data && typeof data.message === 'string' && data.message) failed.message = data.message;
                 throw failed;
             }
             if (!window.questionJsonSource || typeof window.questionJsonSource.importPayload !== 'function') {

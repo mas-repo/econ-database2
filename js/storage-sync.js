@@ -130,8 +130,10 @@ class QuestionJsonSource {
     }
 
     async fetchPayload() {
-        // The question bank comes only from the private repository through
-        // Apps Script. A failed proxy call leaves the page without questions.
+        // Private-repo bank via fetchSharedQuestionBank (shards-only
+        // merge-on-load; no combined fallback). Upload writes dirty publisher
+        // shards only (see github-sync.js). Direct GitHub read or Apps Script
+        // proxy. A failed load leaves the page without questions.
         if (window.databaseReady) {
             const pending = window.databaseReady;
             window.databaseReady = null;

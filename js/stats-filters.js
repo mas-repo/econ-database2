@@ -210,7 +210,7 @@ const STAT_TABS = {
                 : false);
         }
     }),
-    partPerformance: makeStatDim('partPerformance', '分題表現', {
+    partPerformance: makeStatDim('partPerformance', '考生表現', {
         groupKey: 'partPerformance',
         valuesOf(q) {
             const parts = (typeof normalizeQuestionParts === 'function')
@@ -410,7 +410,8 @@ const STAT_FILTER_DEFS = [
     { key: 'section', label: '📝 Section', kind: 'section', hideOn: ['section'] },
     { key: 'publisher', label: '🏢 出版商', kind: 'publisher', hideOn: ['publishers'] },
     { key: 'feature', label: '🎯 特徵', kind: 'feature', hideOn: ['feature', 'hasParts'] },
-    { key: 'partPerformance', label: '📈 分題表現', kind: 'partPerformance', hideOn: ['partPerformance'] },
+    { key: 'adminBlank', label: '空白／缺漏', kind: 'adminBlank', requiresAdmin: true },
+    { key: 'partPerformance', label: '📈 考生表現', kind: 'partPerformance', hideOn: ['partPerformance'] },
     { key: 'graph', label: '📊 圖表類型', kind: 'scalar', field: 'graphType', optional: true, hideOn: ['graph'] },
     { key: 'table', label: '📅 表格類型', kind: 'scalar', field: 'tableType', optional: true, hideOn: ['table'] },
     { key: 'calculation', label: '🧮 計算類型', kind: 'scalar', field: 'calculationType', optional: true, hideOn: ['calculation'] },
@@ -452,6 +453,7 @@ function emptyStatsTriState() {
         curriculum: {},
         chapter: {},
         feature: featureDefault,
+        adminBlank: {},
         publisher: {},
         exam: {},
         qtype: {},
@@ -492,34 +494,9 @@ function getStatsTabState(tabId) {
 }
 
 function statsStateToFilters(state, omitKey) {
-    const tri = JSON.parse(JSON.stringify(state.triState));
-    if (omitKey && tri[omitKey]) tri[omitKey] = {};
-    // Self-contained: inactive idSet/advanced so applyFilters never inherits
-    // 題目 window.idSetFilter / window.advancedFilter (see filters-review P0).
-    const filters = {
-        search: '',
-        searchScope: 'all',
-        triState: tri,
-        percentageFilter: state.percentage,
-        marksFilter: state.marks,
-        questionNumberFilter: state.qnum,
-        filterLogic: {
-            curriculum: state.logic.curriculum || 'OR',
-            chapter: state.logic.chapter || 'OR'
-        },
-        idSetFilter: (typeof emptyIdSetFilter === 'function')
-            ? emptyIdSetFilter()
-            : { active: false, ids: null, label: '', source: '' },
-        advancedFilter: (typeof emptyAdvancedFilter === 'function')
-            ? emptyAdvancedFilter()
-            : { active: false, conditions: [], label: '' }
-    };
-    const term = (state.search || '').trim();
-    if (term && state.searchScope && state.searchScope !== 'name') {
-        filters.search = term;
-        filters.searchScope = state.searchScope;
-    }
-    return filters;
+    // Self-contained legacy object (inactive idSet/advanced). The projection
+    // lives on the Shared Filter Contract so 統計 and __SFC__ stay aligned.
+    return FilterContract.statsStateToLegacyFilters(state, omitKey);
 }
 
 function questionsMatchingStatsFilters(tabId, questions) {
@@ -599,8 +576,10 @@ function statsSortOptions(tabId) {
 
 function visibleStatFilters(tabId) {
     const aiOk = !!(window.accessRights && window.accessRights.ai === true);
+    const adminOk = !!(window.accessRights && window.accessRights.admin === true);
     const allow = def => {
         if (def.requiresAi && !aiOk) return false;
+        if (def.requiresAdmin && !adminOk) return false;
         return true;
     };
     // Crosstab uses two free axes — keep every dimension filter available.
@@ -637,6 +616,14 @@ function valuesOnQuestion(q, def) {
         const items = (typeof effectiveFeatureItems === 'function')
             ? effectiveFeatureItems()
             : ((typeof FEATURE_ITEMS !== 'undefined') ? FEATURE_ITEMS : []);
+        return items.filter(item => questionFeatureOn(q, item));
+    }
+    if (def.kind === 'adminBlank') {
+        const items = (typeof effectiveAdminBlankItems === 'function')
+            ? effectiveAdminBlankItems()
+            : ((typeof ADMIN_BLANK_FEATURE_ITEMS !== 'undefined' && Array.isArray(ADMIN_BLANK_FEATURE_ITEMS))
+                ? ADMIN_BLANK_FEATURE_ITEMS.slice()
+                : []);
         return items.filter(item => questionFeatureOn(q, item));
     }
     if (def.kind === 'partPerformance') {
@@ -704,13 +691,16 @@ function staticFilterUniverse(def, counts) {
     else if (def.kind === 'paper') base = ['1', '2'];
     else if (def.kind === 'feature' && typeof effectiveFeatureItems === 'function') base = effectiveFeatureItems();
     else if (def.kind === 'feature' && typeof FEATURE_ITEMS !== 'undefined') base = FEATURE_ITEMS.slice();
+    else if (def.kind === 'adminBlank' && typeof effectiveAdminBlankItems === 'function') base = effectiveAdminBlankItems();
+    else if (def.kind === 'adminBlank' && typeof ADMIN_BLANK_FEATURE_ITEMS !== 'undefined') base = ADMIN_BLANK_FEATURE_ITEMS.slice();
     else if (def.kind === 'partPerformance' && typeof PART_PERFORMANCE_ITEMS !== 'undefined') base = PART_PERFORMANCE_ITEMS.slice();
     else if (def.kind === 'ai') {
         const labelHas = (window.AiExplanation && AiExplanation.LABEL_HAS) || '有AI解釋';
         const labelNone = (window.AiExplanation && AiExplanation.LABEL_NONE) || '沒有AI解釋';
         const labelShort = (window.AiExplanation && AiExplanation.LABEL_SHORT) || '簡短';
         const labelDetailed = (window.AiExplanation && AiExplanation.LABEL_DETAILED) || '詳盡';
-        base = [labelHas, labelNone, labelShort, labelDetailed];
+        // Two-layer visual order: 有 → 詳盡 → 簡短 → 沒有
+        base = [labelHas, labelDetailed, labelShort, labelNone];
     }
     else base = Object.keys(counts);
 
@@ -739,6 +729,20 @@ function sortFilterValues(def, values, state) {
         if (selected[value] === 'excluded') return 1;
         return 2;
     };
+    // AI解釋: keep fixed hierarchy 有 → 詳盡 → 簡短 → 沒有 (no locale / selection re-order).
+    if (def.kind === 'ai') {
+        const labelHas = (window.AiExplanation && AiExplanation.LABEL_HAS) || '有AI解釋';
+        const labelNone = (window.AiExplanation && AiExplanation.LABEL_NONE) || '沒有AI解釋';
+        const labelShort = (window.AiExplanation && AiExplanation.LABEL_SHORT) || '簡短';
+        const labelDetailed = (window.AiExplanation && AiExplanation.LABEL_DETAILED) || '詳盡';
+        const aiOrder = [labelHas, labelDetailed, labelShort, labelNone];
+        return values.slice().sort((a, b) => {
+            const ia = aiOrder.indexOf(a);
+            const ib = aiOrder.indexOf(b);
+            return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+        });
+    }
+
     return values.slice().sort((a, b) => {
         const ra = rank(a);
         const rb = rank(b);
@@ -766,11 +770,14 @@ function sortFilterValues(def, values, state) {
 }
 
 function datasetHasFilter(def, questions) {
+    if (def.requiresAdmin && !(window.accessRights && window.accessRights.admin === true)) {
+        return false;
+    }
     if (def.requiresAi && !(window.accessRights && window.accessRights.ai === true)) {
         return false;
     }
     if (!def.optional) return true;
-    // AI解釋: always offer 有／沒有／簡短／詳盡 when the user has ai access.
+    // AI解釋: always offer two-layer 有 → 詳盡／簡短 → 沒有 when the user has ai access.
     if (def.kind === 'ai') return true;
     return Object.keys(countFilterValues(questions, def)).length > 0;
 }
@@ -1325,7 +1332,7 @@ async function openStatsFilterModal(tabId, key) {
             <div class="mf-footer">${logic}<span class="sf-modal-actions"><button type="button" class="btn mf-clear-btn" id="sf-clear">🗑️ 清除</button><button type="button" class="btn mf-done-btn" id="sf-done">完成</button></span></div>
         </div>`;
     overlay.addEventListener('click', event => {
-        if (event.target === overlay) closeStatsFilterModal();
+        if (event.target === overlay && shouldCloseOnBackdropClick()) closeStatsFilterModal();
         else event.stopPropagation();
     });
     document.body.appendChild(overlay);
@@ -1389,12 +1396,20 @@ function renderStatsModalList() {
         list.innerHTML = '<div class="mf-empty">沒有符合的選項</div>';
         return;
     }
+    const labelShort = (window.AiExplanation && AiExplanation.LABEL_SHORT) || '簡短';
+    const labelDetailed = (window.AiExplanation && AiExplanation.LABEL_DETAILED) || '詳盡';
+    const labelNone = (window.AiExplanation && AiExplanation.LABEL_NONE) || '沒有AI解釋';
+    const aiNoneChecked = sfModal.def.kind === 'ai' && selected[labelNone] === 'checked';
     list.innerHTML = opts.map((value, index) => {
         const mode = selected[value] === 'checked' ? 'include' : selected[value] === 'excluded' ? 'exclude' : 'none';
         const mark = mode === 'include' ? '✔' : mode === 'exclude' ? '✕' : '';
         const count = sfModal.counts[value] || 0;
+        const isAiChild = sfModal.def.kind === 'ai' && (value === labelShort || value === labelDetailed);
+        const nestedClass = isAiChild ? ' mf-option-nested' : '';
+        const disabledClass = (isAiChild && aiNoneChecked) ? ' mf-option-disabled' : '';
+        const disabledAttr = (isAiChild && aiNoneChecked) ? ' disabled aria-disabled="true"' : '';
         return `
-            <button type="button" class="mf-option mf-${mode}" data-idx="${index}">
+            <button type="button" class="mf-option mf-${mode}${nestedClass}${disabledClass}" data-idx="${index}"${disabledAttr}>
                 <span class="mf-mark">${mark}</span>
                 <span class="mf-option-label">${escapeHTML(filterValueLabel(sfModal.def, value))}</span>
                 <span class="mf-count">(${count})</span>
@@ -1402,13 +1417,61 @@ function renderStatsModalList() {
     }).join('');
 }
 
+function reconcileStatsAiTriState(aiMap, justValue, justState) {
+    if (!aiMap || typeof aiMap !== 'object') return;
+    const labelHas = (window.AiExplanation && AiExplanation.LABEL_HAS) || '有AI解釋';
+    const labelNone = (window.AiExplanation && AiExplanation.LABEL_NONE) || '沒有AI解釋';
+    const labelShort = (window.AiExplanation && AiExplanation.LABEL_SHORT) || '簡短';
+    const labelDetailed = (window.AiExplanation && AiExplanation.LABEL_DETAILED) || '詳盡';
+
+    if (justValue === labelNone && justState === 'checked') {
+        delete aiMap[labelHas];
+        delete aiMap[labelShort];
+        delete aiMap[labelDetailed];
+        return;
+    }
+
+    if ((justValue === labelHas || justValue === labelShort || justValue === labelDetailed)
+        && justState === 'checked') {
+        if (aiMap[labelNone] === 'checked') delete aiMap[labelNone];
+    }
+
+    if ((justValue === labelShort || justValue === labelDetailed)
+        && justState === 'checked'
+        && aiMap[labelHas] !== 'excluded') {
+        aiMap[labelHas] = 'checked';
+    }
+
+    if (justValue === labelHas && justState === 'excluded') {
+        delete aiMap[labelShort];
+        delete aiMap[labelDetailed];
+    }
+}
+
 function cycleStatsOption(tabId, key, value) {
     const state = getStatsTabState(tabId);
     if (!state.triState[key]) state.triState[key] = {};
+
+    // Skip cycling AI detail while 「沒有AI解釋」 is checked.
+    if (key === 'ai') {
+        const labelNone = (window.AiExplanation && AiExplanation.LABEL_NONE) || '沒有AI解釋';
+        const labelShort = (window.AiExplanation && AiExplanation.LABEL_SHORT) || '簡短';
+        const labelDetailed = (window.AiExplanation && AiExplanation.LABEL_DETAILED) || '詳盡';
+        if ((value === labelShort || value === labelDetailed)
+            && state.triState.ai[labelNone] === 'checked') {
+            return;
+        }
+    }
+
     const current = state.triState[key][value];
     if (!current) state.triState[key][value] = 'checked';
     else if (current === 'checked') state.triState[key][value] = 'excluded';
     else delete state.triState[key][value];
+
+    if (key === 'ai') {
+        reconcileStatsAiTriState(state.triState.ai, value, state.triState.ai[value]);
+    }
+
     state.page = 1;
     renderStatsModalList();
     scheduleStatsRender(tabId);
@@ -1485,7 +1548,8 @@ function applyStatDimJumpToTri(tri, dimId, rawValue) {
         else if (value === STAT_HAS_PARTS_NONE || value === '沒有分題') {
             tri.feature['沒有分題'] = 'checked';
         } else if (value === STAT_HAS_PARTS_PENDING || value === '尚未輸入分題') {
-            tri.feature['尚未輸入分題'] = 'checked';
+            if (!tri.adminBlank) tri.adminBlank = {};
+            tri.adminBlank['尚未輸入分題'] = 'checked';
         } else if (value === STAT_HAS_PARTS_NO) {
             // Legacy「無分題」bin: match anything without parts (none + pending).
             tri.feature['有分題'] = 'excluded';
@@ -1625,13 +1689,18 @@ async function jumpStatsRowToQuestions(tabId, rawValue) {
 function clearStatsAdminBlankFeatureFilters() {
     const blanks = (typeof ADMIN_BLANK_FEATURE_ITEMS !== 'undefined' && Array.isArray(ADMIN_BLANK_FEATURE_ITEMS))
         ? ADMIN_BLANK_FEATURE_ITEMS
-        : ['題目空白', '答案空白', '評卷報告空白'];
+        : ['尚未輸入分題', '未輸入考生表現', '題目空白', '答案空白', '評卷報告空白', '缺內嵌圖', '缺原題圖片', '缺答案原圖', '課程分類空白', '章節空白'];
     Object.keys(statsFilterState).forEach((key) => {
         const state = statsFilterState[key];
-        if (!state || !state.triState || !state.triState.feature) return;
-        blanks.forEach((item) => {
-            delete state.triState.feature[item];
-        });
+        if (!state || !state.triState) return;
+        // Clear dedicated adminBlank key
+        state.triState.adminBlank = {};
+        // Legacy: blanks may still sit under feature from older sessions
+        if (state.triState.feature) {
+            blanks.forEach((item) => {
+                delete state.triState.feature[item];
+            });
+        }
     });
     if (typeof updateStatsFilterChrome === 'function') {
         try { updateStatsFilterChrome(); } catch (ignore) { /* optional chrome */ }

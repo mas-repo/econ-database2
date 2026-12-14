@@ -5,7 +5,7 @@
 
 // Printed when the page loads. Bump this on every change so a reader can
 // tell whether the open tab is current. Do not keep a changelog here.
-const APP_VERSION = '2026.10.10.43';
+const APP_VERSION = '2026.12.14.3';
 console.log('Question bank version:', APP_VERSION);
 
 // Integer stamped on shared bank JSON as schemaVersion. Also an app-capability
@@ -19,9 +19,10 @@ console.log('Question bank version:', APP_VERSION);
 // v5: 回報問題 side-file (shared/data/issue-reports.json).
 // v6: issue-reports + AI解釋 feedback `status` (open|resolved); AS upload field schema.
 // v7: 分題提案 staging (shared/data/question-parts-proposals.json); approve patches bank.
+// v8: 分類提案 staging (shared/data/classification-proposals.json; concepts / stemPatterns; soft warn ≥200).
 // data-checks.json is intentionally not reflected here.
 // Redeploy Apps Script after pulling this client (upload validation + hub status APIs).
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 
 // Question-number slider (last digits of the id, e.g. …-01 → 1)
 const QUESTION_NUMBER_RANGE = {
@@ -85,29 +86,32 @@ const CURRICULUM_ORDER = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'E1'
 
 // Feature filter items
 const FEATURE_ITEMS = [
-    '含圖表',
     '有內嵌圖',
-    '含表格',
-    '含計算',
-    '複選',
     '跨課題',
     '跨章節',
     '有分題',
-    '沒有分題',
-    '尚未輸入分題',
     '已刪除',
     'Out syl'
 ];
 
-// Admin-only blank-content feature filters (見 js/question-fields.js).
-// Shown in 特徵 only when accessRights.admin === true.
+// Admin-only blank / missing-data filters (見 js/question-fields.js).
+// Shown in separate 「空白／缺漏」 dropdown when accessRights.admin === true.
+// Not merged into 特徵.
 const ADMIN_BLANK_FEATURE_ITEMS = [
+    '尚未輸入分題',
+    '未輸入考生表現',
+    '有未審批事項',
     '題目空白',
     '答案空白',
-    '評卷報告空白'
+    '評卷報告空白',
+    '缺內嵌圖',
+    '缺原題圖片',
+    '缺答案原圖',
+    '課程分類空白',
+    '章節空白'
 ];
 
-// Per-part performance labels (exact values stored on questionParts[].performance).
+// 考生表現 labels (exact values stored on questionParts[].performance; UI label 考生表現).
 const PART_PERFORMANCE_ITEMS = [
     '優異',
     '優良',

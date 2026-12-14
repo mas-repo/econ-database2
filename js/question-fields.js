@@ -18,7 +18,8 @@
 // sum(part.marks) === marks (tolerance PART_MARKS_SUM_TOLERANCE).
 //
 // partsStatus: "pending" | "none" | "filled"
-//   pending = 尚未輸入 (legacy empty/absent migrates here; not confirmed none)
+//   pending = 尚未輸入 (legacy empty/absent for non-MC; not confirmed none)
+//   MC with no parts resolves to none (MC has no 分題)
 //   none    = 沒有分題 (explicitly confirmed no sub-parts; store [])
 //   filled  = 有分題 (non-empty questionParts)
 
@@ -36,7 +37,7 @@
 
     var ADMIN_BLANK_FEATURES = (typeof ADMIN_BLANK_FEATURE_ITEMS !== 'undefined' && Array.isArray(ADMIN_BLANK_FEATURE_ITEMS))
         ? ADMIN_BLANK_FEATURE_ITEMS.slice()
-        : ['題目空白', '答案空白', '評卷報告空白'];
+        : ['尚未輸入分題', '未輸入考生表現', '有未審批事項', '題目空白', '答案空白', '評卷報告空白', '缺內嵌圖', '缺原題圖片', '缺答案原圖', '課程分類空白', '章節空白'];
 
     function isBlankText(value) {
         if (value === null || value === undefined) return true;
@@ -128,23 +129,28 @@
     }
 
     function effectiveFeatureItems() {
-        var base = (typeof FEATURE_ITEMS !== 'undefined' && Array.isArray(FEATURE_ITEMS))
+        // Product-ish 特徵 only — never append admin blank / missing items.
+        return (typeof FEATURE_ITEMS !== 'undefined' && Array.isArray(FEATURE_ITEMS))
             ? FEATURE_ITEMS.slice()
             : [];
-        if (!isAdminUser()) return base;
-        ADMIN_BLANK_FEATURES.forEach(function (item) {
-            if (base.indexOf(item) === -1) base.push(item);
-        });
-        return base;
+    }
+
+    function effectiveAdminBlankItems() {
+        if (!isAdminUser()) return [];
+        return ADMIN_BLANK_FEATURES.slice();
     }
 
     function clearAdminBlankFeatureFilters() {
+        // Legacy: admin blanks used to live under triStateFilters.feature.
         if (global.triStateFilters && global.triStateFilters.feature) {
             ADMIN_BLANK_FEATURES.forEach(function (item) {
                 delete global.triStateFilters.feature[item];
             });
         }
-        // Also clear 統計 per-tab feature chips (statsFilterState).
+        if (global.triStateFilters) {
+            global.triStateFilters.adminBlank = {};
+        }
+        // Also clear 統計 per-tab adminBlank chips (statsFilterState).
         if (typeof global.clearStatsAdminBlankFeatureFilters === 'function') {
             global.clearStatsAdminBlankFeatureFilters();
         }
@@ -202,10 +208,16 @@
 
     // Effective status. Non-empty parts always win as filled. Legacy empty
     // without partsStatus → pending (not confirmed none).
+        // Resolve effective parts status for filters / UI.
+    // Non-empty questionParts always wins as filled. Explicit none stays none.
+    // MC questions never use sub-parts in this bank: missing/empty parts → none
+    // (not pending「尚未輸入分題」). Other types without partsStatus → pending.
     function resolvePartsStatus(question) {
         if (questionHasParts(question)) return PARTS_STATUS_FILLED;
         var stored = normalizePartsStatus(question && question.partsStatus);
         if (stored === PARTS_STATUS_NONE) return PARTS_STATUS_NONE;
+        var qtype = String(question && question.questionType != null ? question.questionType : '').trim();
+        if (qtype === 'MC') return PARTS_STATUS_NONE;
         return PARTS_STATUS_PENDING;
     }
 
@@ -545,24 +557,103 @@
         return text;
     }
 
+
+    function isAssetPathPresent(value) {
+        var text = String(value == null ? '' : value).trim();
+        return !!(text && text !== '-');
+    }
+
+    function questionHasInlineDiagrams(question) {
+        return isAssetPathPresent(question && question.inlineDiagrams);
+    }
+
+    function questionHasOriginalQuestion(question) {
+        return isAssetPathPresent(question && question.originalQuestionImage)
+            || isAssetPathPresent(question && question.originalQuestionImageEng);
+    }
+
+    function questionHasOriginalAnswer(question) {
+        return isAssetPathPresent(question && question.originalAnswerImage)
+            || isAssetPathPresent(question && question.originalAnswerImageEng);
+    }
+
+    /** graphType suggests a figure, but inlineDiagrams is empty. */
+    // 課程分類空白: missing/empty array, or only placeholder 未分類 / blank / '-'
+    // (no real curriculum codes such as A–J / E1 / E2).
+    function isCurriculumClassificationBlank(question) {
+        if (!question) return true;
+        var list = question.curriculumClassification;
+        if (!Array.isArray(list) || list.length === 0) return true;
+        for (var i = 0; i < list.length; i++) {
+            var text = String(list[i] == null ? '' : list[i]).trim();
+            if (text && text !== '-' && text !== '未分類') return false;
+        }
+        return true;
+    }
+
+    // 章節空白: missing or empty AristochapterClassification.
+    function isChapterClassificationBlank(question) {
+        if (!question) return true;
+        var list = question.AristochapterClassification;
+        if (!Array.isArray(list) || list.length === 0) return true;
+        for (var i = 0; i < list.length; i++) {
+            var text = String(list[i] == null ? '' : list[i]).trim();
+            if (text && text !== '-') return false;
+        }
+        return true;
+    }
+
+    function questionNeedsInlineDiagram(question) {
+        var gt = String((question && question.graphType) || '').trim();
+        if (!gt || gt === '-' || gt === '沒有圖') return false;
+        return !questionHasInlineDiagrams(question);
+    }
+
+    function questionMissingOriginalQuestion(question) {
+        return !questionHasOriginalQuestion(question);
+    }
+
+    function questionMissingOriginalAnswer(question) {
+        return !questionHasOriginalAnswer(question);
+    }
+
+    // 未輸入考生表現: no usable performance on the question.
+    // MC → not applicable (same spirit as 尚未輸入分題 → none for MC).
+    // No parts → missing at question level.
+    // When parts exist → missing if any part lacks performance.
+    function isCandidatePerformanceBlank(question) {
+        var qtype = String(question && question.questionType != null ? question.questionType : '').trim();
+        if (qtype === 'MC') return false;
+        var parts = normalizeQuestionParts(question && question.questionParts);
+        if (parts.length === 0) return true;
+        return parts.some(function (part) {
+            return !part.performance || !String(part.performance).trim();
+        });
+    }
+
+    // 有未審批事項: pending classification and/or parts staging (same source as
+    // question-tab ✓／✕ via ReportIssue.pendingForQuestion / staging cache).
+    // If staging cache is not ready yet, treat as no match (callers that need
+    // accurate results should await ensureStagingCache first — see filters.js).
+    function questionHasPendingStaging(question) {
+        if (!question || !isAdminUser()) return false;
+        var RI = global.ReportIssue;
+        if (!RI || typeof RI.pendingForQuestion !== 'function') return false;
+        if (typeof RI.isStagingCacheReady === 'function' && !RI.isStagingCacheReady()) {
+            return false;
+        }
+        var pending = RI.pendingForQuestion(question.id);
+        if (!pending) return false;
+        var hasClass = !!(pending.classRow && pending.classRow.id);
+        var hasParts = !!(pending.partsRow && pending.partsRow.id);
+        return hasClass || hasParts;
+    }
+
     // Shared 特徵 matcher for 題目 filters, 統計, and ConditionMatch.
     // Lives here (before condition-match.js) so advanced filter / data-checks
     // do not need a duplicate fallback body.
     function questionFeatureOn(q, value) {
-        if (value === '含圖表') {
-            return !!(q.graphType && q.graphType !== '' && q.graphType !== '-' && q.graphType !== '沒有圖');
-        }
         if (value === '有內嵌圖') return !!(q.inlineDiagrams && String(q.inlineDiagrams).trim());
-        if (value === '含表格') {
-            return !!(q.tableType && q.tableType !== '' && q.tableType !== '-' && q.tableType !== '沒有表格');
-        }
-        if (value === '複選') {
-            return !!(q.multipleSelectionType && q.multipleSelectionType !== '' && q.multipleSelectionType !== '-' &&
-                q.multipleSelectionType !== '並非複選型' && q.multipleSelectionType !== '不適用');
-        }
-        if (value === '含計算') {
-            return !!(q.calculationType && q.calculationType !== '' && q.calculationType !== '-' && q.calculationType !== '沒有計算');
-        }
         if (value === '跨課題') {
             return !!(q.curriculumClassification && Array.isArray(q.curriculumClassification) && q.curriculumClassification.length > 1);
         }
@@ -574,9 +665,16 @@
         if (value === '有分題') return questionHasParts(q);
         if (value === '沒有分題') return questionPartsConfirmedNone(q);
         if (value === '尚未輸入分題') return questionPartsPending(q);
+        if (value === '未輸入考生表現') return isCandidatePerformanceBlank(q);
+        if (value === '有未審批事項') return questionHasPendingStaging(q);
         if (value === '題目空白') return isQuestionTextBlank(q);
         if (value === '答案空白') return isAnswerBlank(q);
         if (value === '評卷報告空白') return isMarkersReportBlank(q);
+        if (value === '缺內嵌圖') return questionNeedsInlineDiagram(q);
+        if (value === '缺原題圖片') return questionMissingOriginalQuestion(q);
+        if (value === '缺答案原圖') return questionMissingOriginalAnswer(q);
+        if (value === '課程分類空白') return isCurriculumClassificationBlank(q);
+        if (value === '章節空白') return isChapterClassificationBlank(q);
         return false;
     }
 
@@ -617,8 +715,11 @@
     global.isQuestionTextBlank = isQuestionTextBlank;
     global.isAnswerBlank = isAnswerBlank;
     global.isMarkersReportBlank = isMarkersReportBlank;
+    global.isCandidatePerformanceBlank = isCandidatePerformanceBlank;
+    global.questionHasPendingStaging = questionHasPendingStaging;
     global.isAdminBlankFeature = isAdminBlankFeature;
     global.effectiveFeatureItems = effectiveFeatureItems;
+    global.effectiveAdminBlankItems = effectiveAdminBlankItems;
     global.clearAdminBlankFeatureFilters = clearAdminBlankFeatureFilters;
     global.normalizeQuestionParts = normalizeQuestionParts;
     global.normalizeQuestionPart = normalizeQuestionPart;
@@ -648,6 +749,14 @@
     global.parseQuestionPartsCompact = parseQuestionPartsCompact;
     global.normalizeYear = normalizeYear;
     global.questionSearchText = questionSearchText;
+    global.questionHasInlineDiagrams = questionHasInlineDiagrams;
+    global.questionHasOriginalQuestion = questionHasOriginalQuestion;
+    global.questionHasOriginalAnswer = questionHasOriginalAnswer;
+    global.isCurriculumClassificationBlank = isCurriculumClassificationBlank;
+    global.isChapterClassificationBlank = isChapterClassificationBlank;
+    global.questionNeedsInlineDiagram = questionNeedsInlineDiagram;
+    global.questionMissingOriginalQuestion = questionMissingOriginalQuestion;
+    global.questionMissingOriginalAnswer = questionMissingOriginalAnswer;
     global.questionFeatureOn = questionFeatureOn;
     global.ADMIN_BLANK_FEATURE_ITEMS = ADMIN_BLANK_FEATURES;
     global.PART_MARKS_SUM_TOLERANCE = PART_MARKS_SUM_TOLERANCE;

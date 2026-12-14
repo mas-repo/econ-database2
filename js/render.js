@@ -6,10 +6,11 @@
 // copyToClipboard, toggleQuestionText), sort.js, constants.js
 // (CURRICULUM_ORDER, CURRICULUM_DISPLAY, SECTION_DISPLAY_NAMES)
 //
-// SECURITY: every Sheet-sourced field interpolated into HTML goes through
-// escapeHTML() — body text, attribute values, and tag labels alike.
-// URL fields (imageChi / imageEng) are additionally
-// restricted to http(s) schemes to block javascript: URL injection.
+// SECURITY: Sheet-sourced fields interpolated into attributes and labels go
+// through escapeHTML(). Question body text goes through renderBankMarkdown(),
+// which escapes text and only emits a fixed tag set (paragraphs, lists,
+// tables, emphasis, and the bank's own sup/sub/u). URL fields
+// (imageChi / imageEng) are restricted to http(s) schemes.
 
 // ==========================================
 // Tag Visibility
@@ -25,12 +26,39 @@ window.toggleTags = function(checkbox) {
 // ==========================================
 
 // Only allow http/https URLs from the Sheet (blocks javascript: etc.)
-function renderOriginalBadge(paths, label) {
+function renderOriginalBadge(paths, label, extraClass) {
     if (!paths || paths === '-' || typeof paths !== 'string') return '';
     const list = paths.split(',').map(p => p.trim()).filter(p => p && !/^[a-z]+:/i.test(p) && !p.includes('..'));
     if (!list.length) return '';
     const encoded = encodeURIComponent(list.join(','));
-    return `<button type="button" class="ai-btn" data-action="original" data-images="${encoded}" title="開啟${label}原卷圖片" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 15px; background-color: #eff6ff; border: 1px solid #93c5fd; margin-left: 8px; font-size: 0.85em; cursor: pointer; color: #2563eb; font-weight: bold;">${label}</button>`;
+    const cls = extraClass ? ' ' + extraClass : '';
+    return `<button type="button" class="ai-btn${cls}" data-action="original" data-images="${encoded}" title="開啟${label}原卷圖片" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 15px; background-color: #eff6ff; border: 1px solid #93c5fd; margin-left: 8px; font-size: 0.85em; cursor: pointer; color: #2563eb; font-weight: bold;">${label}</button>`;
+}
+
+// Turn bank text (stems, answers, markers' comments) into HTML.
+// Pipe tables, lists, and **bold** render. The bank's own <sup>, <sub>,
+// and <u> tags are kept; every other tag is escaped.
+function renderBankMarkdown(raw) {
+    const source = raw == null ? '' : String(raw);
+    if (!source) return '';
+    const markdown = (typeof window !== 'undefined' && window.PoeMarkdown && typeof window.PoeMarkdown.renderToHtml === 'function')
+        ? window.PoeMarkdown
+        : null;
+    if (!markdown) return escapeHTML(source);
+
+    const notes = [];
+    let text = source.replace(/<br\s*\/?>/gi, '\n');
+    text = text.replace(/<(sup|sub|u)>([^<]*)<\/\1>/gi, function (_m, tag, inner) {
+        notes.push({ tag: String(tag).toLowerCase(), inner: inner });
+        return '\uE000' + (notes.length - 1) + '\uE001';
+    });
+    let html = markdown.renderToHtml(text);
+    html = html.replace(/\uE000(\d+)\uE001/g, function (_m, index) {
+        const note = notes[Number(index)];
+        if (!note) return '';
+        return '<' + note.tag + '>' + escapeHTML(note.inner) + '</' + note.tag + '>';
+    });
+    return html;
 }
 
 function openOriginalImages(encoded) {
@@ -41,7 +69,7 @@ function openOriginalImages(encoded) {
         overlay.id = 'original-image-overlay';
         overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.72);z-index:3000;overflow:auto;padding:24px;';
         overlay.addEventListener('click', (event) => {
-            if (event.target === overlay) overlay.remove();
+            if (event.target === overlay && shouldCloseOnBackdropClick()) overlay.remove();
         });
         document.body.appendChild(overlay);
     }
@@ -82,16 +110,49 @@ function safeHttpUrl(url) {
 }
 
 async function renderQuestions() {
-    const filters = {
-        search: document.getElementById('search').value,
-        searchScope: window.searchScope || 'all',
-        triState: triStateFilters,
-        percentageFilter: window.percentageFilter,
-        marksFilter: window.marksFilter,
-        questionNumberFilter: window.questionNumberFilter,
-        idSetFilter: window.idSetFilter,
-        advancedFilter: window.advancedFilter
-    };
+    const gridEarly = document.getElementById('question-grid');
+    const loadStateEarly = window.questionsLoadState || { status: 'idle', message: '' };
+    if (gridEarly && (loadStateEarly.status === 'loading' || loadStateEarly.status === 'error' || loadStateEarly.status === 'empty')) {
+        const countEarly = document.getElementById('question-count');
+        if (countEarly) countEarly.textContent = '總題目數: 0';
+        if (typeof updatePaginationInfo === 'function') {
+            try { updatePaginationInfo(1, 0, (window.paginationState && paginationState.questions && paginationState.questions.itemsPerPage) || 20); } catch (e) {}
+        }
+        if (loadStateEarly.status === 'loading') {
+            gridEarly.innerHTML = '<div class="list-state list-state-loading" role="status"><p>正在載入題目…</p></div>';
+            return;
+        }
+        if (loadStateEarly.status === 'error') {
+            const reason = escapeHTML(loadStateEarly.message || '題庫載入失敗');
+            gridEarly.innerHTML = '<div class="list-state list-state-error" role="alert">'
+                + '<p class="list-state-title">無法載入題目</p>'
+                + '<p class="list-state-reason">原因：' + reason + '</p>'
+                + '<p class="list-state-hint">這不是空的題庫。請檢查網絡或稍後再試。</p>'
+                + '<button type="button" class="btn btn-primary" onclick="retryQuestionsLoad()">重新載入</button>'
+                + '</div>';
+            return;
+        }
+        const reasonEmpty = escapeHTML(loadStateEarly.message || '題庫沒有有效題目資料');
+        gridEarly.innerHTML = '<div class="list-state list-state-empty-bank" role="status">'
+            + '<p class="list-state-title">題庫目前沒有題目</p>'
+            + '<p class="list-state-reason">' + reasonEmpty + '</p>'
+            + '<button type="button" class="btn btn-primary" onclick="retryQuestionsLoad()">重新載入</button>'
+            + '</div>';
+        return;
+    }
+
+    const filters = gatherFilterState();
+
+    if (!window.storage || typeof storage.getQuestions !== 'function') {
+        if (gridEarly) {
+            gridEarly.innerHTML = '<div class="list-state list-state-error" role="alert">'
+                + '<p class="list-state-title">無法載入題目</p>'
+                + '<p class="list-state-reason">原因：資料庫尚未就緒</p>'
+                + '<button type="button" class="btn btn-primary" onclick="retryQuestionsLoad()">重新載入</button>'
+                + '</div>';
+        }
+        return;
+    }
 
     let questions = await storage.getQuestions(filters);
 
@@ -123,20 +184,32 @@ async function renderQuestions() {
             const displayLabel = urlArray.length > 1 ? `${label}${index + 1}` : label;
             const displayTitle = urlArray.length > 1 ? `${titlePrefix} - P.${index + 1}` : titlePrefix;
 
+            const langClass = lang === 'chi' ? 'q-lang-zh' : 'q-lang-en';
             return `
-                <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="ai-btn" title="${escapeHTML(displayTitle)}" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 15px; background-color: #eff6ff; border: 1px solid #93c5fd; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.1); margin-left: 8px; font-size: 0.85em; transition: all 0.2s; cursor: pointer; color: #2563eb; font-weight: bold;">
+                <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="ai-btn q-reveal-stem ${langClass}" title="${escapeHTML(displayTitle)}" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 15px; background-color: #eff6ff; border: 1px solid #93c5fd; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.1); margin-left: 8px; font-size: 0.85em; transition: all 0.2s; cursor: pointer; color: #2563eb; font-weight: bold;">
                     ${displayLabel}
                 </a>
             `;
         }).join('');
     };
 
-    document.getElementById('question-count').textContent = `總題目數: ${questions.length}`;
+    const countEl = document.getElementById('question-count');
+    if (countEl) countEl.textContent = `總題目數: ${questions.length}`;
 
     const grid = document.getElementById('question-grid');
+    if (!grid) return;
 
     if (questions.length === 0) {
-        grid.innerHTML = '<p style="text-align: center; padding: 40px; color: #7f8c8d;">未找到題目</p>';
+        const searchVal = (document.getElementById('search') && document.getElementById('search').value) || '';
+        const filteredHint = searchVal.trim()
+            || (window.advancedFilter && window.advancedFilter.active)
+            || (window.idSetFilter && window.idSetFilter.active)
+            ? '目前篩選條件下沒有符合的題目。可調整快速搜尋、基本篩選或進階篩選後再試。'
+            : '未找到題目。若剛載入完成，可嘗試重置篩選條件。';
+        grid.innerHTML = '<div class="list-state list-state-filtered-empty" role="status">'
+            + '<p class="list-state-title">未找到題目</p>'
+            + '<p class="list-state-hint">' + escapeHTML(filteredHint) + '</p>'
+            + '</div>';
         return;
     }
 
@@ -154,6 +227,16 @@ async function renderQuestions() {
         .map(s => s.trim())
         .filter(s => s && !s.includes('..') && !/^[a-z]+:/i.test(s));
 
+    const markerAlt = (mark) => String(mark || '').replace(/^\[圖：/, '').replace(/\]$/, '').trim();
+
+    const inlineFigure = (src, alt) => {
+        const label = (alt || '圖').trim();
+        const fallback = label && label !== '圖'
+            ? `<p class="inline-diagram-fallback">圖片未能載入。${escapeHTML(label)}</p>`
+            : `<p class="inline-diagram-fallback">圖片未能載入。</p>`;
+        return `<figure class="inline-diagram-figure"><img class="inline-diagram" src="${SHARED_IMG_PLACEHOLDER}" data-shared-src="${escapeHTML(src)}" alt="${escapeHTML(label)}" title="點擊放大">${fallback}</figure>`;
+    };
+
     const renderInlineText = (content, images) => {
         let parts = content.split(/\[圖：[^\]]*\]/);
         let marks = content.match(/\[圖：[^\]]*\]/g) || [];
@@ -163,19 +246,19 @@ async function renderQuestions() {
             const cut = at === -1 ? 0 : at + 1;
             const before = lines.slice(0, cut).join('\n');
             const after = lines.slice(cut).join('\n');
-            return escapeHTML(before)
-                + images.map(src => `<img class="inline-diagram" src="${SHARED_IMG_PLACEHOLDER}" data-shared-src="${escapeHTML(src)}" alt="圖">`).join('')
-                + escapeHTML(after);
+            return renderBankMarkdown(before)
+                + images.map(src => inlineFigure(src, '圖')).join('')
+                + renderBankMarkdown(after);
         }
         let html = '';
         let used = 0;
         parts.forEach((part, i) => {
-            html += escapeHTML(part);
+            html += renderBankMarkdown(part);
             if (i < marks.length) {
                 const src = images[used];
                 if (src) {
-                    const alt = marks[i].slice(2, -1);
-                    html += `<img class="inline-diagram" src="${SHARED_IMG_PLACEHOLDER}" data-shared-src="${escapeHTML(src)}" alt="${escapeHTML(alt)}">`;
+                    const alt = markerAlt(marks[i]);
+                    html += inlineFigure(src, alt);
                     used += 1;
                 } else {
                     html += escapeHTML(marks[i]);
@@ -183,7 +266,7 @@ async function renderQuestions() {
             }
         });
         while (used < images.length) {
-            html += `<img class="inline-diagram" src="${SHARED_IMG_PLACEHOLDER}" data-shared-src="${escapeHTML(images[used])}" alt="圖">`;
+            html += inlineFigure(images[used], '圖');
             used += 1;
         }
         return html;
@@ -193,9 +276,23 @@ async function renderQuestions() {
         if (!content || content.trim() === '' || content === '-') return '';
 
         const pics = images || [];
-        const escapedContent = escapeHTML(content.trim());
-        const body = pics.length ? renderInlineText(content.trim(), pics) : escapedContent;
-        const open = pics.length > 0;
+        const trimmed = content.trim();
+        const escapedContent = escapeHTML(trimmed);
+        const useMarkdown = typeof window.PoeMarkdown !== 'undefined'
+            && window.PoeMarkdown
+            && typeof window.PoeMarkdown.renderToHtml === 'function';
+        const body = pics.length ? renderInlineText(trimmed, pics) : (useMarkdown ? renderBankMarkdown(trimmed) : escapedContent);
+        // Expanded-by-default from 用戶設定 (display.questionsExpandedByDefault).
+        // Missing / false keeps historical behaviour: open only when inline diagrams exist.
+        // A pipe table is also opened, so the rendered grid is not clipped to three lines.
+        let expandedByDefault = false;
+        try {
+            if (window.UserSettings && typeof window.UserSettings.get === 'function') {
+                const disp = window.UserSettings.get().display;
+                expandedByDefault = !!(disp && disp.questionsExpandedByDefault);
+            }
+        } catch (e) { /* settings not ready */ }
+        const open = pics.length > 0 || expandedByDefault || body.indexOf('<table') !== -1;
 
         const langAttr = langClass ? ` ${langClass}` : '';
         return `
@@ -205,7 +302,7 @@ async function renderQuestions() {
                     <strong style="flex: 1;">${label}</strong>
                     <button class="copy-btn" data-action="copy" title="複製" data-content="${escapedContent}">📋</button>
                 </div>
-                <div class="question-text-content ${open ? 'expanded' : 'collapsed'}">${body}</div>
+                <div class="question-text-content ${open ? 'expanded' : 'collapsed'}${useMarkdown ? ' q-md' : ''}">${body}</div>
             </div>
         `;
     };
@@ -328,19 +425,24 @@ async function renderQuestions() {
             ? SECTION_DISPLAY_NAMES[q.section]
             : q.section;
 
+        const pairSection = (kind, zhHtml, enHtml) => {
+            if (!zhHtml && !enHtml) return '';
+            return `<div class="q-pair q-pair-${kind}">${zhHtml || ''}${enHtml || ''}</div>`;
+        };
+
         return `
-        <div class="question-card">
+        <div class="question-card" data-question-id="${escapeHTML(q.id)}">
             <div class="question-header">
                 <div class="question-title">
                     ${escapeHTML(q.id)}
                     ${renderImageButtons(q.imageChi, 'chi')}
                     ${renderImageButtons(q.imageEng, 'eng')}
-                    ${renderOriginalBadge(q.originalQuestionImage, '原題')}
-                    ${renderOriginalBadge(q.originalQuestionImageEng, '英題')}
-                    ${renderOriginalBadge(q.originalAnswerImage, '答案')}
-                    ${renderOriginalBadge(q.originalAnswerImageEng, '英答案')}
-                    ${renderOriginalBadge(q.originalReportImage, '報告')}
-                    ${renderOriginalBadge(q.originalReportImageEng, '英報告')}
+                    ${renderOriginalBadge(q.originalQuestionImage, '原題', 'q-lang-zh q-reveal-stem')}
+                    ${renderOriginalBadge(q.originalQuestionImageEng, '英題', 'q-lang-en q-reveal-stem')}
+                    ${renderOriginalBadge(q.originalAnswerImage, '答案', 'q-lang-zh q-reveal-answer')}
+                    ${renderOriginalBadge(q.originalAnswerImageEng, '英答案', 'q-lang-en q-reveal-answer')}
+                    ${renderOriginalBadge(q.originalReportImage, '報告', 'q-lang-zh q-reveal-report')}
+                    ${renderOriginalBadge(q.originalReportImageEng, '英報告', 'q-lang-en q-reveal-report')}
                 </div>
                 <div class="question-badges">
                     ${q.reviewedByAI === 'Y' ? `<span class="badge" title="上次覆核 ${escapeHTML(q.lastReviewDate || '')}">AI已覆核</span>` : `<span class="badge" title="尚未人工覆核">未覆核</span>`}
@@ -370,21 +472,24 @@ async function renderQuestions() {
                         <span class="tag">${escapeHTML(q.topic)}</span>
                     </div>
                 ` : ''}
-                ${renderCollapsibleSection('題目：', q.plainText || q.questionTextChi, diagramSrcs(q), 'q-lang-zh')}
-                ${renderCollapsibleSection('Question:', q.questionTextEng, null, 'q-lang-en')}
+                ${pairSection('stem',
+                    renderCollapsibleSection('題目：', q.plainText || q.questionTextChi, diagramSrcs(q), 'q-lang-zh'),
+                    renderCollapsibleSection('Question:', q.questionTextEng, null, 'q-lang-en'))}
 
                 ${(q.answerMC && q.answerMC !== '-') ? `
-                    <div class="info-item" style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
+                    <div class="info-item q-reveal-answer" style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
                         <strong>答案：</strong> 
                         <span style="font-weight: bold; color: #2c3e50;">${escapeHTML(q.answerMC)}</span>
                     </div>
                 ` : ''}
 
-                ${renderCollapsibleSection('答案：', q.answerChi, null, 'q-lang-zh')}
-                ${renderCollapsibleSection('Answer:', q.answerEng, null, 'q-lang-en')}
+                ${pairSection('answer',
+                    renderCollapsibleSection('答案：', q.answerChi, null, 'q-lang-zh'),
+                    renderCollapsibleSection('Answer:', q.answerEng, null, 'q-lang-en'))}
 
-                ${renderCollapsibleSection('評卷報告：', q.markersReportChi, null, 'q-lang-zh')}
-                ${renderCollapsibleSection('Markers Report:', q.markersReportEng, null, 'q-lang-en')}
+                ${pairSection('report',
+                    renderCollapsibleSection('評卷報告：', q.markersReportChi, null, 'q-lang-zh'),
+                    renderCollapsibleSection('Markers Report:', q.markersReportEng, null, 'q-lang-en'))}
 
                 ${(() => {
                     const status = (typeof resolvePartsStatus === 'function')
@@ -394,7 +499,7 @@ async function renderQuestions() {
                             : (q.partsStatus === 'none' ? 'none' : 'pending'));
                     if (status === 'none') {
                         return `
-                        <div class="info-item" style="margin-top:8px;">
+                        <div class="info-item q-reveal-answer" style="margin-top:8px;">
                             <strong>分題：</strong>
                             <span style="color:var(--text-light);">沒有分題</span>
                         </div>`;
@@ -415,7 +520,7 @@ async function renderQuestions() {
                         ? `<div class="info-item" style="margin-top:4px;color:var(--text-light);font-size:12px;">分題合計 ${escapeHTML(String(sum))} 分（總分仍以題目分數為準）</div>`
                         : '';
                     return `
-                        <div class="info-item" style="margin-top:8px;">
+                        <div class="info-item q-reveal-answer" style="margin-top:8px;">
                             <strong>分題：</strong>
                             <ul style="margin:6px 0 0;padding-left:1.2em;">${rows}</ul>
                             ${sumNote}
@@ -467,6 +572,8 @@ async function renderQuestions() {
                 
             </div>
             
+            ${(typeof ReportIssue !== 'undefined' && ReportIssue.stagingActionsHtml
+                ? ReportIssue.stagingActionsHtml(q.id) : '')}
             <div class="question-card-actions" style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
                 <button type="button" class="btn btn-outline-primary question-report-issue" data-action="report-issue" data-id="${escapeHTML(q.id)}" title="回報問題">回報問題</button>
                 <button type="button" class="btn btn-outline-primary question-ai-explain" data-action="ai-explain" data-id="${escapeHTML(q.id)}" title="AI解釋">AI解釋</button>
@@ -480,6 +587,26 @@ async function renderQuestions() {
     `;
     }).join('');
     if (typeof hydrateSharedImages === 'function') hydrateSharedImages(grid);
+    if (!grid.dataset.diagramZoom) {
+        grid.dataset.diagramZoom = '1';
+        grid.addEventListener('click', (ev) => {
+            const img = ev.target.closest && ev.target.closest('img.inline-diagram');
+            if (!img || !grid.contains(img)) return;
+            ev.preventDefault();
+            const dlg = document.createElement('dialog');
+            dlg.className = 'inline-diagram-zoom';
+            const big = document.createElement('img');
+            big.className = 'inline-diagram-zoom-img';
+            big.alt = img.alt || '圖';
+            big.src = img.currentSrc || img.src;
+            dlg.appendChild(big);
+            const close = () => { if (dlg.open) dlg.close(); };
+            dlg.addEventListener('click', close);
+            dlg.addEventListener('close', () => dlg.remove());
+            document.body.appendChild(dlg);
+            if (typeof dlg.showModal === 'function') dlg.showModal();
+        });
+    }
 }
 
 // Copy every question that matches the current filters, in the current sort
@@ -497,17 +624,7 @@ function answerTextForCopy(q) {
 }
 
 async function copyFilteredQuestions() {
-    const searchEl = document.getElementById('search');
-    const filters = {
-        search: searchEl ? searchEl.value : '',
-        searchScope: window.searchScope || 'all',
-        triState: triStateFilters,
-        percentageFilter: window.percentageFilter,
-        marksFilter: window.marksFilter,
-        questionNumberFilter: window.questionNumberFilter,
-        idSetFilter: window.idSetFilter,
-        advancedFilter: window.advancedFilter
-    };
+    const filters = gatherFilterState();
 
     let questions = await storage.getQuestions(filters);
     const sortSelect = document.getElementById('sort-order');
@@ -524,10 +641,21 @@ async function copyFilteredQuestions() {
         if (!ok) return;
     }
 
+    let includeQuestionId = false;
+    try {
+        if (window.UserSettings && typeof window.UserSettings.get === 'function') {
+            const filt = window.UserSettings.get().filters;
+            includeQuestionId = !!(filt && filt.copyIncludeQuestionId);
+        }
+    } catch (e) { /* settings not ready */ }
+
     const text = questions.map(q => {
         const question = (q.plainText || q.questionTextChi || '').trim();
         // Label answers so AI出題 paste parsing can split stem vs answer.
-        return `${question}\n答案：\n${answerTextForCopy(q)}`;
+        const body = `${question}\n答案：\n${answerTextForCopy(q)}`;
+        if (!includeQuestionId) return body;
+        const id = (q && q.id != null) ? String(q.id).trim() : '';
+        return id ? `${id}\n${body}` : body;
     }).join('\n\n');
 
     copyToClipboard(text, button);

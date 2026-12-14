@@ -2,12 +2,12 @@
 // via Apps Script getUserSettings / saveUserSettings.
 //
 // Shape (settings.schemaVersion, independent of bank SCHEMA_VERSION):
-//   display: fontSize / density / lang
+//   display: fontSize / density / lang / view / layout / questionsExpandedByDefault
 //   list: pageSize / sort
-//   filters: excludeOutSyl / rememberLast / searchScope  (NOT idSet / live tri-state)
+//   filters: excludeOutSyl / rememberLast / searchScope / copyIncludeQuestionId  (NOT idSet / live tri-state)
 //   stats: mode / dimensions / metrics / crosstab / detailPrefs
 //   ai: defaultModel / provider / explainStyle / showQuickPrompts  (no API keys)
-//   ui: defaultTab
+//   ui: defaultTab / closeOnBackdropClick
 //
 // Anonymous / offline: localStorage only. Logged-in known users: debounce upload.
 
@@ -38,9 +38,16 @@
         return {
             schemaVersion: SETTINGS_SCHEMA,
             updatedAt: '',
-            display: { fontSize: 'medium', density: 'standard', lang: 'both' },
+            display: {
+                fontSize: 'medium',
+                density: 'standard',
+                lang: 'both',
+                view: 'full',
+                layout: 'stack',
+                questionsExpandedByDefault: false
+            },
             list: { pageSize: 20, sort: 'default' },
-            filters: { excludeOutSyl: true, rememberLast: true, searchScope: 'all' },
+            filters: { excludeOutSyl: true, rememberLast: true, searchScope: 'all', copyIncludeQuestionId: false },
             stats: {
                 mode: 'browse',
                 dimensions: ['topics'],
@@ -50,12 +57,12 @@
             },
             ai: {
                 // System defaults for new / empty prefs (UI label「詳盡」= detailed).
-                defaultModel: 'GPT-6.1-Sol',
+                defaultModel: 'Claude-Sonnet-5.5',
                 provider: 'poe',
                 explainStyle: 'detailed',
                 showQuickPrompts: true
             },
-            ui: { defaultTab: 'questions' }
+            ui: { defaultTab: 'questions', closeOnBackdropClick: true }
         };
     }
 
@@ -204,6 +211,8 @@
         if (!allowedSort[base.list.sort]) base.list.sort = 'default';
         base.filters.excludeOutSyl = base.filters.excludeOutSyl !== false;
         base.filters.rememberLast = base.filters.rememberLast !== false;
+        // Opt-in: 複製篩選題目 prepends question id (default off).
+        base.filters.copyIncludeQuestionId = base.filters.copyIncludeQuestionId === true;
         if (typeof base.filters.searchScope !== 'string' || !base.filters.searchScope) {
             base.filters.searchScope = 'all';
         }
@@ -212,6 +221,12 @@
         }
         if (base.display.density !== 'compact') base.display.density = 'standard';
         if (base.display.lang !== 'zh' && base.display.lang !== 'en') base.display.lang = 'both';
+        if (base.display.view !== 'practice' && base.display.view !== 'check' && base.display.view !== 'marking') {
+            base.display.view = 'full';
+        }
+        if (base.display.layout !== 'columns') base.display.layout = 'stack';
+        // Missing / non-true → collapsed (historical default); only explicit true expands.
+        base.display.questionsExpandedByDefault = base.display.questionsExpandedByDefault === true;
         if (base.stats.mode === 'crosstab' || base.stats.mode === 'detail') {
             base.stats.mode = base.stats.mode === 'detail' ? 'browse' : 'crosstab';
         } else {
@@ -231,9 +246,11 @@
         if (!String(base.ai.defaultModel || '').trim()) {
             base.ai.defaultModel = base.ai.provider === 'openrouter'
                 ? (global.PoeGenerate && PoeGenerate.OPENROUTER_DEFAULT_MODEL) || 'openai/gpt-4o-mini'
-                : 'GPT-6.1-Sol';
+                : 'Claude-Sonnet-5.5';
         }
         if (base.ui.defaultTab !== 'stats') base.ui.defaultTab = 'questions';
+        // Missing / non-false → ON (current backdrop-click-to-close behaviour).
+        base.ui.closeOnBackdropClick = base.ui.closeOnBackdropClick !== false;
         // Never keep secrets even if somehow present.
         delete base.poeApiKey;
         delete base.openRouterApiKey;
@@ -264,11 +281,40 @@
         root.setAttribute('data-user-font', settings.display.fontSize || 'medium');
         root.setAttribute('data-user-density', settings.display.density || 'standard');
         root.setAttribute('data-user-lang', settings.display.lang || 'both');
+        root.setAttribute('data-user-qa-expanded', settings.display.questionsExpandedByDefault ? '1' : '0');
         body.classList.toggle('user-density-compact', settings.display.density === 'compact');
+        body.classList.toggle('user-qa-expanded-default', !!settings.display.questionsExpandedByDefault);
         body.classList.remove('user-font-small', 'user-font-medium', 'user-font-large');
         body.classList.add('user-font-' + (settings.display.fontSize || 'medium'));
+        var lang = settings.display.lang || 'both';
+        var view = settings.display.view || 'full';
+        var layout = settings.display.layout === 'columns' ? 'columns' : 'stack';
         body.classList.remove('user-lang-zh', 'user-lang-en', 'user-lang-both');
-        body.classList.add('user-lang-' + (settings.display.lang || 'both'));
+        body.classList.add('user-lang-' + lang);
+        body.classList.remove('user-view-practice', 'user-view-check', 'user-view-full', 'user-view-marking');
+        body.classList.add('user-view-' + view);
+        body.classList.toggle('user-layout-columns', lang === 'both' && layout === 'columns');
+        root.setAttribute('data-user-view', view);
+        root.setAttribute('data-user-layout', layout);
+        syncViewControls(settings);
+    }
+
+    function syncViewControls(settings) {
+        var lang = settings.display.lang || 'both';
+        var view = settings.display.view || 'full';
+        var layout = settings.display.layout === 'columns' ? 'columns' : 'stack';
+        function mark(attr, current) {
+            document.querySelectorAll('[' + attr + ']').forEach(function (btn) {
+                var on = btn.getAttribute(attr) === current;
+                btn.classList.toggle('is-active', on);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        }
+        mark('data-view-lang', lang);
+        mark('data-view-mode', view);
+        mark('data-view-layout', layout);
+        var layoutBar = document.getElementById('view-layout-bar');
+        if (layoutBar) layoutBar.hidden = lang !== 'both';
     }
 
     function applyList(settings) {
@@ -598,7 +644,7 @@
         // Fallback if Poe helpers are unavailable: keep a minimal known list.
         var list = provider === 'openrouter'
             ? ['openai/gpt-4o-mini', 'openai/gpt-4o', 'anthropic/claude-sonnet-4']
-            : ['Claude-Sonnet-5.5', 'GPT-6.1-Sol', 'Gemini-3.8-Flash', 'GLM-5.3-flash', 'GLM-5.3'];
+            : ['Claude-Opus-4.8', 'Claude-Sonnet-5.5', 'Grok-4.7', 'Gemini-3.8-Flash', 'Gemini-4-Hydrogen', 'MiniMax-M3', 'DeepSeek-V4-Pro', 'DeepSeek-V4-Flash', 'GPT-5.4'];
         var selected = String(selectedModel || '').trim() || list[0];
         selectEl.textContent = '';
         var seen = false;
@@ -656,10 +702,12 @@
             if (el) el.checked = !!on;
         };
         setVal('us-default-tab', s.ui.defaultTab);
+        setCheck('us-close-on-backdrop', s.ui.closeOnBackdropClick !== false);
         setVal('us-page-size', String(s.list.pageSize));
         setVal('us-sort', s.list.sort);
         setCheck('us-exclude-out-syl', s.filters.excludeOutSyl);
         setCheck('us-remember-last', s.filters.rememberLast);
+        setCheck('us-copy-include-qid', s.filters.copyIncludeQuestionId === true);
         setVal('us-search-scope', s.filters.searchScope || 'all');
         setVal('us-stats-mode', s.stats.mode);
         setVal('us-stats-dimension', (s.stats.dimensions && s.stats.dimensions[0]) || 'topics');
@@ -669,8 +717,11 @@
         setVal('us-font-size', s.display.fontSize);
         setVal('us-density', s.display.density);
         setVal('us-lang', s.display.lang);
+        setVal('us-view', s.display.view || 'full');
+        setVal('us-layout', s.display.layout === 'columns' ? 'columns' : 'stack');
+        setVal('us-qa-default', s.display.questionsExpandedByDefault ? 'expanded' : 'collapsed');
         setVal('us-ai-provider', s.ai.provider || 'poe');
-        fillUsAiModelControls(s.ai.provider || 'poe', s.ai.defaultModel || 'GPT-6.1-Sol');
+        fillUsAiModelControls(s.ai.provider || 'poe', s.ai.defaultModel || 'Claude-Sonnet-5.5');
         setVal('us-ai-explain', s.ai.explainStyle === 'short' ? 'short' : 'detailed');
         setCheck('us-ai-quick-prompts', s.ai.showQuickPrompts !== false);
         var aiAllowed = hasAiAccess();
@@ -721,10 +772,12 @@
         };
         return patchSettings(function (s) {
             s.ui.defaultTab = val('us-default-tab') === 'stats' ? 'stats' : 'questions';
+            s.ui.closeOnBackdropClick = chk('us-close-on-backdrop');
             s.list.pageSize = parseInt(val('us-page-size'), 10);
             s.list.sort = val('us-sort') || 'default';
             s.filters.excludeOutSyl = chk('us-exclude-out-syl');
             s.filters.rememberLast = chk('us-remember-last');
+            s.filters.copyIncludeQuestionId = chk('us-copy-include-qid');
             s.filters.searchScope = val('us-search-scope') || 'all';
             s.stats.mode = val('us-stats-mode') === 'crosstab' ? 'crosstab' : 'browse';
             s.stats.dimensions = [val('us-stats-dimension') || 'topics'];
@@ -737,6 +790,9 @@
             s.display.fontSize = val('us-font-size') || 'medium';
             s.display.density = val('us-density') === 'compact' ? 'compact' : 'standard';
             s.display.lang = val('us-lang') || 'both';
+            s.display.view = val('us-view') || 'full';
+            s.display.layout = val('us-layout') === 'columns' ? 'columns' : 'stack';
+            s.display.questionsExpandedByDefault = val('us-qa-default') === 'expanded';
             if (hasAiAccess()) {
                 s.ai.provider = val('us-ai-provider') === 'openrouter' ? 'openrouter' : 'poe';
                 s.ai.defaultModel = readUsAiModel(s.ai.provider);
@@ -784,6 +840,19 @@
             + '            <option value="zh">中文</option>'
             + '            <option value="en">英文</option>'
             + '          </select></label>'
+            + '          <label>檢視模式<select id="us-view">'
+            + '            <option value="practice">練習（只看題目）</option>'
+            + '            <option value="check">對答案（題目＋答案）</option>'
+            + '            <option value="full">完整（題目＋答案＋評卷報告）</option>'
+            + '            <option value="marking">評卷（答案＋評卷報告）</option>'
+            + '          </select></label>'
+            + '          <label>雙語排列<select id="us-layout">'
+            + '            <option value="stack">上下</option>'
+            + '            <option value="columns">並排</option>'
+            + '          </select></label>'
+            + '          <p class="user-settings-note">題目列表上的「語言／檢視／排列」會即時套用，並記在這裡。雙語時可選上下或並排。</p>'
+            + '          <label class="user-settings-check"><input type="checkbox" id="us-close-on-backdrop"> 點擊背景關閉視窗</label>'
+            + '          <p class="user-settings-note">關閉後，彈出視窗只可用 ×／關閉／Escape 關閉，點擊背景不會關閉。</p>'
             + '        </div>'
             + '        <div class="user-settings-section">'
             + '          <h4 class="user-settings-subhead">題目列表</h4>'
@@ -802,6 +871,11 @@
             + '            <option value="percentage-asc">答對率 (低→高)</option>'
             + '            <option value="percentage-desc">答對率 (高→低)</option>'
             + '          </select></label>'
+            + '          <label>題目／答案預設顯示<select id="us-qa-default" aria-label="題目與答案預設顯示">'
+            + '            <option value="collapsed">預設摺疊</option>'
+            + '            <option value="expanded">預設展開</option>'
+            + '          </select></label>'
+            + '          <p class="user-settings-note">控制題幹、答案、評卷報告各區塊載入時是否展開；仍可逐題手動摺疊／展開。</p>'
             + '        </div>'
             + '      </section>'
             + '      <section class="user-settings-panel" id="us-panel-filters" data-us-panel="filters" hidden>'
@@ -816,7 +890,8 @@
             + '            <option value="answer">答案</option>'
             + '            <option value="markersReport">評卷報告</option>'
             + '          </select></label>'
-            + '          <p class="user-settings-note">不會儲存即時 idSet／進階篩選內容。</p>'
+            + '          <label class="user-settings-check"><input type="checkbox" id="us-copy-include-qid"> 「複製篩選題目」時在每題前加上題目 ID</label>'
+            + '          <p class="user-settings-note">開啟後格式如：先一行 DSE-2025-P1-08，再題幹與「答案：」。不會儲存即時 idSet／進階篩選內容。</p>'
             + '        </div>'
             + '        <div class="user-settings-section">'
             + '          <h4 class="user-settings-subhead">統計</h4>'
@@ -865,7 +940,7 @@
             + '</div>';
         document.body.appendChild(overlay);
         overlay.addEventListener('click', function (event) {
-            if (event.target === overlay) closeModal();
+            if (event.target === overlay && shouldCloseOnBackdropClick()) closeModal();
         });
         overlay.querySelector('.user-settings-close').addEventListener('click', closeModal);
         overlay.querySelector('#user-settings-cancel').addEventListener('click', closeModal);
@@ -993,6 +1068,20 @@
             if (event.target.closest('[data-stats-mode]')) {
                 setTimeout(rememberStatsPrefs, 0);
             }
+            var viewBtn = event.target.closest('[data-view-lang],[data-view-mode],[data-view-layout]');
+            if (!viewBtn) return;
+            var lang = viewBtn.getAttribute('data-view-lang');
+            var mode = viewBtn.getAttribute('data-view-mode');
+            var layout = viewBtn.getAttribute('data-view-layout');
+            var next = patchSettings(function (s) {
+                if (lang === 'zh' || lang === 'en' || lang === 'both') s.display.lang = lang;
+                if (mode === 'practice' || mode === 'check' || mode === 'full' || mode === 'marking') {
+                    s.display.view = mode;
+                }
+                if (layout === 'stack' || layout === 'columns') s.display.layout = layout;
+            }, { apply: false, sync: true });
+            // CSS-only: keep the current page and which sections are expanded.
+            applyDisplay(next);
         });
     }
 
