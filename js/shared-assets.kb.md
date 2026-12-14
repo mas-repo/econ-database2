@@ -47,7 +47,7 @@ flowchart TD
 
 ### 其他讀取面
 
-- `hydrateSharedImages`：`img[data-shared-src]` → `sharedAssetObjectUrl`（`sharedBlobCache`）。
+- `hydrateSharedImages`：`img[data-shared-src]` → `sharedAssetObjectUrl`（`sharedBlobCache`）。載入失敗時在所屬 `figure.inline-diagram-figure` 加上 `is-missing`，讓題幹裡的圖說後備顯示出來。
 - `listSharedData`：直連 tree／contents；失敗 fallback Apps Script `listSharedData`。
 - Publisher helpers（`partitionQuestionsByPublisher`、fingerprint）供 **upload Phase 3** 用；實際寫檔仍走 github-sync → Apps Script。
 

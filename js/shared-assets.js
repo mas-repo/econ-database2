@@ -599,10 +599,18 @@ function hydrateSharedImages(root) {
         var path = img.getAttribute('data-shared-src') || '';
         if (!sharedAssetPathOk(path) || img.dataset.sharedLoading === '1') return;
         img.dataset.sharedLoading = '1';
+        function markDiagramMissing(imgEl) {
+            var fig = imgEl.closest ? imgEl.closest('.inline-diagram-figure') : null;
+            if (fig) fig.classList.add('is-missing');
+            else imgEl.alt = (imgEl.alt || '圖') + '（圖片未能載入）';
+        }
+        img.addEventListener('error', function () {
+            markDiagramMissing(img);
+        });
         sharedAssetObjectUrl(path).then(function (url) {
             img.src = url;
         }).catch(function () {
-            img.alt = (img.alt || '圖') + '（圖片未能載入）';
+            markDiagramMissing(img);
         });
     });
 }

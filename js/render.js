@@ -198,12 +198,14 @@ async function renderQuestions() {
         .map(s => s.trim())
         .filter(s => s && !s.includes('..') && !/^[a-z]+:/i.test(s));
 
+    const markerAlt = (mark) => String(mark || '').replace(/^\[圖：/, '').replace(/\]$/, '').trim();
+
     const inlineFigure = (src, alt) => {
         const label = (alt || '圖').trim();
-        const caption = label && label !== '圖' && label.length <= 48
-            ? `<figcaption class="inline-diagram-caption">${escapeHTML(label)}</figcaption>`
-            : '';
-        return `<figure class="inline-diagram-figure"><img class="inline-diagram" src="${SHARED_IMG_PLACEHOLDER}" data-shared-src="${escapeHTML(src)}" alt="${escapeHTML(label)}" title="點擊放大">${caption}</figure>`;
+        const fallback = label && label !== '圖'
+            ? `<p class="inline-diagram-fallback">圖片未能載入。${escapeHTML(label)}</p>`
+            : `<p class="inline-diagram-fallback">圖片未能載入。</p>`;
+        return `<figure class="inline-diagram-figure"><img class="inline-diagram" src="${SHARED_IMG_PLACEHOLDER}" data-shared-src="${escapeHTML(src)}" alt="${escapeHTML(label)}" title="點擊放大">${fallback}</figure>`;
     };
 
     const renderInlineText = (content, images) => {
@@ -226,7 +228,7 @@ async function renderQuestions() {
             if (i < marks.length) {
                 const src = images[used];
                 if (src) {
-                    const alt = marks[i].slice(2, -1);
+                    const alt = markerAlt(marks[i]);
                     html += inlineFigure(src, alt);
                     used += 1;
                 } else {
