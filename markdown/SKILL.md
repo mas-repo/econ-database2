@@ -38,3 +38,23 @@
 - 不要把評卷參考或答案寫進題目檔。
 - 不要用英文題幹補中文句子。數字若在中文表裡印出，就照中文表抄。
 - 這些檔放在 `markdown/`。Pages 部署只組裝 runtime 靜態檔，不會把這個資料夾送上站。
+
+## 寫入 HKEAA 題庫
+
+`markdown/DSE-YYYY-P2-Chi.md` 是試卷。私有 repo `econ-database-data` 的 `shared/data/database-hkeaa.json` 裡，卷二中文題幹跟這份檔，畫面才會跟 PDF 一樣。
+
+考生看得到的題幹只有句子、表和圖。圖上的軸名、刻度、曲線名稱留在 `[圖：…]` 標記裡：圖載入成功時標記不顯示；圖載入失敗時，頁面才顯示「圖片未能載入」和標記裡的說明。不要在題幹再寫「圖表縱軸…」、刻度列表，或用散文代替圖。
+
+對每一題 `## DSE-YYYY-P2-NN`：
+
+1. 刪掉 `figure` 圍欄，以及單獨一行的「甲部完」「乙部完」「丙部完」「試卷完」。
+2. `![說明](images/檔名.png)` 換成一行 `[圖：說明]`。`inlineDiagrams` 用同一順序，路徑寫 `diagrams/檔名.png`（檔在 `shared/diagrams/`）。
+3. 去掉 `**`。`<sub>` 數字改成 Unicode 下標。GFM 表改成按欄寬對齊的純文字。
+4. `questionTextChi` 和 `plainText` 設成同一段。英文 `questionTextEng`、答案、分類欄不要動。
+5. 只在題幹或 `inlineDiagrams` 有變時改 `dateModified`。不要改 `schemaVersion`、`questionCount`、`exportDate`。不要重建 `database.json`。
+6. 若某張圖在題末，而題幹較早寫了它的圖號（例如「圖 2」「圖二」），把 `[圖：]` 移到第一次提到該圖號的句子後面。該句若緊接着一行以「（」開頭、並寫有分數的補註，標記放在補註後面。幾張圖指向同一句，就保持原來的先後。不要把圖移到前一張圖的前面，也不要因為後面的分題才提到圖號而把已經在前面的圖往下搬。
+7. 存檔：`json.dumps(..., ensure_ascii=False, separators=(',', ':'))`，檔尾不要換行。
+
+分類欄（`concepts`、`stemPatterns`、`patterns`、類型 scalars、chapters、curriculum、`questionParts`）只走 staging，這一步不准寫。
+
+試題專輯已更正的數字以 markdown 為準（例如 2021 年第 6 題貸款）。更正註若印在專輯題目下，就留在題幹。

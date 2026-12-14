@@ -62,6 +62,7 @@
 | [`docs/architecture-review-2026-10-09.md`](docs/architecture-review-2026-10-09.md) | 系統草圖、模組耦合、Apps Script 表面 |
 | [`docs/filters-review-2026-10-09.md`](docs/filters-review-2026-10-09.md) | 篩選痛點與改進清單（歷史） |
 | [`README.md`](README.md) | 人類／代理長說明（欄位、統計、同步） |
+| [`markdown/SKILL.md`](markdown/SKILL.md) | PDF → 卷二中文 markdown，以及寫進 HKEAA 題庫的做法（圖只作行內圖，圖說在載入失敗時才顯示） |
 | [`apps-script/README.md`](apps-script/README.md) | 部署、角色 hash、action 清單 |
 
 ## 資料 repo 活索引（分類專員）
