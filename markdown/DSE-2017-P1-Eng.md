@@ -165,16 +165,15 @@ B
 
 ## DSE-2017-P1-08
 
-<!-- TABLE type=成本產出表 source=shared/originals/dse/2017/qe-p1-08.jpg -->
-
 The following table shows the cost-output relationship of a price-taker.
 
-Output (units) Average cost ($)
-5 10
-6 11
-7 12
-8 13
-9 14
+| Output (units) | Average cost ($) |
+| ---: | ---: |
+| 5 | 10 |
+| 6 | 11 |
+| 7 | 12 |
+| 8 | 13 |
+| 9 | 14 |
 
 The market price is $20. Suppose the average cost has increased by $2 for every unit of output. The profit of the firm will ___________.
 
@@ -299,13 +298,12 @@ B
 
 ## DSE-2017-P1-16
 
-<!-- TABLE type=總支出表 source=shared/originals/dse/2017/qe-p1-16.jpg -->
-
 Refer to the following supply and demand schedules for Good X.
 
-Unit price ($) 6 7 8 9 10 11 12 13
-Quantity demanded 140 130 120 110 100 90 80 70
-Quantity supplied 60 70 80 90 100 110 120 130
+| Unit price ($) | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Quantity demanded | 140 | 130 | 120 | 110 | 100 | 90 | 80 | 70 |
+| Quantity supplied | 60 | 70 | 80 | 90 | 100 | 110 | 120 | 130 |
 
 If the government imposed a $2 per unit tax on Good X,
 
@@ -377,15 +375,21 @@ A
 
 ## DSE-2017-P1-21
 
-<!-- GRAPH type=其他圖 source=shared/originals/dse/2017/qe-p1-21.jpg -->
-
 The following diagram shows the Gini coefficient of Hong Kong based on original household income.
- 
-Gini coefficient based on original household income
-Year
-0.40 0.42 0.44 0.46 0.48 0.50 0.52 0.54 0.56 0.58 0.60
-1971 1976 1981 1986 1991 1996 2001 2006 2011
-0.430 0.429 0.451 0.453 0.476 0.518 0.525 0.533 0.537
+
+![Gini coefficient of Hong Kong, 1971 to 2011](images/DSE-2017-P1-21-fig1-en.png)
+
+```figure
+id: diagram
+question: DSE-2017-P1-21
+file: images/DSE-2017-P1-21-fig1-en.png
+y: Gini coefficient based on original household income
+x: Year
+ticks_y: 0.40, 0.42, 0.44, 0.46, 0.48, 0.50, 0.52, 0.54, 0.56, 0.58, 0.60
+ticks_x: 1971, 1976, 1981, 1986, 1991, 1996, 2001, 2006, 2011
+point_labels: 0.430, 0.429, 0.451, 0.453, 0.476, 0.518, 0.525, 0.533, 0.537
+note: line shape follows the PNG
+```
 
 Based on the above diagram, we can conclude that
 
@@ -454,14 +458,18 @@ A
 
 ## DSE-2017-P1-25
 
-<!-- GRAPH type=生產鏈 source=shared/originals/dse/2017/qe-p1-25.jpg -->
-
 The following diagram shows a production chain of watches in an economy:
- 
-Imported materials $30
-Local materials $20
-Local watch manufacturers $150 $120
-Foreign consumers Local watch retailers $280 ($50 tax inclusive) Local consumers
+
+![Production chain of watches](images/DSE-2017-P1-25-fig1-en.png)
+
+```figure
+id: diagram
+question: DSE-2017-P1-25
+file: images/DSE-2017-P1-25-fig1-en.png
+flows:
+  - Imported materials → $30 → Local watch manufacturers → $150 → Foreign consumers
+  - Local materials → $20 → Local watch manufacturers → $120 → Local watch retailers → $280 ($50 tax inclusive) → Local consumers
+```
 
 The contribution of the local watch manufacturers to the economy’s GDP at market prices is __________.
 
@@ -476,15 +484,14 @@ A
 
 ## DSE-2017-P1-26
 
-<!-- TABLE type=本地生產總值表 source=shared/originals/dse/2017/qe-p1-26.jpg -->
-
 The following table shows some data of an economy.
 
- Growth rate
- 2015 2016
-GDP -3% -2%
-Price level 1% 0%
-Population 4% 2%
+|  | Growth rate |  |
+| --- | ---: | ---: |
+|  | 2015 | 2016 |
+| GDP | -3% | -2% |
+| Price level | 1% | 0% |
+| Population | 4% | 2% |
 
 Which of the following statements about the economy is correct?
 
@@ -527,10 +534,26 @@ C
 
 ## DSE-2017-P1-29
 
-<!-- GRAPH type=總供需圖 source=shared/originals/dse/2017/qe-p1-29.jpg -->
+![Shifts of aggregate demand and long run aggregate supply](images/DSE-2017-P1-29-fig1-en.png)
 
-Price level Aggregate output 0
-AD0 AD1 LRAS0 LRAS1
+```figure
+id: diagram
+question: DSE-2017-P1-29
+file: images/DSE-2017-P1-29-fig1-en.png
+y: Price level
+x: Aggregate output
+origin: 0
+series:
+  - name: LRAS₀
+    shape: vertical, arrow pointing right to LRAS₁
+  - name: LRAS₁
+    shape: vertical, to the right of LRAS₀
+  - name: AD₀
+    shape: downward sloping, arrow pointing right to AD₁
+  - name: AD₁
+    shape: downward sloping, to the right of AD₀
+note: curve positions follow the PNG
+```
 
 The diagram above shows the aggregate demand curves and long run aggregate supply curves of an economy. Which of the following best explains the above changes?
 
@@ -565,13 +588,12 @@ A
 
 ## DSE-2017-P1-31
 
-<!-- TABLE type=資產負債表 source=shared/originals/dse/2017/qe-p1-31.jpg -->
-
 The following table shows the balance sheet of a banking system.
 
-Assets ($) Liabilities ($)
-Reserves 300 Deposits 900
-Loans 600 
+| Assets ($) |  | Liabilities ($) |  |
+| --- | ---: | --- | ---: |
+| Reserves | 300 | Deposits | 900 |
+| Loans | 600 |  |  | 
 
 Suppose the public does not hold cash and the required reserve ratio is reduced to 25%. After deposit creation, the amount of loans in the banking system is $750. Which of the following statements about the banking system is correct?
 
@@ -586,16 +608,27 @@ B
 
 ## DSE-2017-P1-32
 
-<!-- GRAPH type=貨幣市場圖 source=shared/originals/dse/2017/qe-p1-32.jpg -->
-
 The diagram below shows the money demand and supply curves of an economy. The original equilibrium point is at E.
- 
-Nominal interest rate
-Quantity of money
-0 A B C D E
-Ms0 Ms1 Ms2 Md0 Md1 Md2
 
-Suppose the risk of holding interest bearing assets (such as bonds) increases and the central bank reduces the discounts rate. The new equilibrium point will be at __________.
+![Money demand and money supply, equilibrium E](images/DSE-2017-P1-32-fig1-en.png)
+
+```figure
+id: diagram
+question: DSE-2017-P1-32
+file: images/DSE-2017-P1-32-fig1-en.png
+y: Nominal interest rate
+x: Quantity of money
+origin: 0
+points: A, B, C, D, E
+series:
+  - name: Ms₂, Ms₀, Ms₁
+    shape: vertical lines, from left to right
+  - name: Md₁, Md₀, Md₂
+    shape: downward sloping, from top to bottom
+note: intersection positions follow the PNG
+```
+
+Suppose the risk of holding interest bearing assets (such as bonds) increases and the central bank reduces the discount rate. The new equilibrium point will be at __________.
 
 A. A
 B. B
@@ -705,11 +738,29 @@ B
 
 ## DSE-2017-P1-39
 
-<!-- GRAPH type=總供需圖 source=shared/originals/dse/2017/qe-p1-39.jpg -->
-
 The diagram below shows the aggregate demand curve, the short run aggregate supply curve and the long run aggregate supply curve of an economy.
- 
-Price level Output level E1 AD LRAS SRAS 0
+
+![Aggregate demand, short run and long run aggregate supply, point E₁](images/DSE-2017-P1-39-fig1-en.png)
+
+```figure
+id: diagram
+question: DSE-2017-P1-39
+file: images/DSE-2017-P1-39-fig1-en.png
+y: Price level
+x: Output level
+origin: 0
+series:
+  - name: AD
+    shape: downward sloping
+  - name: SRAS
+    shape: upward sloping
+  - name: LRAS
+    shape: vertical, to the right of E₁
+points:
+  - name: E₁
+    note: intersection of AD and SRAS
+note: curve positions follow the PNG
+```
 
 Suppose the economy initially operates at E1 and the total import value equals total export value. If the government decreases the social security assistance to the elderly, in short run, the deflationary (output) gap will _________ and there will be a _________.
 
@@ -768,13 +819,12 @@ C
 
 ## DSE-2017-P1-43
 
-<!-- TABLE type=貿易生產表 source=shared/originals/dse/2017/qe-p1-43.jpg -->
-
 The following table shows the number of man-hours required by Country A and Country B in the production of toys and watches.
 
- 1 unit of toy 1 unit of watches
-Country A 4 8
-Country B 5 20
+|  | 1 unit of toy | 1 unit of watches |
+| --- | ---: | ---: |
+| Country A | 4 | 8 |
+| Country B | 5 | 20 |
 
 Suppose the transaction cost for 1 unit of toys is 0.1 units of watches and it is borne by the exporting country. Which of the following would be a mutually beneficial terms of trade between Country A and Country B?
 

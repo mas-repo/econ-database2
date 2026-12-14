@@ -130,17 +130,25 @@ D
 
 ## DSE-2026-P1-05
 
-<!-- GRAPH type=循環流程圖 source=PDF -->
-
 The following diagram shows the circular flow of an economy.
 
-[Diagram showing a circular flow model]
-Legend:
----- Money flow
-—— Real flow
+![Circular flow](images/DSE-2026-P1-05-fig1-en.png)
 
-Flow X (Money flow from Households to Firms)
-Flow Y (Real flow from Firms to Households)
+```figure
+id: 圖
+question: DSE-2026-P1-05
+file: images/DSE-2026-P1-05-fig1-en.png
+boxes:
+  - Households
+  - Firms
+series:
+  - name: Flow X
+  - name: Flow Y
+legend:
+  - Money flow
+  - Real flow
+note: 箭嘴方向與虛實線以 PNG 為準
+```
 
 Based on the above information, Flow X represents __________ and Flow Y represents __________.
 
@@ -155,16 +163,16 @@ D
 
 ## DSE-2026-P1-06
 
-<!-- TABLE type=投入產出表 source=PDF -->
-
 The following table shows the production plan of a firm which employs two factors only, namely labour and machinery.
 
-Labour (units)	Machinery (units)	Total product (units)
-10	2	90
-10	3	Q₁
-10	4	120
-10	5	Q₂
-10	6	130
+| Labour (units) | Machinery (units) | Total product (units) |
+| --- | --- | --- |
+| 10 | 2 | 90 |
+| 10 | 3 | Q₁ |
+| 10 | 4 | 120 |
+| 10 | 5 | Q₂ |
+| 10 | 6 | 130 |
+
 The law of diminishing marginal returns is illustrated by the above data and the marginal product starts to diminish when the quantity of machinery increases from 4 units to 5 units. The possible values of Q₁ and Q₂ are __________ and __________ respectively.
 
 A. 95 ...... 120
@@ -284,11 +292,32 @@ B
 
 ## DSE-2026-P1-13
 
-<!-- GRAPH type=供需圖 source=PDF -->
-
 The diagram below shows the supply and demand curves of student accommodation in Country A. The original equilibrium point is E₀.
 
-[Diagram of Supply and Demand Curves]
+![Student accommodation](images/DSE-2026-P1-13-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-13
+file: images/DSE-2026-P1-13-fig1-en.png
+y: Rent
+x: Quantity
+origin: 0
+series:
+  - name: S2
+  - name: S0
+  - name: S1
+  - name: D2
+  - name: D0
+  - name: D1
+points:
+  - E2
+  - E3
+  - E0
+  - E1
+  - E4
+note: 交點位置以 PNG 為準
+```
 
 Suppose there is a significant increase in the number of overseas university students studying in Country A. At the same time, more commercial buildings have been converted into student accommodation. As a result, the new equilibrium point will be at ________.
 
@@ -334,11 +363,26 @@ B
 
 ## DSE-2026-P1-16
 
-<!-- GRAPH type=供需圖 source=PDF -->
-
 Refer to the following supply-demand diagram of good Z.
 
-[Diagram of Supply and Demand Curves]
+![Good Z](images/DSE-2026-P1-16-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-16
+file: images/DSE-2026-P1-16-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+ticks:
+  y: [P1]
+  x: [Q1, Q2, Q3, Q4]
+series:
+  - name: S1
+  - name: S2
+  - name: D1
+note: 箭嘴由 S1 指向 S2；位置以 PNG 為準
+```
 
 Suppose Country A sets a price ceiling on good Z at P₁. If the supply curve shifts from S₁ to S₂, the new quantity transacted will be at ________.
 
@@ -422,10 +466,24 @@ B
 
 ## DSE-2026-P1-21
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 The diagram below shows the market situation of good X after the government had imposed a per-unit tax on good X.
-[Diagram showing Price and Quantity axes, a demand curve labeled D₁, a supply curve labeled S₁ (with tax), an origin 0, and a price level Pₐ]
+
+![Good X (with tax)](images/DSE-2026-P1-21-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-21
+file: images/DSE-2026-P1-21-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+ticks:
+  y: [PA]
+series:
+  - name: S1 (with tax)
+  - name: D1
+note: PA 為經過交點的水平虛線；位置以 PNG 為準
+```
 
 Suppose the government abolishes the above per-unit tax and imposes a price floor at Pₐ instead. Which of the following statements are correct?
 
@@ -530,14 +588,23 @@ D
 
 ## DSE-2026-P1-26
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 The diagram below shows some information of an economy.
 
-Growth rate (%)
-[Graph showing three lines: Population, Nominal GDP, and Price index. The Population line is flat at 0. The Nominal GDP line is above 0 and sloping downwards. The Price index line is above the Nominal GDP line and sloping downwards.]
-Year
-0
+![Growth rates](images/DSE-2026-P1-26-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-26
+file: images/DSE-2026-P1-26-fig1-en.png
+y: Growth rate (%)
+x: Year
+origin: 0
+series:
+  - name: Population
+  - name: Nominal GDP
+  - name: Price index
+note: 線條樣式與高低以 PNG 為準
+```
 
 Based on the above information, we can conclude that the economy's nominal GDP _______ and the per capita real GDP _______ during the above period.
 
@@ -552,10 +619,22 @@ B
 
 ## DSE-2026-P1-27
 
-<!-- GRAPH type=短期總供應曲線 source=PDF -->
-
 The following diagram shows the short run aggregate supply (SRAS) curves of a country.
-[Diagram showing a graph with "Price level" on the vertical axis and "Output level" on the horizontal axis, originating at 0. There are two upward-sloping curves. The curve on the right is labeled SRAS₁, and the curve on the left is labeled SRAS₂. A horizontal arrow points leftwards from SRAS₁ to SRAS₂, indicating a shift.]
+
+![Short run aggregate supply](images/DSE-2026-P1-27-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-27
+file: images/DSE-2026-P1-27-fig1-en.png
+y: Price level
+x: Output level
+origin: 0
+series:
+  - name: SRAS2
+  - name: SRAS1
+note: 箭嘴由 SRAS1 指向左方的 SRAS2；位置以 PNG 為準
+```
 
 Which of the following is a possible reason of the above shift of the SRAS curve?
 
@@ -586,11 +665,28 @@ B
 
 ## DSE-2026-P1-29
 
-<!-- GRAPH type=總供需圖 source=PDF -->
-
 Study the following diagram.
 
-[Diagram showing a graph with "Price level" on the vertical axis and "Output level" on the horizontal axis, originating at 0. There is a downward-sloping curve labeled AD, an upward-sloping curve labeled SRAS, and a vertical line labeled LRAS intersecting the horizontal axis at Y₁. The intersection of AD and SRAS to the left of LRAS is labeled E₀. The intersection of AD, SRAS, and LRAS is labeled E₁.]
+![Aggregate demand and supply](images/DSE-2026-P1-29-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-29
+file: images/DSE-2026-P1-29-fig1-en.png
+y: Price level
+x: Output level
+origin: 0
+ticks:
+  x: [Y1]
+series:
+  - name: LRAS
+  - name: SRAS
+  - name: AD
+points:
+  - E0
+  - E1
+note: 交點位置以 PNG 為準
+```
 
 The initial equilibrium point of the economy is at E₀. If the new long run equilibrium point is at E₁, which of the following are possible reasons for the above change in the long run equilibrium point?
 
@@ -665,10 +761,32 @@ D
 
 ## DSE-2026-P1-34
 
-<!-- GRAPH type=貨幣市場圖 source=PDF -->
-
 The diagram below shows the money demand and money supply curves of an economy. The original equilibrium point is at E₀.
-[Diagram showing a graph with "Nominal interest rate" on the vertical axis and "Quantity of money" on the horizontal axis, originating at 0. There are three vertical lines labeled Ms₁, Ms₀, and Ms₂ from left to right. There are three downward-sloping curves labeled Md₂, Md₀, and Md₁ from top to bottom. The intersection of Ms₁ and Md₂ is labeled E₂. The intersection of Ms₁ and Md₀ is labeled E₃. The intersection of Ms₀ and Md₀ is labeled E₀. The intersection of Ms₂ and Md₂ is labeled E₁. The intersection of Ms₂ and Md₀ is labeled E₄.]
+
+![Money market](images/DSE-2026-P1-34-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-34
+file: images/DSE-2026-P1-34-fig1-en.png
+y: Nominal interest rate
+x: Quantity of money
+origin: 0
+series:
+  - name: Ms1
+  - name: Ms0
+  - name: Ms2
+  - name: Md2
+  - name: Md0
+  - name: Md1
+points:
+  - E2
+  - E0
+  - E1
+  - E3
+  - E4
+note: 交點位置以 PNG 為準
+```
 
 Suppose the risk of investing in the stock market increases. At the same time, the central bank sells government bonds to the public. As a result, the new equilibrium point is ______.
 
@@ -683,15 +801,16 @@ B
 
 ## DSE-2026-P1-35
 
-<!-- TABLE type=就業與人口表 source=PDF -->
-
 The following table shows the employment data of an economy.
 
-Population aged 15 or above	10 000 000
-Labour force participation rate*	80%
-Unemployed population	500 000
-Underemployed population	1 000 000
-*Labour force participation rate = proportion of labour force in population aged 15 or above
+| | |
+| --- | --- |
+| Population aged 15 or above | 10 000 000 |
+| Labour force participation rate\* | 80% |
+| Unemployed population | 500 000 |
+| Underemployed population | 1 000 000 |
+
+\*Labour force participation rate = proportion of labour force in population aged 15 or above
 
 Based on the above data, the employed population of the economy is ______.
 
@@ -742,17 +861,19 @@ D
 
 Which of the following tax systems are in line with the equality principle of taxation put forth by Adam Smith?
 
-(1) Tax payment ($)
-[Graph showing a horizontal line, indicating constant tax payment regardless of taxable income]
+![Tax systems (1) to (4)](images/DSE-2026-P1-38-fig1-en.png)
 
-(2) Tax payment ($)
-[Graph showing an upward sloping line from the origin, indicating tax payment increases proportionally with taxable income]
-
-(3) Tax rate (%)
-[Graph showing a horizontal line, indicating constant tax rate regardless of taxable income]
-
-(4) Tax rate (%)
-[Graph showing an upward sloping line from the origin, indicating tax rate increases proportionally with taxable income]
+```figure
+id: 圖
+question: DSE-2026-P1-38
+file: images/DSE-2026-P1-38-fig1-en.png
+panels:
+  - "(1) y Tax payment ($), x Taxable income ($), horizontal line"
+  - "(2) y Tax payment ($), x Taxable income ($), upward line from the origin"
+  - "(3) y Tax rate (%), x Taxable income ($), horizontal line"
+  - "(4) y Tax rate (%), x Taxable income ($), upward line from the origin"
+note: 線條位置以 PNG 為準
+```
 
 A. (1) and (3) only
 B. (1) and (4) only
@@ -780,11 +901,22 @@ B
 
 ## DSE-2026-P1-40
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 The diagram below shows the change in the salaries tax structure of an economy.
 
-[Graph showing Tax rate (%) on the y-axis and Income ($) on the x-axis. There are two lines: a solid line labeled "Original tax structure" and a dashed line above it labeled "New tax structure". Both lines slope upwards from the origin and then become horizontal, with the "New tax structure" reaching a higher maximum tax rate at a lower income level.]
+![Salaries tax structure](images/DSE-2026-P1-40-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-40
+file: images/DSE-2026-P1-40-fig1-en.png
+y: Tax rate (%)
+x: Income ($)
+origin: 0
+series:
+  - name: New tax structure
+  - name: Original tax structure
+note: 虛線為新稅制，實線為舊稅制；位置以 PNG 為準
+```
 
 As a result of the above changes, ______
 
@@ -862,15 +994,15 @@ B
 
 ## DSE-2026-P1-45
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 The following table shows the information about the balance of payments of a country.
 
-$ million
-Balance on goods	X
-Balance on services	-40
-Capital inflow	100
-Capital outflow	140
+| | $ million |
+| --- | --- |
+| Balance on goods | X |
+| Balance on services | −40 |
+| Capital inflow | 100 |
+| Capital outflow | 140 |
+
 Suppose the foreign exchange reserves of the country decrease by $30 million. What is the value of X?
 
 A. -110

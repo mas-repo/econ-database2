@@ -126,15 +126,14 @@ D
 
 ## DSE-2019-P1-05
 
-<!-- TABLE type=成本產出表 source=PDF -->
-
 The following table shows the production data of a firm. The only inputs required are capital and labour.
 
-Capital (units) Labour (units) Total product (units) Total cost of production ($)
-2 2 10 100
-3 3 30 270
-4 4 45 360
-5 5 55 385
+| Capital (units) | Labour (units) | Total product (units) | Total cost of production ($) |
+| ---: | ---: | ---: | ---: |
+| 2 | 2 | 10 | 100 |
+| 3 | 3 | 30 | 270 |
+| 4 | 4 | 45 | 360 |
+| 5 | 5 | 55 | 385 |
 
 Based on the above table, we can conclude that
 
@@ -149,7 +148,7 @@ D
 
 ## DSE-2019-P1-06
 
-In the 2018-19 Budget, the Hong Kong Government raised the subsidy ceiling of the Continuing Education Fund from $10 000 to $20 000 per applicant to encourage members of the public to pursur further education.
+In the 2018-19 Budget, the Hong Kong Government raised the subsidy ceiling of the Continuing Education Fund from $10 000 to $20 000 per applicant to encourage members of the public to pursue further education.
 
 This policy will lead to a rise in _________ and _________ in the future.
 
@@ -216,16 +215,15 @@ B
 
 ## DSE-2019-P1-10
 
-<!-- TABLE type=成本產出表 source=PDF -->
-
 The following table shows the cost-output relationship of a price-taking firm.
 
-Total output (units) Average cost ($)
-3 10
-4 15
-5 20
-6 25
-7 30
+| Total output (units) | Average cost ($) |
+| ---: | ---: |
+| 3 | 10 |
+| 4 | 15 |
+| 5 | 20 |
+| 6 | 25 |
+| 7 | 30 |
 
 If the profit-maximising output is 6 units, the market price will be ___________.
 
@@ -257,19 +255,18 @@ A
 
 ## DSE-2019-P1-12
 
-<!-- TABLE type=銷量表 source=PDF -->
-
 The table shows the quantities of high-quality and average-quality Japanese fruits sold in Japan and Hong Kong. Assume the consumers’ preferences on Japanese fruits are similar in both economies.
 
- Quantity of high-quality Japanese fruits sold (units) Quantity of average-quality Japanese fruits sold (units)
-Japan 50 200
-Hong Kong Q1 Q2
+|  | Quantity of high-quality Japanese fruits sold (units) | Quantity of average-quality Japanese fruits sold (units) |
+| --- | ---: | ---: |
+| Japan | 50 | 200 |
+| Hong Kong | Q₁ | Q₂ |
 
 Suppose the cost of transporting both types of fruits from Japan to Hong Kong are the same. Which of the following figures is/are consistent with the law of demand?
 
-(1) Q1 = 30; Q2 = 140
-(2) Q1 = 40; Q2 = 150
-(3) Q1 = 45; Q2 = 180
+(1) Q₁ = 30; Q₂ = 140
+(2) Q₁ = 40; Q₂ = 150
+(3) Q₁ = 45; Q₂ = 180
 
 A. (1) only
 B. (2) only
@@ -341,15 +338,14 @@ B
 
 ## DSE-2019-P1-16
 
-<!-- TABLE type=供需表 source=PDF -->
-
 Refer to the following supply and demand schedules of Good X.
 
-Unit price ($) 18 16 14 12 10 8 4
-Quantity demanded (units) 100 150 200 250 300 350 400
-Quantity supplied (units) 400 350 300 250 200 150 100
+| Unit price ($) | 18 | 16 | 14 | 12 | 10 | 8 | 4 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Quantity demanded (units) | 100 | 150 | 200 | 250 | 300 | 350 | 400 |
+| Quantity supplied (units) | 400 | 350 | 300 | 250 | 200 | 150 | 100 |
 
-If the government increasers the quota for Good X from 200 units to 350 units, the market price will _____________.
+If the government increases the quota for Good X from 200 units to 350 units, the market price will _____________.
 
 A. increase by $2
 B. increase by $6
@@ -468,13 +464,12 @@ D
 
 ## DSE-2019-P1-23
 
-<!-- TABLE type=本地生產總值表 source=PDF -->
-
 The following table shows the gross domestic product (GDP) data of an economy in a certain year.
 
-Change in real GDP -2.6%
-Change in nominal GDP -1.3%
-Change in population size -1.8%
+| Change in real GDP | −2.6% |
+| --- | ---: |
+| Change in nominal GDP | −1.3% |
+| Change in population size | −1.8% |
 
 According to the information above, we can conclude that in that year, the price level _________ and the per capita nominal GDP ___________.
 
@@ -489,15 +484,15 @@ A
 
 ## DSE-2019-P1-24
 
-<!-- TABLE type=就業與人口表 source=PDF -->
-
 The following table shows the data of an economy.
 
-Population aged 15 or above 6 500 000
-Labour force participation rate* 60%
-Employed population 3 780 000
-Underemployed population 100 000
-*Labour force participation rate = proportion of labour force in population aged 15 or above
+| Population aged 15 or above | 6 500 000 |
+| --- | ---: |
+| Labour force participation rate\* | 60% |
+| Employed population | 3 780 000 |
+| Underemployed population | 100 000 |
+
+\*Labour force participation rate = proportion of labour force in population aged 15 or above
 
 Based on the above data, the unemployment rate of the economy is ____________.
 
@@ -525,16 +520,20 @@ B
 
 ## DSE-2019-P1-26
 
-<!-- GRAPH type=生產鏈 source=shared/originals/dse/2019/qe-p1-26.jpg -->
-
 Refer to the following production chain in Country A and answer the question.
- 
-fruits $800 Local fruit importers
-fruits $500 Domestic consumers
-fruits $600 Jam manufacturers
-jam $1 500 Wholesalers
-jam $1 000 Domestic consumers
-jam $1 300 Foreign consumers
+
+![Production chain of fruits and jam in Country A](images/DSE-2019-P1-26-fig1-en.png)
+
+```figure
+id: fig
+question: DSE-2019-P1-26
+file: images/DSE-2019-P1-26-fig1-en.png
+flows:
+  - fruits $800 → local fruit importers → fruits $500 → domestic consumers
+  - local fruit importers → fruits $600 → jam manufacturers → jam $1 500 → wholesalers → jam $1 000 → domestic consumers
+  - wholesalers → jam $1 300 → foreign consumers
+note: flow positions follow the PNG
+```
 
 Suppose the above production chain has included a subsidy of $300 that is given to the jam manufacturers. What is the contribution of the above production chain to Country A’s GDP at factor cost?
 
@@ -562,13 +561,12 @@ A
 
 ## DSE-2019-P1-28
 
-<!-- TABLE type=資產負債表 source=PDF -->
-
 The following table shows the balance sheet of Country A’s banking system. The money supply in Country A is $2 800 and all banks do not hold excess reserves.
 
-Assets ($) Liabilities ($)
-Reserves 500 Deposits 2 500
-Loans 2 000 
+| Assets ($) |  | Liabilities ($) |  |
+| --- | ---: | --- | ---: |
+| Reserves | 500 | Deposits | 2 500 |
+| Loans | 2 000 |  |  | 
 
 Suppose the public deposits $200 cash into the banking system. Which of the following statements about the banking system is correct after the deposit creation process is completed?
 
@@ -623,7 +621,7 @@ D
 
 When a Hong Kong citizen transfers $500 000 from her time deposit account with a restricted licence bank to her savings account with a licensed bank,
 
-(1) month supply (M1) will increase.
+(1) money supply (M1) will increase.
 (2) money supply (M2) will increase.
 (3) money supply (M3) will increase.
 
@@ -656,13 +654,25 @@ C
 
 ## DSE-2019-P1-33
 
-<!-- GRAPH type=貨幣市場圖 source=shared/originals/dse/2019/qe-p1-33.jpg -->
-
 The diagram below shows the money supply and money demand curves of an economy. The original equilibrium point is at E.
- 
-Nominal interest rate
-Quantity of money 0
-Ms0 Ms1 Ms2 Md0 Md1 Md2 A B C D E
+
+![Money supply and money demand, equilibrium E](images/DSE-2019-P1-33-fig1-en.png)
+
+```figure
+id: fig
+question: DSE-2019-P1-33
+file: images/DSE-2019-P1-33-fig1-en.png
+y: Nominal interest rate
+x: Quantity of money
+origin: 0
+points: A, B, C, D, E
+series:
+  - name: MS₂, MS₀, MS₁
+    shape: vertical, left to right
+  - name: Md₁, Md₀, Md₂
+    shape: downward sloping, top to bottom
+note: curve positions follow the PNG
+```
 
 Suppose electronic payments become more common, and the central bank increases the legal reserve ratio of the commercial banks. The new equilibrium point will be at __________.
 
@@ -707,12 +717,22 @@ A
 
 ## DSE-2019-P1-36
 
-<!-- GRAPH type=稅制圖 source=shared/originals/dse/2019/qe-p1-36.jpg -->
-
 The following diagram shows the relationship between taxable income and tax payment in a tax system.
- 
-Tax payment
-Taxable income 0
+
+![Taxable income and tax payment](images/DSE-2019-P1-36-fig1-en.png)
+
+```figure
+id: fig
+question: DSE-2019-P1-36
+file: images/DSE-2019-P1-36-fig1-en.png
+y: Tax payment
+x: Taxable income
+origin: 0
+series:
+  - name: tax payment
+    shape: horizontal line
+note: curve positions follow the PNG
+```
 
 Which of the following statements about the above tax system is correct?
 
@@ -787,21 +807,12 @@ A
 
 ## DSE-2019-P1-41
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 Study the following table.
 
-Policy I
- an open market operation of government bonds
- a rise in the discount rate 
-
-Policy II
- an open market operation of government bonds
- a rise in the salaries tax allowance
-
-Policy III
- a rise in the salaries tax allowance
- a rise in the discount rate
+| Policy I | Policy II | Policy III |
+| --- | --- | --- |
+| an open market purchase of government bonds | an open market purchase of government bonds | a rise in the salaries tax allowance |
+| a rise in the discount rate | a rise in the salaries tax allowance | a rise in the discount rate |
 
 Which of the policies in the above table is/are expansionary?
 
@@ -816,13 +827,12 @@ B
 
 ## DSE-2019-P1-42
 
-<!-- TABLE type=貿易生產表 source=PDF -->
+The following table shows the amount of goods that can be produced with 1 unit of resources in Country A and Country B respectively.
 
-The following table shows the amount of goods that can be produced with 1 unit of resources in Country A and B respectively.
-
- Good X (units) Good Y (units)
-Country A 8 or 12
-Country B 2 or 4
+|  | Good X (units) |  | Good Y (units) |
+| --- | ---: | --- | ---: |
+| Country A | 8 | or | 12 |
+| Country B | 2 | or | 4 |
 
 Suppose the transportation cost for 1 unit of Good X is 0.2 units of Good Y and it is borne by the exporting country. Which of the following is a mutually beneficial terms of trade between Country A and Country B?
 

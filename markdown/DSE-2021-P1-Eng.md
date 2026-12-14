@@ -185,16 +185,16 @@ A
 
 ## DSE-2021-P1-08
 
-<!-- TABLE type=市場佔有率表 source=PDF -->
-
 Study the following diagram and answer Questions 8 and 9.
- 
-Market Shares (%) of China's Online Food Delivery Sector in 2017
 
-Meituan Dianping 33%
-Ele.me 36.5%
-Baidu Waimai 17.3%
-Others 13.2%
+Market shares (%) of China's online food delivery sector in 2017
+
+|  | Market share (%) |
+| --- | ---: |
+| Ele.me | 36.5 |
+| Meituan Dianping | 33 |
+| Baidu Waimai | 17.3 |
+| Others | 13.2 |
 
 Ele.me 餓了麼
 Baidu Waimai 百度外賣
@@ -217,16 +217,16 @@ C
 
 ## DSE-2021-P1-09
 
-<!-- TABLE type=市場佔有率表 source=PDF -->
-
 Study the following diagram and answer Questions 8 and 9.
- 
-Market Shares (%) of China's Online Food Delivery Sector in 2017
 
-Meituan Dianping 33%
-Ele.me 36.5%
-Baidu Waimai 17.3%
-Others 13.2%
+Market shares (%) of China's online food delivery sector in 2017
+
+|  | Market share (%) |
+| --- | ---: |
+| Ele.me | 36.5 |
+| Meituan Dianping | 33 |
+| Baidu Waimai | 17.3 |
+| Others | 13.2 |
 
 Ele.me 餓了麼
 Baidu Waimai 百度外賣
@@ -258,21 +258,21 @@ A
 
 ## DSE-2021-P1-11
 
-<!-- TABLE type=投入產出表 source=PDF -->
-
 The following table shows the production plan of a firm which employs two factors only, namely labour and machinery.
-Labour (units) Machinery (units) Total output (units)
-1 2 10
-2 2 25
-3 2 45
-4 2 Q1
-5 2 Q2
+
+| Labour (units) | Machinery (units) | Total output (units) |
+| ---: | ---: | ---: |
+| 1 | 2 | 10 |
+| 2 | 2 | 25 |
+| 3 | 2 | 45 |
+| 4 | 2 | Q₁ |
+| 5 | 2 | Q₂ |
 
 Suppose the above data illustrates the law of diminishing marginal returns. Which of the following figures are consistent with the law?
 
-(1) Q1 = 60; Q2 = 70
-(2) Q1 = 40; Q2 = 30
-(3) Q1 = 65; Q2 = 85
+(1) Q₁ = 60; Q₂ = 70
+(2) Q₁ = 40; Q₂ = 30
+(3) Q₁ = 65; Q₂ = 85
 
 A. (1) only
 B. (3) only
@@ -285,16 +285,15 @@ C
 
 ## DSE-2021-P1-12
 
-<!-- TABLE type=成本產出表 source=PDF -->
-
 The following table shows the cost-output relationship of a price-taking firm.
 
-Quantity (units) Average cost ($)
-1 5
-2 4
-3 4
-4 4.5
-5 6
+| Quantity (units) | Average cost ($) |
+| ---: | ---: |
+| 1 | 5 |
+| 2 | 4 |
+| 3 | 4 |
+| 4 | 4.5 |
+| 5 | 6 |
 
 Based on the above table, when the market price falls from $6 to $4, we can conclude that
 
@@ -353,19 +352,18 @@ D
 
 ## DSE-2021-P1-16
 
-<!-- TABLE type=總支出表 source=PDF -->
-
 Refer to the following demand-supply schedules of Good X.
 
-Price ($) Quantity demanded (units) Quantity supplied (units)
-80 100 80
-90 100 90
-100 100 100
-110 100 110
-120 100 120
-130 100 130
+| Price ($) | Quantity demanded (units) | Quantity supplied (units) |
+| ---: | ---: | ---: |
+| 80 | 100 | 80 |
+| 90 | 100 | 90 |
+| 100 | 100 | 100 |
+| 110 | 100 | 110 |
+| 120 | 100 | 120 |
+| 130 | 100 | 130 |
 
-If a $10 per-unit subsidy is provided to the producers of Good,
+If a $10 per-unit subsidy is provided to the producers of Good X,
 
 (1) the total revenue including the subsidy will remain unchanged.
 (2) the subsidy benefit will be received entirely by the producers.
@@ -466,14 +464,13 @@ B
 
 ## DSE-2021-P1-22
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 The following table shows the information about two top-tier football leagues.
 
- Average annual income of the players
-Football league Defensive players Attacking players
-England £2 751 537 £3 839 875
-Italy £1 536 945 £2 625 975
+|  | Average annual income of the players |  |
+| --- | ---: | ---: |
+| Football league | Defensive players | Attacking players |
+| England | £2 751 537 | £3 839 875 |
+| Italy | £1 536 945 | £2 625 975 |
 
 Which of the following is/are possible reason(s) for the income differences among players?
 
@@ -492,16 +489,23 @@ D
 
 ## DSE-2021-P1-23
 
-<!-- GRAPH type=生產鏈 source=PDF -->
-
 A production chain of Good X in an economy is shown below.
- 
-$200 raw materials Local importers $400
-Local farmers $600
-increase in inventory $50
-Local supermarkets
-$1 200 ($100 sales tax inclusive) Local consumers
-$500 Foreign tourists
+
+![Production chain of Good X](images/DSE-2021-P1-23-fig1-en.png)
+
+```figure
+id: fig
+question: DSE-2021-P1-23
+file: images/DSE-2021-P1-23-fig1-en.png
+flows:
+  - raw materials $200 → local importers
+  - local importers $400 → local supermarkets
+  - local farmers $600 → local supermarkets
+  - local farmers → increase in inventory $50
+  - local supermarkets $1 200 ($100 sales tax inclusive) → local consumers
+  - local supermarkets $500 → foreign tourists
+note: flow positions follow the PNG
+```
 
 The contribution of the above production chain to the economy’s gross domestic product at factor cost is _____________.
 
@@ -582,12 +586,28 @@ D
 
 ## DSE-2021-P1-28
 
-<!-- GRAPH type=總供需圖 source=PDF -->
-
 Study the following diagram.
- 
-Price level Aggregate output 0
-Y1 C E AD SRAS LRAS
+
+![Price level and aggregate output, points E and C](images/DSE-2021-P1-28-fig1-en.png)
+
+```figure
+id: fig
+question: DSE-2021-P1-28
+file: images/DSE-2021-P1-28-fig1-en.png
+y: Price level
+x: Aggregate output
+origin: 0
+points: E, C
+ticks: Y₁
+series:
+  - name: LRAS
+    shape: vertical, through E and C
+  - name: SRAS
+    shape: upward sloping, intersects LRAS and AD at E
+  - name: AD
+    shape: downward sloping
+note: C lies on LRAS above E; curve positions follow the PNG
+```
 
 The initial equilibrium point of an oil importing country is at E. If the new long run equilibrium point is at C, which of the following is a possible reason for the change in the equilibrium point?
 
@@ -617,12 +637,17 @@ D
 
 ## DSE-2021-P1-30
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
-Student the following news extract about Bitcoin (比特幣).
+Study the following news extract about Bitcoin (比特幣).
 In 2018, Kentucky Fried Chicken Canada launched ‘Bitcoin Bucket’. The company set up a Facebook live feed, displaying the number of bitcoins needed to pay for the meal as in the picture below. The ‘Bitcoin Bucket’ could only be purchased online and would be delivered to the buyers’ home later.
- 
-0.0011204
+
+![Bitcoin Bucket marked 0.0011204](images/DSE-2021-P1-30-fig1-en.png)
+
+```figure
+id: fig
+question: DSE-2021-P1-30
+file: images/DSE-2021-P1-30-fig1-en.png
+note: the Bitcoin logo and the amount 0.0011204 on the bucket follow the PNG
+```
 
 In the above case, Bitcoin performed as a ___________.
 
@@ -641,13 +666,13 @@ A
 
 ## DSE-2021-P1-31
 
-<!-- TABLE type=資產負債表 source=PDF -->
-
 The table below shows the monetary data of a country.
-Money supply $250 million
-Legal tender held by public $50 million
-Required reserve ratio 20%
-Excess reserves $10 million
+
+| Money supply | $250 million |
+| --- | ---: |
+| Legal tender held by public | $50 million |
+| Required reserve ratio | 20% |
+| Excess reserves | $10 million |
 
 Which of the following statements are correct?
 
@@ -683,14 +708,25 @@ C
 
 ## DSE-2021-P1-33
 
-<!-- GRAPH type=貨幣市場圖 source=PDF -->
-
 The diagram below shows the money demand and money supply curves of an economy. The original equilibrium point is at E.
- 
-Nominal interest rate Quantity of money 0
-Ms0 Ms1 Ms2
-Md0 Md1 Md2
-A B C D E
+
+![Money demand and money supply, equilibrium E](images/DSE-2021-P1-33-fig1-en.png)
+
+```figure
+id: fig
+question: DSE-2021-P1-33
+file: images/DSE-2021-P1-33-fig1-en.png
+y: Nominal interest rate
+x: Quantity of money
+origin: 0
+points: A, B, C, D, E
+series:
+  - name: Mₛ₁, Mₛ₀, Mₛ₂
+    shape: vertical, from left to right
+  - name: M_d₂, M_d₀, M_d₁
+    shape: downward sloping, from top to bottom
+note: A is Mₛ₁ with M_d₂; E is Mₛ₀ with M_d₀; B is Mₛ₂ with M_d₂; C is Mₛ₁ with M_d₁; D is Mₛ₂ with M_d₁. Intersections follow the PNG
+```
 
 Suppose the stock market becomes more volatile. At the same time, the central bank decides to redeem government bonds from the public. The new equilibrium point will be at _________.
 
@@ -763,12 +799,23 @@ A
 
 ## DSE-2021-P1-38
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 Study the following diagram.
- 
-Growth rate (%) Year
-Money supply General price level
+
+![Growth rates of money supply and the general price level](images/DSE-2021-P1-38-fig1-en.png)
+
+```figure
+id: fig
+question: DSE-2021-P1-38
+file: images/DSE-2021-P1-38-fig1-en.png
+y: Growth rate (%)
+x: Year
+series:
+  - name: Money supply
+    shape: downward sloping
+  - name: General price level
+    shape: upward sloping
+note: curve positions follow the PNG
+```
 
 According to the quantity theory of money, which of the following statements is correct?
 
@@ -783,14 +830,24 @@ A
 
 ## DSE-2021-P1-39
 
-<!-- GRAPH type=經濟周期圖 source=PDF -->
-
 Study the following diagram.
- 
-Percentage change in real GDP
-Year
-A
-average growth rate
+
+![Percentage change in real GDP and the average growth rate](images/DSE-2021-P1-39-fig1-en.png)
+
+```figure
+id: fig
+question: DSE-2021-P1-39
+file: images/DSE-2021-P1-39-fig1-en.png
+y: Percentage change in real GDP
+x: Year
+points: A
+series:
+  - name: Percentage change in real GDP
+    shape: falls, rises, then falls, crossing the average growth rate
+  - name: average growth rate
+    shape: horizontal dashed line
+note: A is above the dashed line, on the left of the peak; curve positions follow the PNG
+```
 
 Which of the following are the features of an economy when it is operating at point A?
 
@@ -865,13 +922,12 @@ D
 
 ## DSE-2021-P1-43
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 Both Country A and Country B produce only toys and computers. The table below shows the amount of inputs required by Country A and Country B in the production of toys and computers.
 
- 1 unit of toys 1 unit of computers
-Country A 2 5
-Country B 2 2
+|  | 1 unit of toys | 1 unit of computers |
+| --- | ---: | ---: |
+| Country A | 2 | 5 |
+| Country B | 2 | 2 |
 
 Based on the above information, which of the following statements is correct?
 
@@ -886,13 +942,26 @@ C
 
 ## DSE-2021-P1-44
 
-<!-- GRAPH type=小型開放經濟貿易圖 source=PDF -->
+Suppose the world price of soybeans is $20. A small open economy imposes a per unit tariff of $5 on imported soybeans. The diagram below shows the economy’s supply and demand curves of soybeans.
 
-Suppose the world price of soybeans is $20. A small open economy imposes a per unit tariff of $5 on imported soybeans. The diagram below shows the economy’s supply and demand curves of soybean.
- 
-Price ($) Quantity (Units) 0
-20 30 50 60
-30 25 20 D S
+![Supply and demand of soybeans with a tariff](images/DSE-2021-P1-44-fig1-en.png)
+
+```figure
+id: fig
+question: DSE-2021-P1-44
+file: images/DSE-2021-P1-44-fig1-en.png
+y: Price ($)
+x: Quantity (units)
+origin: 0
+ticks: 20, 30, 50, 60
+prices: 20, 25, 30
+series:
+  - name: D
+    shape: downward sloping
+  - name: S
+    shape: upward sloping, intersects D at price 30
+note: the price-30 line is dashed; 25 and 20 are solid. Curve positions follow the PNG
+```
 
 Which of the following statements about soybeans is correct?
 
@@ -907,13 +976,12 @@ B
 
 ## DSE-2021-P1-45
 
-<!-- TABLE type=匯率表 source=PDF -->
-
 Study the following table.
 
- Exchange rate
-3 December 2019 HKD 1 = RMB 0.902
-3 December 2020 HKD 1 = RMB 0.923
+|  | Exchange rate |
+| --- | --- |
+| 3 December 2019 | HKD 1 = RMB 0.902 |
+| 3 December 2020 | HKD 1 = RMB 0.923 |
 
 On 3 December 2019, Mr Chan exchanged a total of RMB 300 000 from Hong Kong dollar and deposited the sum to a bank as time deposits at an annual interest rate of 0.8%. Suppose he withdrew the sum of 3 December 2020 and exchanged it back to Hong Kong dollar.
 

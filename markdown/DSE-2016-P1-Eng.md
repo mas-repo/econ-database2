@@ -234,25 +234,23 @@ B
 
 ## DSE-2016-P1-12
 
-<!-- TABLE type=成本產出表 source=PDF -->
-
 The following table shows the cost-output relationship of a price-taker.
 
-Output (units) Average cost ($)
-2 20
-3 21
-4 22
-5 23
-6 24
-7 25
+| Output (units) | Average cost ($) |
+| ---: | ---: |
+| 2 | 20 |
+| 3 | 21 |
+| 4 | 22 |
+| 5 | 23 |
+| 6 | 24 |
+| 7 | 25 |
 
-Suppose the market price is $25. What are the profit-maximizing output and profit respectively?
+Suppose the market price is $25. What are the profit-maximising output and profit respectively?
 
 A. 4 units and $0
 B. 4 units and $12
 C. 7 units and $0
 D. 7 units and $12
-
 ### 答案
 
 B
@@ -298,19 +296,27 @@ A
 
 ## DSE-2016-P1-16
 
-<!-- GRAPH type=供需圖 source=shared/originals/dse/2016/qe-p1-16.jpg -->
-
 The diagram below shows the supply and demand curves of taxi services in Hong Kong. The original equilibrium is at E.
 
-Price ($) Quantity 0
-E E1 E2 E3 E4 D D1 D2 S S1 S2
- 
-New apps for smartphone such as “Uber” have been developed that enable some private car owners to provide the general public with personalized point-to-point transport service. At the same time, the fuel price has decreased signify. The new equilibrium point will be at __________.
-A. E1
-B. E2
-C. E3
-D. E4
+![Supply and demand for taxi services](images/DSE-2016-P1-16-fig1-en.png)
 
+```figure
+id: taxi services
+question: DSE-2016-P1-16
+file: images/DSE-2016-P1-16-fig1-en.png
+y: Price ($)
+x: Quantity
+origin: 0
+series: [D, D₁, D₂, S, S₁, S₂]
+points: [E, E₁, E₂, E₃, E₄]
+```
+
+New apps for smartphone such as “Uber” have been developed that enable some private car owners to provide the general public with personalised point-to-point transport service. At the same time, the fuel price has decreased significantly. The new equilibrium point will be at ________.
+
+A. E₁
+B. E₂
+C. E₃
+D. E₄
 ### 答案
 
 B
@@ -332,7 +338,7 @@ A
 
 Which of the following is INCONSISTENT with the law of demand?
 
-A. When the government imposes an ad valorem tax (i.e. the tax is a certain percent of the price) on red wine, the ratio of high-quality red wine sold to low-quality sold remains unchanged.
+A. When the government imposes an ad valorem tax (i.e. the tax is a certain percent of the price) on red wine, the ratio of high-quality red wine sold to low-quality red wine sold remains unchanged.
 B. A larger quantity of expensive fruits is sold in a faraway market than a market near the farm.
 C. Price of residential flat and quantity transacted are positively related during an economic boom.
 D. An increase in the monthly rental of parking spaces will lead to a decrease in the average quality of vehicles that use the parking spaces.
@@ -343,12 +349,12 @@ D
 
 ## DSE-2016-P1-19
 
-<!-- TABLE type=供需表 source=PDF -->
-
 Refer to the following demand and supply schedules of a good.
-Price ($) 40 50 60 70 80 90
-Quantity demanded (units) 14 12 10 8 6 4
-Quantity supplied (units) 6 8 10 12 14 16
+
+| Price ($) | 40 | 50 | 60 | 70 | 80 | 90 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Quantity demanded (units) | 14 | 12 | 10 | 8 | 6 | 4 |
+| Quantity supplied (units) | 6 | 8 | 10 | 12 | 14 | 16 |
 
 Which of the following statements is correct when the government provides a per unit subsidy of $20 on the good?
 
@@ -356,7 +362,6 @@ A. The total revenue including the subsidy is $840.
 B. The total subsidy granted by the government is $200.
 C. Within the range of the original and new market prices, the elasticity of demand is smaller than one.
 D. The change in total revenue of its complements is uncertain.
-
 ### 答案
 
 A
@@ -393,21 +398,28 @@ C
 
 ## DSE-2016-P1-22
 
-<!-- GRAPH type=供需圖 source=PDF -->
-
 The following diagram shows the supply and demand curves of Good X.
- 
-Good X
-Price ($) Quantity 0 D S
 
-Good X and Good Y are in competitive supply. A rise in the demand for Good Y will lead to __________ in the consumer surplus and __________ in the producer surplus in the market of Good X.
+![Supply and demand for Good X](images/DSE-2016-P1-22-fig1-en.png)
+
+```figure
+id: Good X
+question: DSE-2016-P1-22
+file: images/DSE-2016-P1-22-fig1-en.png
+title: Good X
+y: Price ($)
+x: Quantity
+origin: 0
+series: [S, D]
+```
+
+Good X and Good Y are in competitive supply. A rise in the demand for Good Y will lead to ________ in the consumer surplus and ________ in the producer surplus in the market of Good X.
 (Assume the supply and demand curves of Good X shift in a parallel manner.)
 
 A. an increase …… an increase
 B. an increase …… a decrease
 C. a decrease …… an increase
 D. a decrease …… a decrease
-
 ### 答案
 
 D
@@ -438,13 +450,19 @@ C
 
 ## DSE-2016-P1-24
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 Study the diagram below.
- 
-Change in GDP deflator (%)
-Oct 2014 Jan 2015 Apr 2015 Jul 2015
-3.5 3 2.5 2 1.5 1 0.5 0
+
+![Change in GDP deflator](images/DSE-2016-P1-24-fig1-en.png)
+
+```figure
+id: GDP deflator
+question: DSE-2016-P1-24
+file: images/DSE-2016-P1-24-fig1-en.png
+title: Change in GDP deflator (%)
+y: percent
+ticks: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]
+x: [Oct 2014, Jan 2015, Apr 2015, Jul 2015]
+```
 
 The diagram shows that during the period from October 2014 to July 2015,
 
@@ -452,7 +470,6 @@ A. the nominal GDP was falling.
 B. the purchasing power of money was increasing.
 C. the growth rate of real GDP was higher than that of nominal GDP.
 D. the nominal interest rate was higher than the realised real interest rate.
-
 ### 答案
 
 D
@@ -516,13 +533,20 @@ B
 
 ## DSE-2016-P1-29
 
-<!-- GRAPH type=貨幣市場圖 source=PDF -->
-
 Refer to the following diagram.
- 
-Interest rate (%)
-Quantity of money
-0 Ma0 Ma1
+
+![Asset demand for money shifts from Mₐ₀ to Mₐ₁](images/DSE-2016-P1-29-fig1-en.png)
+
+```figure
+id: asset demand for money
+question: DSE-2016-P1-29
+file: images/DSE-2016-P1-29-fig1-en.png
+y: Interest rate (%)
+x: Quantity of money
+origin: 0
+series: [Mₐ₁, Mₐ₀]
+shift: leftward arrow from Mₐ₀ to Mₐ₁
+```
 
 Which of the following would lead to the above change in the asset demand for money curve?
 
@@ -530,18 +554,22 @@ A. The stock market becomes less volatile.
 B. The general price level is expected to fall continuously.
 C. The central bank raises the discount rate.
 D. There is a fall in disposable income of households.
-
 ### 答案
 
 A
 
 ## DSE-2016-P1-30
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 Refer to the following diagram.
- 
-$199 × 12 months for a new mobile phone!
+
+![Mobile-phone instalment advertisement](images/DSE-2016-P1-30-fig1-en.png)
+
+```figure
+id: phone advertisement
+question: DSE-2016-P1-30
+file: images/DSE-2016-P1-30-fig1-en.png
+caption: $199 × 12 months for a new mobile phone!
+```
 
 Ken read the above advertisement and bought a new mobile phone by installments. In this payment, which of the following functions did money perform?
 
@@ -553,7 +581,6 @@ A. (1) and (2) only
 B. (1) and (3) only
 C. (2) and (3) only
 D. (1), (2) and (3)
-
 ### 答案
 
 C
@@ -604,22 +631,20 @@ D. the central bank reduces the legal reserve ratio for banks.
 
 ## DSE-2016-P1-34
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 According to the classical quantity theory of money, which of the following diagrams is correct when money supply is growing at a constant percentage each year?
 
-A.
-Price level Year 0
+![Four diagrams of price level, real output and inflation](images/DSE-2016-P1-34-fig1-en.png)
 
-B.
-Real output Year 0
-
-C.
-Inflation rate Year 0
-
-D.
-Inflation Year 0
-
+```figure
+id: quantity theory
+question: DSE-2016-P1-34
+file: images/DSE-2016-P1-34-fig1-en.png
+panels:
+  - A: price level is a horizontal line; x is Year
+  - B: real output slopes up to the right; x is Year
+  - C: inflation rate slopes up to the right; x is Year
+  - D: inflation rate is a horizontal line; x is Year
+```
 ### 答案
 
 D
@@ -646,22 +671,26 @@ A
 
 ## DSE-2016-P1-36
 
-<!-- GRAPH type=其他圖 source=shared/originals/dse/2016/qe-p1-36.jpg -->
-
 The following diagram shows the changes in the salaries tax structure of an economy.
- 
-Tax rate (%)
-Income ($) 0
-Old tax structure
-New tax structure
 
-Compared to the old tax structure, the new tax structure will ___________.
+![Change in the salaries tax structure](images/DSE-2016-P1-36-fig1-en.png)
+
+```figure
+id: salaries tax
+question: DSE-2016-P1-36
+file: images/DSE-2016-P1-36-fig1-en.png
+y: Tax rate (%)
+x: Income ($)
+origin: 0
+series: [Old tax structure (higher dashed line), New tax structure (lower solid line)]
+```
+
+Compared to the old tax structure, the new tax structure will ________.
 
 A. result in a more even income distribution
 B. reduce the work incentive of all workers
 C. broaden the tax base
 D. lead to an increase in total tax revenue
-
 ### 答案
 
 C
@@ -728,13 +757,12 @@ C
 
 ## DSE-2016-P1-41
 
-<!-- TABLE type=貿易生產表 source=PDF -->
-
 The following table shows the amount of toys or cars that Country A and Country B can produce with the same amount of resources.
 
- Toys Cars
-Country A 50 or 80
-Country B 20 or 60
+|  | Toys |  | Cars |
+| --- | ---: | --- | ---: |
+| Country A | 50 | or | 80 |
+| Country B | 20 | or | 60 |
 
 The transportation cost for 1 unit of toy is 0.4 units of car and it is borne by the importing country. Which of the following is the mutually beneficial terms of trade between Country A and Country B?
 
@@ -742,7 +770,6 @@ A. 1 unit of toy = 1.6 units of car
 B. 1 unit of toy = 2 units of car
 C. 1 unit of toy = 2.6 units of car
 D. 1 unit of toy = 3 units of car
-
 ### 答案
 
 B
@@ -770,22 +797,21 @@ C
 
 ## DSE-2016-P1-43
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 The following table shows the information about the balance of payments of a country:
- $ million
-Visible trade 20
-Invisible trade X
-Capital inflow 70
-Capital outflow 50
+
+|  | $ million |
+| --- | ---: |
+| Visible trade | 20 |
+| Invisible trade | X |
+| Capital inflow | 70 |
+| Capital outflow | 50 |
 
 Suppose the foreign exchange reserves of the country increase by $30 million. What is the value of X?
 
-A. -70
-B. -10
+A. −70
+B. −10
 C. +10
 D. +70
-
 ### 答案
 
 B

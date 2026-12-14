@@ -120,15 +120,15 @@ D
 
 ## DSE-2014-P1-05
 
-<!-- TABLE type=投入產出表 source=PDF -->
-
 The following table shows a production plan of a firm which employs two factors only, namely labour and machinery.
-Labour (unit) Machinery (unit) Total product (unit)
-1 4 100
-2 4 120
-3 4 150
-4 4 170
-5 4 165
+
+| Labour (unit) | Machinery (unit) | Total product (unit) |
+| ---: | ---: | ---: |
+| 1 | 4 | 100 |
+| 2 | 4 | 120 |
+| 3 | 4 | 150 |
+| 4 | 4 | 170 |
+| 5 | 4 | 165 |
 
 The marginal product of labour will start to diminish when the _______ unit of labour is put to work.
 
@@ -143,16 +143,15 @@ C
 
 ## DSE-2014-P1-06
 
-<!-- TABLE type=成本產出表 source=PDF -->
-
 The following table shows the cost-output relationship of a price taker.
 
-Output (unit) Total cost ($)
-1 20
-2 45
-3 75
-4 110
-5 150
+| Output (unit) | Total cost ($) |
+| ---: | ---: |
+| 1 | 20 |
+| 2 | 45 |
+| 3 | 75 |
+| 4 | 110 |
+| 5 | 150 |
 
 Given that the profit maximizing output of the firm is 3 units. If the fixed cost increases by $5, the price of the good and the output will be _______ and _______ respectively.
 
@@ -206,14 +205,17 @@ B
 
 ## DSE-2014-P1-10
 
-<!-- GRAPH type=其他圖 source=shared/originals/dse/2014/qe-p1-10.jpg -->
-
 The following graph shows the relationship of the three stages of production. What do E and F stand for respectively?
 
-Primary Production
-Secondary Production
-Tertiary Production
-E F
+![Three stages of production](images/DSE-2014-P1-10-fig1-en.png)
+
+```figure
+id: stages of production
+question: DSE-2014-P1-10
+file: images/DSE-2014-P1-10-fig1-en.png
+boxes: [Primary Production, Secondary Production, Tertiary Production]
+labels: [E, F]
+```
 
 A.	consumer goods; raw materials
 B.	producer goods; services
@@ -308,13 +310,12 @@ C
 
 ## DSE-2014-P1-16
 
-<!-- TABLE type=供需表 source=PDF -->
-
 Refer to the following demand and supply schedules of a good.
 
-Price	$1	$2	$3	$4	$5
-Quantity demanded (unit)	120	100	80	75	60
-Quantity supplied (unit)	60	75	80	100	120
+| Price | $1 | $2 | $3 | $4 | $5 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Quantity demanded (unit) | 120 | 100 | 80 | 75 | 60 |
+| Quantity supplied (unit) | 60 | 75 | 80 | 100 | 120 |
 
 According to the above information, we can conclude that
 
@@ -329,20 +330,19 @@ C
 
 ## DSE-2014-P1-17
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 The table below shows the distribution of market share of supermarkets in Hong Kong in 2012.
 
-Name Market share (%)
-Wellcome 39.8
-Parknshop 33.1
-Vanguard 7.8
-Others 19.3
-Total 100
+| Name | Market share (%) |
+| --- | ---: |
+| Wellcome | 39.8 |
+| Parknshop | 33.1 |
+| Vanguard | 7.8 |
+| Others | 19.3 |
+| Total | 100 |
 
 From the above table, we can conclude that the market of supermarkets in Hong Kong is an example of __________ because __________.
 
-A. oligopoly ……. sellers are interdependent in their market strategies
+A. oligopoly …… sellers are interdependent in their marketing strategies
 B. oligopoly …… a few major sellers are in control of the total sales of the market
 C. monopolistic competition …… sellers can affect the market price as their products are heterogeneous from the consumers' viewpoint
 D. monopolistic competition …… there are many sellers adopting non-price competition in the market
@@ -445,17 +445,22 @@ C
 
 ## DSE-2014-P1-24
 
-<!-- GRAPH type=生產鏈 source=PDF -->
-
 The following diagram shows a production chain of a good in Economy X:
 
-Raw materials from Australia $80
-Raw materials from Thailand $70
-Factory in Economy X $200 $180
-Export to China
-Wholesaler in Economy X $250
-Retailer in Economy X $400 ($60 sales tax inclusive)
-Consumers of Economy X
+![Production chain of a good in Economy X](images/DSE-2014-P1-24-fig1-en.png)
+
+```figure
+id: production chain
+question: DSE-2014-P1-24
+file: images/DSE-2014-P1-24-fig1-en.png
+flows:
+  - Raw materials from Australia $80 → Factory in Economy X
+  - Raw materials from Thailand $70 → Factory in Economy X
+  - Factory in Economy X $200 → Export to China
+  - Factory in Economy X $180 → Wholesaler in Economy X
+  - Wholesaler in Economy X $250 → Retailer in Economy X
+  - Retailer in Economy X $400 ($60 sales tax inclusive) → Consumers of Economy X
+```
 
 What is the contribution of the production chain to the Gross Domestic Product (GDP) at market price of Economy X?
 
@@ -515,11 +520,19 @@ A
 
 ## DSE-2014-P1-27
 
-<!-- GRAPH type=短期總供應曲線 source=PDF -->
+![Short run aggregate supply shifting from SRAS₀ to SRAS₁](images/DSE-2014-P1-27-fig1-en.png)
 
-Price level Aggregate output 0 SRAS0 SRAS1
+```figure
+id: SRAS
+question: DSE-2014-P1-27
+file: images/DSE-2014-P1-27-fig1-en.png
+y: Price level
+x: Aggregate output
+origin: 0
+series: [SRAS₀, SRAS₁]
+```
 
-Refer to the above diagram. Which of the following would most likely lead to the shift of the short run aggregate supply curve from SRAS0 to SRAS1?
+Refer to the above diagram. Which of the following would most likely lead to the shift of the short run aggregate supply curve from SRAS₀ to SRAS₁?
 
 A. to relax the quota for foreign domestic helpers
 B. to reduce the subsidy in research and development
@@ -696,14 +709,20 @@ D
 
 ## DSE-2014-P1-39
 
-<!-- GRAPH type=經濟周期圖 source=PDF -->
-
 In the diagram below, A is situated in a certain phase of the business cycle.
 
-% change in real GDP
-average growth rate
-Year
-0 A
+![Business cycle and the average growth rate](images/DSE-2014-P1-39-fig1-en.png)
+
+```figure
+id: business cycle
+question: DSE-2014-P1-39
+file: images/DSE-2014-P1-39-fig1-en.png
+y: "% change in real GDP"
+x: Year
+origin: 0
+series: [average growth rate]
+point: A
+```
 
 At Point A, there will be an increase in __________ in the economy.
 
@@ -740,15 +759,14 @@ C
 
 ## DSE-2014-P1-41
 
-<!-- TABLE type=貿易生產表 source=PDF -->
-
 The following table shows the number of man-hours required by Country A and Country B in the production of Good X and Good Y.
 
- 1 unit of Good X 1 unit of Good Y
-Country A 10 units 25 units
-Country B 5 units 15 units
+|  | 1 unit of Good X | 1 unit of Good Y |
+| --- | ---: | ---: |
+| Country A | 10 units | 25 units |
+| Country B | 5 units | 15 units |
 
-Trade is mutually beneficial between Country A and Country B when the terms of trade is
+Trade is mutually beneficial between Country A and Country B when the terms of trade is ________.
 
 A. 1 X = 0.35Y
 B. 1 X = 0.4Y
@@ -791,15 +809,13 @@ D
 
 ## DSE-2014-P1-44
 
-<!-- TABLE type=投入產出表 source=PDF -->
-
 The following table shows the data about Country A.
- Petroleum 
-(unit) Rubber 
-(unit)
-Total output with no international trade 60 and 90
-Total output with specialization and international trade 0 and 210
-Total consumption with international trade 90 and 120
+
+|  | Petroleum (unit) | Rubber (unit) |
+| --- | ---: | ---: |
+| Total output with no international trade | 60 | 90 |
+| Total output with specialization and international trade | 0 | 210 |
+| Total consumption with international trade | 90 | 120 |
 
 Which of the following statements about Country A is correct?
 
@@ -814,22 +830,30 @@ D
 
 ## DSE-2014-P1-45
 
-<!-- GRAPH type=小型開放經濟貿易圖 source=PDF -->
-
 The following diagram shows the imposition of an import tariff on a good in a small open economy.
- 
-$ Quantity 0
-Q1 Q2 Q3 Q4
-P1 P1 + t
-a b c d t
-D S
+
+![Per-unit tariff in a small open economy](images/DSE-2014-P1-45-fig1-en.png)
+
+```figure
+id: import tariff
+question: DSE-2014-P1-45
+file: images/DSE-2014-P1-45-fig1-en.png
+y: $
+x: Quantity
+origin: 0
+series: [S, D]
+prices: [P₁, P₁+t]
+quantities: [Q₁, Q₂, Q₃, Q₄]
+areas: [a, b, c, d]
+note: "P₁ = world price; t = per unit tariff"
+```
 
 After the imposition of the tariff, which of the following statements about the good in this economy is INCORRECT?
 
-A.	The volume of imports is (Q3 - Q2) units.
-B.	The domestic consumption is Q3 units.
-C.	The increase in producer surplus of the domestic producers is area a.
-D.	The total amount of tariff is the sum of areas b, c and d.
+A. The volume of imports is (Q₃ − Q₂) units.
+B. The domestic consumption is Q₃ units.
+C. The increase in producer surplus of the domestic producers is area a.
+D. The total amount of tariff is the sum of areas b, c and d.
 
 ### 答案
 

@@ -177,14 +177,13 @@ B
 
 ## DSE-2012-P1-09
 
-<!-- TABLE type=成本產出表 source=shared/originals/dse/2012/qe-p1-09.jpg -->
-
 Refer to the following table showing the production costs of a price-taking firm.
 
-Total output (units) 2 3 4 5 6
-Marginal cost ($) 4 6 8 10 12
-Average variable cost ($) 3 4 5 6 7
-Fixed cost ($) 1 1 1 1 1
+| Total output (units) | 2 | 3 | 4 | 5 | 6 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Marginal cost ($) | 4 | 6 | 8 | 10 | 12 |
+| Average variable cost ($) | 3 | 4 | 5 | 6 | 7 |
+| Fixed cost ($) | 1 | 1 | 1 | 1 | 1 |
 
 If the product price is $6,
 
@@ -199,14 +198,13 @@ B
 
 ## DSE-2012-P1-10
 
-<!-- TABLE type=貿易生產表 source=shared/originals/dse/2012/qe-p1-10.jpg -->
-
 Refer to the table below.
 
- Factory A Factory B
-Number of workers employed 60 10
-Total number of working hours 2 000 5 000
-Total output (units) 12 000 20 000
+|  | Factory A | Factory B |
+| --- | ---: | ---: |
+| Number of workers employed | 60 | 10 |
+| Total number of working hours | 2 000 | 5 000 |
+| Total output (units) | 12 000 | 20 000 |
 
 Which of the following is a possible reason for the difference between the labour productivity of Factory A and Factory B?
 
@@ -252,25 +250,40 @@ B
 
 ## DSE-2012-P1-13
 
-<!-- GRAPH type=其他圖 source=shared/originals/dse/2012/qe-p1-13.jpg -->
+A train accident seriously affects the confidence of travellers using a high-speed electric train service. At the same time, the airlines are facing the problem of rising fuel prices. Which of the following diagrams could represent a result of the above events?
 
-A train accident seriously affects the confidence of travelers using a high-speed electric train services. At the same time, the airlines are facing the problem of rising fuel prices. Which of the following diagrams could represent a result of the above events?
+![Four demand-supply diagrams for air travel and high-speed electric train service](images/DSE-2012-P1-13-fig1-en.png)
 
-A.
-Air travel service
-Price Quantity 0 D1 D2 S1 S2
-
-B.
-Air travel service
-Price Quantity 0 D1 D2 S1 S2
-
-C.
-High-speed electric train service
-Price Quantity 0 D1 D2 S1 S2
-
-D.
-High-speed electric train service
-Price Quantity 0 D1 D2 S1
+```figure
+id: option diagrams
+question: DSE-2012-P1-13
+file: images/DSE-2012-P1-13-fig1-en.png
+panels:
+  - letter: A
+    title: Air travel service
+    y: Price
+    x: Quantity
+    origin: 0
+    labels: [S1, S2, D1, D2]
+  - letter: B
+    title: Air travel service
+    y: Price
+    x: Quantity
+    origin: 0
+    labels: [S2, S1, D1, D2]
+  - letter: C
+    title: High-speed electric train service
+    y: Price
+    x: Quantity
+    origin: 0
+    labels: [S2, S1, D1, D2]
+  - letter: D
+    title: High-speed electric train service
+    y: Price
+    x: Quantity
+    origin: 0
+    labels: [S1, D1, D2]
+```
 
 ### 答案
 
@@ -313,17 +326,16 @@ B
 
 ## DSE-2012-P1-16
 
-<!-- TABLE type=供需表 source=shared/originals/dse/2012/qe-p1-16.jpg -->
-
 Refer to the following demand-supply schedule of good X and answer Question 16 and 17.
 
-Price ($)	Quantity demanded (units)	Quantity supplied (units)
-10	700	300
-11	600	400
-12	500	500
-13	400	600
-14	300	700
-15	200	800
+| Price ($) | Quantity demanded (units) | Quantity supplied (units) |
+| ---: | ---: | ---: |
+| 10 | 700 | 300 |
+| 11 | 600 | 400 |
+| 12 | 500 | 500 |
+| 13 | 400 | 600 |
+| 14 | 300 | 700 |
+| 15 | 200 | 800 |
 
 If the government imposes a per unit tax of $4 on good X,
 
@@ -381,14 +393,24 @@ B
 
 ## DSE-2012-P1-20
 
-<!-- GRAPH type=洛倫茨曲線 source=shared/originals/dse/2012/qe-p1-20.jpg -->
-
 The following diagrams show the Lorenz curves of Country A and Country B:
 
-Country A Country B
-% of income
-% of households
-0 20 40 60 80 100
+![Lorenz curves of Country A and Country B](images/DSE-2012-P1-20-fig1-en.png)
+
+```figure
+id: Lorenz curves
+question: DSE-2012-P1-20
+file: images/DSE-2012-P1-20-fig1-en.png
+panels:
+  - title: Country A
+    y: "% of income"
+    x: "% of households"
+    ticks: [0, 20, 40, 60, 80, 100]
+  - title: Country B
+    y: "% of income"
+    x: "% of households"
+    ticks: [0, 20, 40, 60, 80, 100]
+```
 
 According to the above two diagrams,
 
@@ -420,20 +442,19 @@ D
 
 ## DSE-2012-P1-22
 
-<!-- TABLE type=本地生產總值表 source=shared/originals/dse/2012/qe-p1-22.jpg -->
-
 Refer to the following table.
 
-Gross Domestic Product (GDP) Components	$ million
-Private consumption expenditure	200
-Net domestic fixed capital formation	40
-Increase in inventory	X
-Government consumption expenditure	24
-Net exports	10
-Indirect taxes	60
-Subsides	30
-Depreciation	40
-Net factor income from abroad	16
+| Gross Domestic Product (GDP) Components | $ million |
+| --- | ---: |
+| Private consumption expenditure | 200 |
+| Net domestic fixed capital formation | 40 |
+| Increase in inventory | X |
+| Government consumption expenditure | 24 |
+| Net exports | 10 |
+| Indirect taxes | 60 |
+| Subsidies | 30 |
+| Depreciation | 40 |
+| Net factor income from abroad | 16 |
 
 If the GDP at factor cost is $264 million, the value of X is _______.
 
@@ -487,19 +508,37 @@ A
 
 ## DSE-2012-P1-26
 
-<!-- GRAPH type=總供需圖 source=shared/originals/dse/2012/qe-p1-26.jpg -->
-
 The diagram below shows the aggregate demand (AD) curves, the short run aggregate supply (SRAS) curves and the long run aggregate supply (LRAS) curve of a country. Point E is the initial equilibrium point.
 
-Price Output 0
-AD1 AD2 SRAS1 SRAS2 E LRAS
+![Price level and output: LRAS, SRAS₁, SRAS₂, AD₁, AD₂, point E](images/DSE-2012-P1-26-fig1-en.png)
 
-When there is an economic recovery in the country's major trading partner, _______ in the short run and _______ in the long run.
+```figure
+id: AD-AS diagram
+question: DSE-2012-P1-26
+file: images/DSE-2012-P1-26-fig1-en.png
+y: Price Level
+x: Output
+origin: 0
+series:
+  - name: LRAS
+    shape: vertical
+  - name: SRAS₂
+    shape: upward sloping
+  - name: SRAS₁
+    shape: upward sloping
+  - name: AD₂
+    shape: downward sloping
+  - name: AD₁
+    shape: downward sloping
+point: E
+```
 
-A.	AD1 will shift to AD2 ... SRAS1 will shift to SRAS2
-B.	AD1 will shift to AD2 ... AD2 will shift back to AD1
-C.	SRAS1 will shift to SRAS2 ... AD1 will shift to AD2
-D.	SRAS1 will shift to SRAS2 ... SRAS2 will shift back to SRAS1
+When there is an economic recovery in the country's major trading partner, __________ in the short run and __________ in the long run.
+
+A.	AD₁ will shift to AD₂ … SRAS₁ will shift to SRAS₂
+B.	AD₁ will shift to AD₂ … AD₂ will shift back to AD₁
+C.	SRAS₁ will shift to SRAS₂ … AD₁ will shift to AD₂
+D.	SRAS₁ will shift to SRAS₂ … SRAS₂ will shift back to SRAS₁
 
 ### 答案
 
@@ -507,13 +546,12 @@ A
 
 ## DSE-2012-P1-27
 
-<!-- TABLE type=資產負債表 source=shared/originals/dse/2012/qe-p1-27.jpg -->
-
 The table below shows the balance sheet of a banking system.
 
-Assets ($ million) Liabilities ($ million)
-Reserves 400 Deposits 1 000
-Loans 600 
+| Assets ($ million) |  | Liabilities ($ million) |  |
+| --- | ---: | --- | ---: |
+| Reserves | 400 | Deposits | 1 000 |
+| Loans | 600 |  |  | 
 
 Suppose the required reserve ratio for the banking system is 25%. Which of the following statements is correct?
 
@@ -637,19 +675,26 @@ C
 
 ## DSE-2012-P1-35
 
-<!-- GRAPH type=其他圖 source=shared/originals/dse/2012/qe-p1-35.jpg -->
-
 The following charts show the composition of the General Revenue Account of Hong Kong in years 2008-2009 and 2009-2010.
 
-2008-2009
-Direct tax 46.20%
-Indirect tax 22.80%
-Other revenues 31.00%
+![Composition of the General Revenue Account, 2008-2009 and 2009-2010](images/DSE-2012-P1-35-fig1-en.png)
 
-2009-2010
-Direct tax 38.70%
-Indirect tax 26.60%
-Other revenues 34.70%
+```figure
+id: General Revenue Account
+question: DSE-2012-P1-35
+file: images/DSE-2012-P1-35-fig1-en.png
+charts:
+  - title: 2008-2009
+    slices:
+      - Direct tax 46.20%
+      - Indirect tax 22.80%
+      - Other revenues 31.00%
+  - title: 2009-2010
+    slices:
+      - Direct tax 38.70%
+      - Indirect tax 26.60%
+      - Other revenues 34.70%
+```
 
 Based on the above data, in the year 2009-2010,
 
@@ -677,13 +722,12 @@ D
 
 ## DSE-2012-P1-37
 
-<!-- TABLE type=貿易生產表 source=shared/originals/dse/2012/qe-p1-37.jpg -->
-
 The following table shows the number of toys or clothes that Country A and Country B can produce with one unit of resources.
 
- Toys (units) Clothes (units)
-Country A 10 10
-Country B 4 10
+|  | Toys (units) | Clothes (units) |
+| --- | ---: | ---: |
+| Country A | 10 | 10 |
+| Country B | 4 | 10 |
 
 If the terms of trade is 2 units of clothes = 1 unit of toys,
 
