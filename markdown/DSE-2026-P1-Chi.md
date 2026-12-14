@@ -130,9 +130,25 @@ D
 
 ## DSE-2026-P1-05
 
-<!-- GRAPH type=循環流程圖 source=PDF -->
-
 下圖顯示某經濟的循環流程。
+
+![循環流程](images/DSE-2026-P1-05-fig1.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-05
+file: images/DSE-2026-P1-05-fig1.png
+boxes:
+  - 住戶
+  - 廠商
+series:
+  - name: 流程 X
+  - name: 流程 Y
+legend:
+  - 貨幣流程
+  - 實質流程
+note: 箭嘴方向與虛實線以 PNG 為準
+```
 
 根據上述資料，流程 X 代表 ______ ，流程 Y 代表 ______ 。
 
@@ -147,16 +163,15 @@ D
 
 ## DSE-2026-P1-06
 
-<!-- TABLE type=投入產出表 source=PDF -->
-
 下表顯示某廠商的生產計劃，它只使用勞力及機器這兩種要素。
 
-勞力 (單位)        機器 (單位)        總產出 (單位)
-10        2        90
-10        3        Q₁
-10        4        120
-10        5        Q₂
-10        6        130
+| 勞力（單位） | 機器（單位） | 總產出（單位） |
+| --- | --- | --- |
+| 10 | 2 | 90 |
+| 10 | 3 | Q₁ |
+| 10 | 4 | 120 |
+| 10 | 5 | Q₂ |
+| 10 | 6 | 130 |
 
 上述資料說明了邊際回報遞減定律，而當機器的數量由 4 單位增加至 5 單位時，邊際產出開始遞減。Q₁ 和 Q₂ 的可能數值分別是 ______ 和 ______ 。
 
@@ -277,11 +292,32 @@ B
 
 ## DSE-2026-P1-13
 
-<!-- GRAPH type=供需圖 source=PDF -->
-
 下圖顯示甲國學生宿舍的供需曲線。原初的均衡點是 E₀。
 
-[圖表：Y軸為「租金」，X軸為「數量」。包含供應曲線 S₂, S₀, S₁ 及需求曲線 D₂, D₀, D₁。相交點標示為 E₂, E₃, E₀, E₁, E₄。]
+![學生宿舍的供需](images/DSE-2026-P1-13-fig1.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-13
+file: images/DSE-2026-P1-13-fig1.png
+y: 租金
+x: 數量
+origin: 0
+series:
+  - name: S2
+  - name: S0
+  - name: S1
+  - name: D2
+  - name: D0
+  - name: D1
+points:
+  - E2
+  - E3
+  - E0
+  - E1
+  - E4
+note: 交點位置以 PNG 為準
+```
 
 假設在甲國就讀的海外大學生人數顯著上升。同時，更多商業大廈被改建為學生宿舍。結果，新的均衡點會是 ______。
 
@@ -327,11 +363,26 @@ B
 
 ## DSE-2026-P1-16
 
-<!-- GRAPH type=供需圖 source=PDF -->
-
 參閱以下物品 Z 的供需圖。
 
-[圖表：Y軸為「價格」，X軸為「數量」。包含供應曲線 S₁, S₂ 及需求曲線 D₁。Y軸標示 P₁，X軸標示 Q₁, Q₂, Q₃, Q₄。]
+![物品 Z 的供需](images/DSE-2026-P1-16-fig1.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-16
+file: images/DSE-2026-P1-16-fig1.png
+y: 價格
+x: 數量
+origin: 0
+ticks:
+  y: [P1]
+  x: [Q1, Q2, Q3, Q4]
+series:
+  - name: S1
+  - name: S2
+  - name: D1
+note: 箭嘴由 S1 指向 S2；位置以 PNG 為準
+```
 
 假設甲國將物品 Z 的價格上限定為 P₁。若供應曲線從 S₁ 移至 S₂，新的交易量會是 ______。
 
@@ -415,13 +466,24 @@ B
 
 ## DSE-2026-P1-21
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 下圖顯示政府對物品 X 徵收從量稅後，物品 X 的市場情況。
 
-[Graph showing Price on y-axis, Quantity (數量) on x-axis. A downward sloping demand curve D₁, an upward sloping supply curve S₁ (含稅), and a dashed horizontal line at price level P_A intersecting D₁.]
-價格
-數量
+![物品 X（含稅）](images/DSE-2026-P1-21-fig1.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-21
+file: images/DSE-2026-P1-21-fig1.png
+y: 價格
+x: 數量
+origin: 0
+ticks:
+  y: [PA]
+series:
+  - name: S1（含稅）
+  - name: D1
+note: PA 為經過交點的水平虛線；位置以 PNG 為準
+```
 
 假設政府取消上述的從量稅，而實施一項價格下限定為 PA。下列哪些陳述是正確的？
 
@@ -526,16 +588,23 @@ D
 
 ## DSE-2026-P1-26
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 下圖顯示某經濟的一些資料。
 
-增長率 (%)
-[Graph showing three lines with positive growth rates over time:
-Top solid line: 人口
-Middle dashed line: 名義本地生產總值
-Bottom dotted line: 物價指數]
-0 年
+![增長率](images/DSE-2026-P1-26-fig1.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-26
+file: images/DSE-2026-P1-26-fig1.png
+y: 增長率(%)
+x: 年
+origin: 0
+series:
+  - name: 人口
+  - name: 名義本地生產總值
+  - name: 物價指數
+note: 線條樣式與高低以 PNG 為準
+```
 
 根據以上資料，我們可得出以下結論：在上述期間，該經濟的名義本地生產總值 ______，而人均實質本地生產總值 ______。
 
@@ -550,14 +619,22 @@ B
 
 ## DSE-2026-P1-27
 
-<!-- GRAPH type=短期總供應曲線 source=PDF -->
-
 下圖顯示某國的短期總供應曲線。
 
-物價水平
-[Graph showing two upward-sloping curves. An arrow points to the left from the curve labeled SRAS₁ to the curve labeled SRAS₂.]
-0
-產出水平
+![短期總供應](images/DSE-2026-P1-27-fig1.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-27
+file: images/DSE-2026-P1-27-fig1.png
+y: 物價水平
+x: 產出水平
+origin: 0
+series:
+  - name: SRAS2
+  - name: SRAS1
+note: 箭嘴由 SRAS1 指向左方的 SRAS2；位置以 PNG 為準
+```
 
 下列哪項是導致短期總供應曲線作以上移動的一個可能原因？
 
@@ -589,15 +666,28 @@ B
 
 ## DSE-2026-P1-29
 
-<!-- GRAPH type=總供需圖 source=PDF -->
-
 參閱下圖。
 
-物價水平
-[Graph showing a vertical line labeled LRAS, an upward-sloping curve labeled SRAS, and a downward-sloping curve labeled AD. The intersection of SRAS and AD is labeled E₀. A point on SRAS to the right of LRAS is labeled E₁.]
-0
-Y₁
-產出水平
+![總供需](images/DSE-2026-P1-29-fig1.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-29
+file: images/DSE-2026-P1-29-fig1.png
+y: 物價水平
+x: 產出水平
+origin: 0
+ticks:
+  x: [Y1]
+series:
+  - name: LRAS
+  - name: SRAS
+  - name: AD
+points:
+  - E0
+  - E1
+note: 交點位置以 PNG 為準
+```
 
 該經濟的原初均衡點是 E₀。若新的長期均衡點是 E₁，下列哪些是上述長期均衡點改變的可能原因？
 
@@ -674,14 +764,32 @@ D
 
 ## DSE-2026-P1-34
 
-<!-- GRAPH type=貨幣市場圖 source=PDF -->
-
 下圖顯示某經濟的貨幣需求曲線和貨幣供應曲線。原初的均衡點是 E₀。
 
-名義利率
-[Graph showing three downward-sloping curves labeled Md1, Md0, Md2, and three vertical lines labeled Ms1, Ms0, Ms2. The intersections are labeled E₁, E₂, E₃, E₄. E₀ is the intersection of Md0 and Ms0.]
-0
-貨幣數量
+![貨幣市場](images/DSE-2026-P1-34-fig1.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-34
+file: images/DSE-2026-P1-34-fig1.png
+y: 名義利率
+x: 貨幣數量
+origin: 0
+series:
+  - name: Ms1
+  - name: Ms0
+  - name: Ms2
+  - name: Md2
+  - name: Md0
+  - name: Md1
+points:
+  - E2
+  - E0
+  - E1
+  - E3
+  - E4
+note: 交點位置以 PNG 為準
+```
 
 假設在股票市場投資的風險上升。同時，中央銀行向公眾出售政府債券。結果，新的均衡點會是 ______。
 
@@ -696,14 +804,16 @@ B
 
 ## DSE-2026-P1-35
 
-<!-- TABLE type=就業與人口表 source=PDF -->
-
 下表是某經濟的就業資料。
-15歲或以上的人口        10 000 000
-勞動人口參與率*        80%
-失業人口        500 000
-就業不足的人口        1 000 000
-*勞動人口參與率 = 15歲或以上的人口中勞動人口所佔比例
+
+| | |
+| --- | --- |
+| 15歲或以上的人口 | 10 000 000 |
+| 勞動人口參與率\* | 80% |
+| 失業人口 | 500 000 |
+| 就業不足的人口 | 1 000 000 |
+
+\*勞動人口參與率 = 15歲或以上的人口中勞動人口所佔比例
 
 根據以上資料，該經濟的就業人口是 ______。
 
@@ -754,17 +864,19 @@ D
 
 下列哪些稅制符合亞當史密夫所提出的徵稅公平原則？
 
-(1) 稅款 ($)
-應課稅收入 ($)
+![稅制 (1) 至 (4)](images/DSE-2026-P1-38-fig1.png)
 
-(2) 稅款 ($)
-應課稅收入 ($)
-
-(3) 稅率 (%)
-應課稅收入 ($)
-
-(4) 稅率 (%)
-應課稅收入 ($)
+```figure
+id: 圖
+question: DSE-2026-P1-38
+file: images/DSE-2026-P1-38-fig1.png
+panels:
+  - "(1) y 稅款($)，x 應課稅收入($)，水平線"
+  - "(2) y 稅款($)，x 應課稅收入($)，由原點上升的直線"
+  - "(3) y 稅率(%)，x 應課稅收入($)，水平線"
+  - "(4) y 稅率(%)，x 應課稅收入($)，由原點上升的直線"
+note: 線條位置以 PNG 為準
+```
 
 A. 只有 (1)、(3)
 B. 只有 (1)、(4)
@@ -791,14 +903,22 @@ B
 
 ## DSE-2026-P1-40
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 下圖顯示某經濟薪俸稅制的轉變。
-稅率 (%)
-新稅制
-舊稅制
-0
-收入 ($)
+
+![薪俸稅制](images/DSE-2026-P1-40-fig1.png)
+
+```figure
+id: 圖
+question: DSE-2026-P1-40
+file: images/DSE-2026-P1-40-fig1.png
+y: 稅率 (%)
+x: 收入 ($)
+origin: 0
+series:
+  - name: 新稅制
+  - name: 舊稅制
+note: 虛線為新稅制，實線為舊稅制；位置以 PNG 為準
+```
 
 因應上述轉變，______。
 
@@ -875,15 +995,15 @@ B
 
 ## DSE-2026-P1-45
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 下表顯示某國有關國際收支平衡的資料。
 
-百萬元
-物品差額        X
-服務差額        -40
-資本流入        100
-資本流出        140
+| | 百萬元 |
+| --- | --- |
+| 物品差額 | X |
+| 服務差額 | −40 |
+| 資本流入 | 100 |
+| 資本流出 | 140 |
+
 假設該國的外匯儲備下降了 30 百萬元，X 的值是多少？
 
 A. -110

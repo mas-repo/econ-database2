@@ -145,15 +145,23 @@ B
 
 ## DSE-2024-P1-06
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 Refer to the following diagram.
 
-Households
-Primary Production
-Secondary Production
-Tertiary Production
-P Q
+![Production flows](images/DSE-2024-P1-06-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2024-P1-06
+file: images/DSE-2024-P1-06-fig1-en.png
+series:
+  - name: Households
+  - name: Primary Production
+  - name: Secondary Production
+  - name: Tertiary Production
+  - name: P
+  - name: Q
+note: 位置以 PNG 為準
+```
 
 What do P and Q stand for respectively?
 
@@ -227,15 +235,14 @@ C
 
 ## DSE-2024-P1-10
 
-<!-- TABLE type=成本產出表 source=PDF -->
-
 The table below shows the production costs of a price-taking firm.
 
-Total output (units) Average cost ($)
-1 20
-2 25
-3 30
-4 35
+| Total output (units) | Average cost ($) |
+| --- | --- |
+| 1 | 20 |
+| 2 | 25 |
+| 3 | 30 |
+| 4 | 35 |
 
 Suppose the fixed cost of the firm is $5 and the product price is $30. The firms’ maximum producer surplus is _____________.
 
@@ -254,12 +261,19 @@ Suppose a campaign successfully attracted many pilots in Mainland cities to work
 
 Which of the following diagrams best illustrates the effects of the above events?
 
-A. B. C. D.
-D0 D1 S0 S1 0
-Wage rate
-Quantity
-Pilots working in Hong Kong
-Flight Services in Hong Kong
+![Pilots and flight services](images/DSE-2024-P1-11-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2024-P1-11
+file: images/DSE-2024-P1-11-fig1-en.png
+series:
+  - name: A Pilots working in Hong Kong
+  - name: B Pilots working in Hong Kong
+  - name: C Flight Services in Hong Kong
+  - name: D Flight Services in Hong Kong
+note: 四幅圖同頁；位置以 PNG 為準
+```
 
 ### 答案
 
@@ -341,14 +355,24 @@ D
 
 ## DSE-2024-P1-17
 
-<!-- GRAPH type=供應曲線 source=PDF -->
-
 The following diagram shows the supply curve of taxi services.
 
-Price
-Quantity
-0
-X Y S
+![Supply of taxi services](images/DSE-2024-P1-17-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2024-P1-17
+file: images/DSE-2024-P1-17-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+series:
+  - name: S
+points:
+  - X
+  - Y
+note: 位置以 PNG 為準
+```
 
 Which of the following best explains the change in the equilibrium position from point X to point Y?
 
@@ -393,14 +417,34 @@ B
 
 ## DSE-2024-P1-20
 
-<!-- GRAPH type=供需圖 source=PDF -->
-
 The following diagram shows the supply and demand curves of a good.
 
-Price Quantity
-a b c d e f g h i
-D S0(without subsidy) S1(with $5 subsidy) S2(with $10 subsidy)
-0
+![Per-unit subsidy](images/DSE-2024-P1-20-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2024-P1-20
+file: images/DSE-2024-P1-20-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+series:
+  - name: S0 (without subsidy)
+  - name: S1 (with $5 subsidy)
+  - name: S2 (with $10 subsidy)
+  - name: D
+points:
+  - a
+  - b
+  - c
+  - d
+  - e
+  - f
+  - g
+  - h
+  - i
+note: 位置以 PNG 為準
+```
 
 Suppose the government increases the per-unit subsidy from $5 to $10. Which of the following statements is correct?
 
@@ -417,10 +461,23 @@ C
 
 The following is the demand-supply diagram of Good X. Initially the price of Good X is P0.
 
-Price
-Quantity
-P0 Q0 0 S D
- 
+![Good X](images/DSE-2024-P1-21-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2024-P1-21
+file: images/DSE-2024-P1-21-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+series:
+  - name: S
+  - name: D
+points:
+  - P0
+  - Q0
+note: 位置以 PNG 為準
+```
 
 Which of the following situations may reduce the consumer surplus and create a deadweight loss in the market of Good X at the same time?
 
@@ -458,13 +515,12 @@ D
 
 ## DSE-2024-P1-23
 
-<!-- TABLE type=堅尼系數表 source=PDF -->
-
 The table below shows the Gini coefficients by industry of an economy.
 
- Gini coefficient
-Accommodation and food services 0.34
-Finance and insurance 0.51
+| | Gini coefficient |
+| --- | --- |
+| Accommodation and food services | 0.34 |
+| Finance and insurance | 0.51 |
 
 Which of the following are possible explanations for the above difference in the Gini coefficient?
 
@@ -510,18 +566,21 @@ B
 
 ## DSE-2024-P1-25
 
-<!-- TABLE type=本地生產總值表 source=PDF -->
-
 The following diagram shows the nominal GDP growth rates and the inflation rates of an economy.
 
-Year        Nominal GDP growth rate	Inflation rate 
-2017	6%	4%
-2018	5%	3%
-2019	4%	2%
-2020	2%	4.2%
-2021	2.2%	4%
-2022	1.8%	2.3%
- 
+![Nominal GDP growth and inflation](images/DSE-2024-P1-25-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2024-P1-25
+file: images/DSE-2024-P1-25-fig1-en.png
+y: percent
+x: Year
+series:
+  - name: Nominal GDP growth rate
+  - name: Inflation rate
+note: 年份 2017–2022；刻度 0%–6%；位置以 PNG 為準
+```
 
 Based on the above information, we can conclude that from 2017 to 2022, ____________ in the economy.
 
@@ -583,13 +642,19 @@ B
 
 ## DSE-2024-P1-29
 
-<!-- GRAPH type=多幅總供需圖 source=PDF -->
-
 Suppose a large number of highly skilled foreign talents have been admitted to live and work in Hong Kong. Which of the following diagrams best illustrates the effects on Hong Kong’s economy?
 
-A. B. C. D.
-Price level Aggregate output
-0 AD0 AD1 SRAS LRAS0 LRAS1 SRAS0 SRAS2
+![Four aggregate-demand diagrams](images/DSE-2024-P1-29-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2024-P1-29
+file: images/DSE-2024-P1-29-fig1-en.png
+y: Price level
+x: Aggregate output
+origin: 0
+note: A–D 四幅圖同頁；位置以 PNG 為準
+```
 
 ### 答案
 
@@ -597,13 +662,22 @@ B
 
 ## DSE-2024-P1-30
 
-<!-- GRAPH type=短期總供應曲線 source=PDF -->
-
 The following diagram shows the short run aggregate supply (SRAS) curves of a country.
 
-Price
-Aggregate output
-0 SRAS0 SRAS1
+![Short run aggregate supply](images/DSE-2024-P1-30-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2024-P1-30
+file: images/DSE-2024-P1-30-fig1-en.png
+y: Price level
+x: Aggregate output
+origin: 0
+series:
+  - name: SRAS1
+  - name: SRAS0
+note: 箭嘴由 SRAS0 指向 SRAS1；位置以 PNG 為準
+```
 
 Which of the following is a possible reason for the above shift of the SRAS curve from SRAS0 to SRAS1?
 
@@ -652,12 +726,20 @@ B
 
 ## DSE-2024-P1-33
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 The following diagram shows the relationship between money supply M1 and M2 in Hong Kong.
 
-M1 = currency in public circulation + demand deposits
-M2 = + K
+![M1 and M2](images/DSE-2024-P1-33-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2024-P1-33
+file: images/DSE-2024-P1-33-fig1-en.png
+series:
+  - name: M2
+  - name: M1 = currency in public circulation + demand deposits
+  - name: K
+note: M2 = M1 + K；位置以 PNG 為準
+```
 
 In the above diagram, M2 = M1 + K. Which of the following are components of K?
 
@@ -672,13 +754,12 @@ C
 
 ## DSE-2024-P1-34
 
-<!-- TABLE type=資產負債表 source=PDF -->
-
 The table below shows the balance sheet of a banking system. Suppose there are excess reserves of $20 million in the banking system and the public always holds a fixed amount of cash.
 
-Assets ($ million) Liabilities ($ million)
-Reserves 40 Deposits 100
-Loans 60 
+| Assets ($ million) | | Liabilities ($ million) | |
+| --- | --- | --- | --- |
+| Reserves | 40 | Deposits | 100 |
+| Loans | 60 | | | 
 
 Suppose some banks lend out their excess reserves. After deposit creation, the loans in the banking system increase by $20 million. Which of the following statements about the banking system is correct?
 
@@ -693,14 +774,14 @@ B
 
 ## DSE-2024-P1-35
 
-<!-- TABLE type=資產負債表 source=PDF -->
-
 The table below shows the monetary data of a country. The public always holds a fixed amount of cash.
 
-Money supply        $95 million
-Cash held by public        $15 million
-Actual reserve ratio        25%
-Excess reserves        $4 million
+| | |
+| --- | --- |
+| Money supply | $95 million |
+| Cash held by public | $15 million |
+| Actual reserve ratio | 25% |
+| Excess reserves | $4 million |
 
 Based on the above information, which of the following statements are correct?
 
@@ -749,11 +830,20 @@ D
 ## DSE-2024-P1-38
 
 Which of the following tax systems tend to raise the post-tax Gini coefficient of an economy?
- 
-(1) Average tax rate Taxable income 0
-(2) Average tax rate Taxable income 0
-(3) Tax payment Taxable income 0
-(4) Tax payment Taxable income 0
+
+![Four tax systems](images/DSE-2024-P1-38-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2024-P1-38
+file: images/DSE-2024-P1-38-fig1-en.png
+series:
+  - name: (1) Average tax rate against Taxable income
+  - name: (2) Average tax rate against Taxable income
+  - name: (3) Tax payment against Taxable income
+  - name: (4) Tax payment against Taxable income
+note: 四幅圖同頁；位置以 PNG 為準
+```
 
 A. (1) and (3) only
 B. (1) and (4) only
@@ -813,13 +903,12 @@ D
 
 ## DSE-2024-P1-42
 
-<!-- TABLE type=生產與消費表 source=PDF -->
-
 The following table shows the outputs of books and smartphones of Country Y.
 
- Books (units) Smartphones (units)
-Outputs before specialisation and trade 60 AND 60
-Outputs after specialisation 0 AND 180
+| | Books (units) | Smartphones (units) |
+| --- | --- | --- |
+| Outputs before specialisation and trade | 60 | and 60 |
+| Outputs after specialisation | 0 | and 180 |
 
 Suppose for each unit of smartphones traded, the gain to Country Y is 0.2 units of books. The terms of trade for 1 unit of smartphones is ______ units of books.
 
@@ -834,16 +923,25 @@ B
 
 ## DSE-2024-P1-43
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 The diagram below shows the market of Good X in a small open economy. A per-unit tariff is imposed on Good X in the economy.
- 
-Price
-Pw + t
-Pw
-0 D S Quantity
-Pw = world price
-t = per-unit tariff
+
+![Per-unit tariff](images/DSE-2024-P1-43-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2024-P1-43
+file: images/DSE-2024-P1-43-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+series:
+  - name: S
+  - name: D
+points:
+  - Pw + t
+  - Pw
+note: Pw = world price；t = per-unit tariff；位置以 PNG 為準
+```
 
 If the world price of Good X increases, ___________.
 
@@ -879,13 +977,12 @@ D
 
 ## DSE-2024-P1-45
 
-<!-- TABLE type=匯率表 source=PDF -->
-
 The following table shows the change in the exchange rate of Hong Kong dollar (HKD) against Renminbi (RMB).
 
- Exchange rate
-11 August 2022 HKD 1 = RMB 0.86
-11 August 2023 HKD 1 = RMB 0.92
+| | Exchange rate |
+| --- | --- |
+| 11 August 2022 | HKD 1 = RMB 0.86 |
+| 11 August 2023 | HKD 1 = RMB 0.92 |
 
 The above change in the exchange rate would lead to ________________.
 

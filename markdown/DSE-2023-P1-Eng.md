@@ -187,17 +187,16 @@ C
 
 ## DSE-2023-P1-09
 
-<!-- TABLE type=成本產出表 source=PDF -->
-
 The following table shows the data of a price-taking garment factory. The fixed cost of the factory is $10.
 
-Output (units) Total cost ($)
-6 48
-7 63
-8 80
-9 99
-10 120
-11 143
+| Output (units) | Total cost ($) |
+| --- | --- |
+| 6 | 48 |
+| 7 | 63 |
+| 8 | 80 |
+| 9 | 99 |
+| 10 | 120 |
+| 11 | 143 |
 
 Suppose the market price of garments rises from $17 to $19, and the fixed cost of the factory rises by $2. As a result, the profit-maximising output of the factory would __________ while its profit would __________.
 
@@ -243,13 +242,32 @@ A
 
 ## DSE-2023-P1-12
 
-<!-- GRAPH type=供需圖 source=PDF -->
-
 The diagram below shows the supply and demand curves of electric vehicles. The original equilibrium point is E0.
- 
-Price 0 Quantity
-D0 D1 D2
-S0 S1 S2
+
+![Supply and demand of electric vehicles](images/DSE-2023-P1-12-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2023-P1-12
+file: images/DSE-2023-P1-12-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+series:
+  - name: S2
+  - name: S0
+  - name: S1
+  - name: D2
+  - name: D0
+  - name: D1
+points:
+  - E2
+  - E3
+  - E0
+  - E1
+  - E4
+note: 交點位置以 PNG 為準
+```
 
 Suppose there is an increase in the cost of producing electric vehicles. At the same time, the decreasing number of car accidents involving electric vehicles increases consumers’ confidence in electric vehicles. As a result, the new equilibrium point will be at __________.
 
@@ -310,13 +328,12 @@ B
 
 ## DSE-2023-P1-16
 
-<!-- TABLE type=供需表 source=PDF -->
-
 Refer to the following market demand and supply schedules of Good X.
 
-Unit price ($) 10 15 20 25 30 35
-Quantity demanded (units) 140 120 100 80 60 40
-Quantity supplied (units) 80 80 80 80 80 80
+| Unit price ($) | 10 | 15 | 20 | 25 | 30 | 35 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Quantity demanded (units) | 140 | 120 | 100 | 80 | 60 | 40 |
+| Quantity supplied (units) | 80 | 80 | 80 | 80 | 80 | 80 |
 
 Which of the following statements about the market of Good X is correct?
 
@@ -331,12 +348,25 @@ D
 
 ## DSE-2023-P1-17
 
-<!-- GRAPH type=供需圖 source=PDF -->
-
 The following diagram shows the supply and demand curves of a good.
- 
-Price Quantity 0
-P1 P2 D S
+
+![Price floor](images/DSE-2023-P1-17-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2023-P1-17
+file: images/DSE-2023-P1-17-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+series:
+  - name: S
+  - name: D
+points:
+  - P1
+  - P2
+note: P1 is above P2；位置以 PNG 為準
+```
 
 Suppose the government changes the price floor from P1 to P2. Which of the following statements is/are correct?
 
@@ -356,16 +386,15 @@ A
 
 ## DSE-2023-P1-18
 
-<!-- TABLE type=市場佔有率表 source=PDF -->
-
 The table below shows the distribution of market share of Mandatory Provident Fund trustees in Hong Kong in 2021.
 
-Mandatory Provident Fund trustee Market share
-Manulife 25.8%
-HSBC 18.6%
-Sun Life 10.4%
-AIA 9.1%
-Others 36.1%
+| Mandatory Provident Fund trustee | Market share |
+| --- | --- |
+| Manulife | 25.8% |
+| HSBC | 18.6% |
+| Sun Life | 10.4% |
+| AIA | 9.1% |
+| Others | 36.1% |
 
 Based on the above information, we can conclude that the above market is an example of _________ because __________.
 
@@ -381,9 +410,22 @@ B
 ## DSE-2023-P1-19
 
 Refer to the following diagram about the market of local vegetables in an economy.
- 
-Price Quantity 0
-D0 D1 S
+
+![Market of local vegetables](images/DSE-2023-P1-19-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2023-P1-19
+file: images/DSE-2023-P1-19-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+series:
+  - name: S
+  - name: D0
+  - name: D1
+note: D1 is to the left of D0, with an arrow from D0 to D1；位置以 PNG 為準
+```
 
 The shift of the demand curve from D0 to D1 __________.
 
@@ -411,13 +453,29 @@ D
 
 ## DSE-2023-P1-21
 
-<!-- GRAPH type=供需圖 source=PDF -->
-
 The following diagram shows the supply and demand curves of Good Z.
- 
-Price Quantity 0
-D1 D2 P1 S
-a b c f
+
+![Price ceiling](images/DSE-2023-P1-21-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2023-P1-21
+file: images/DSE-2023-P1-21-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+series:
+  - name: S
+  - name: D1
+  - name: D2
+points:
+  - P1
+  - a
+  - b
+  - c
+  - f
+note: 位置以 PNG 為準
+```
 
 Suppose a price ceiling is set at P1. When the demand for Good Z increases from D1 to D2, there is __________ and the deadweight loss is __________.
 
@@ -482,16 +540,22 @@ B
 
 ## DSE-2023-P1-25
 
-<!-- GRAPH type=生產鏈 source=PDF -->
-
 The following diagram shows a production chain of smartphones in an economy.
- 
-Local materials $60
-Local smartphone manufacturers $100
-Foreign consumers $460
-Local smartphone retailers
-Local consumers $640 ($40 sales tax inclusive)
-Imported smartphones $X
+
+![Production chain of smartphones](images/DSE-2023-P1-25-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2023-P1-25
+file: images/DSE-2023-P1-25-fig1-en.png
+series:
+  - name: Local materials → Local smartphone manufacturers ($60)
+  - name: Local smartphone manufacturers → Foreign consumers ($100)
+  - name: Local smartphone manufacturers → Local smartphone retailers ($460)
+  - name: Imported smartphones → Local smartphone retailers ($X)
+  - name: Local smartphone retailers → Local consumers ($640, $40 sales tax inclusive)
+note: 位置以 PNG 為準
+```
 
 If the contribution of the above production chain to the economy’s GDP at factor cost is $560, the value of X is _____________.
 
@@ -506,16 +570,16 @@ C
 
 ## DSE-2023-P1-26
 
-<!-- TABLE type=物價指數表 source=PDF -->
-
 The following table shows some data of an economy in a certain year.
 
-Factor income from abroad $14 billion
-Factor income paid abroad $98 billion
-Direct taxes $95 billion
-Indirect taxes $23 billion
-Production subsidies $57 billion
-GDP deflator 117
+| | |
+| --- | --- |
+| Factor income from abroad | $14 billion |
+| Factor income paid abroad | $98 billion |
+| Direct taxes | $95 billion |
+| Indirect taxes | $23 billion |
+| Production subsidies | $57 billion |
+| GDP deflator | 117 |
 
 Which of the following statements about the economy are correct?
 
@@ -566,18 +630,22 @@ A
 
 ## DSE-2023-P1-29
 
-<!-- GRAPH type=貨幣市場圖 source=PDF -->
-
 Suppose the stock market becomes more volatile. Which of the following diagrams best illustrates the effect of the above change on the money market?
 
-A.
-Nominal interest rate Quantity of money 0 Ma1 Ma2
-B.
-Nominal interest rate Quantity of money 0 Ma
-C.
-Nominal interest rate Quantity of money 0 Mt1 Mt2
-D.
-Nominal interest rate Quantity of money 0 Mt
+![Four money-market diagrams](images/DSE-2023-P1-29-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2023-P1-29
+file: images/DSE-2023-P1-29-fig1-en.png
+y: Normal interest rate
+x: Quantity of money
+origin: 0
+series:
+  - name: Ma = asset demand for money
+  - name: Mt = transaction demand for money
+note: A–D on the same page；位置以 PNG 為準
+```
 
 ### 答案
 
@@ -585,12 +653,28 @@ A
 
 ## DSE-2023-P1-30
 
-<!-- GRAPH type=總供需圖 source=PDF -->
-
 The diagram below shows the aggregate demand (AD) curves, the short run aggregate supply (SRAS) curves and the long run aggregate supply (LRAS) curve of an economy. The economy initially operates at point E.
 
-Price level 0 Output level
-AD1 AD2 SRAS1 SRAS2 LRAS E F
+![Aggregate demand and supply](images/DSE-2023-P1-30-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2023-P1-30
+file: images/DSE-2023-P1-30-fig1-en.png
+y: Price level
+x: Output level
+origin: 0
+series:
+  - name: LRAS
+  - name: SRAS1
+  - name: SRAS2
+  - name: AD1
+  - name: AD2
+points:
+  - E
+  - F
+note: 位置以 PNG 為準
+```
 
 Which of the following will result in a change in the long run equilibrium point from E to F?
 
@@ -691,10 +775,19 @@ C
 
 Which of the following diagrams describe a progressive tax?
 
-(1) Tax payment ($) Taxable Income ($) 0
-(2) Average tax rate (%) Taxable Income ($) 0
-(3) Tax payment ($) Taxable Income ($) 0
-(4) Average tax rate (%) Taxable Income ($) 0
+![Four progressive-tax diagrams](images/DSE-2023-P1-36-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2023-P1-36
+file: images/DSE-2023-P1-36-fig1-en.png
+series:
+  - name: (1) Tax payment ($) against Taxable Income ($)
+  - name: (2) Average tax rate (%) against Taxable Income ($)
+  - name: (3) Tax payment ($) against Taxable Income ($)
+  - name: (4) Average tax rate (%) against Taxable Income ($)
+note: four diagrams on the same page；位置以 PNG 為準
+```
 
 A. (1) and (2) only
 B. (1) and (3) only
@@ -720,13 +813,12 @@ B
 
 ## DSE-2023-P1-38
 
-<!-- TABLE type=物價指數表 source=PDF -->
-
 The table below shows the Composite Consumer Price Index of Hong Kong.
 
-Year Composite Consumer Price Index
-2020 99.9
-2021 101.4
+| Year | Composite Consumer Price Index |
+| --- | --- |
+| 2020 | 99.9 |
+| 2021 | 101.4 |
 
 Suppose people did not expect any change in the price level from 2020 to 2021. Which of the following persons would gain when the above change in price level occurred?
 
@@ -741,14 +833,20 @@ C
 
 ## DSE-2023-P1-39
 
-<!-- TABLE type=本地生產總值表 source=PDF -->
-
 The following chart shows the changes in the GDP deflator of a country.
- 
-Year-on-year growth rate of GDP deflator
-Growth rate
-2% 0% -2% -4% -6%
-2019 2020 2021 2022 Year
+
+![Year-on-year growth rate of GDP deflator](images/DSE-2023-P1-39-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2023-P1-39
+file: images/DSE-2023-P1-39-fig1-en.png
+y: Growth rate
+x: Year
+series:
+  - name: Year-on-year growth rate of GDP deflator
+note: ticks 2%, 0%, -2%, -4%, -6%；years 2019–2022；位置以 PNG 為準
+```
 
 Based on the above chart, which of the following statements about the country during the above period are correct?
 
@@ -797,13 +895,12 @@ A
 
 ## DSE-2023-P1-42
 
-<!-- TABLE type=貿易生產表 source=PDF -->
-
 The following table shows the amount of apples or peaches that Country A and Country B can produce with one unit of resources.
 
- Apples (units) Peaches (units)
-Country A 100 Or 80
-Country B 180 Or 90
+| | Apples (units) | Peaches (units) |
+| --- | --- | --- |
+| Country A | 100 | or 80 |
+| Country B | 180 | or 90 |
 
 According to the above table, which of the following statements are correct?
 
@@ -822,14 +919,27 @@ D
 
 ## DSE-2023-P1-43
 
-<!-- GRAPH type=小型開放經濟貿易圖 source=PDF -->
-
 The diagram below shows the market of Good X in a small open economy. The economy has imposed a per unit tariff on Good X.
 
-Price Pw + t Pw 0 Quantity D S
-Pw = world price t = per unit tariff
+![Per-unit tariff](images/DSE-2023-P1-43-fig1-en.png)
 
-If the world price of Good X decreases,
+```figure
+id: 圖
+question: DSE-2023-P1-43
+file: images/DSE-2023-P1-43-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+series:
+  - name: S
+  - name: D
+points:
+  - Pw + t
+  - Pw
+note: Pw = world price；t = per unit tariff；位置以 PNG 為準
+```
+
+If the world price of Good X decreases, __________.
 
 A. the tariff revenue of Good X will remain unchanged
 B. the domestic price of Good X will increase
@@ -855,15 +965,21 @@ C
 
 ## DSE-2023-P1-45
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 The figure below shows the values of a country's exports and imports of goods from 2018 to 2022.
- 
-$ billion
-30 25 20 15 10 5 0
-2018 2019 2020 2021 2022 Year
-Value of exports of goods
-Value of imports of goods
+
+![Exports and imports of goods](images/DSE-2023-P1-45-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2023-P1-45
+file: images/DSE-2023-P1-45-fig1-en.png
+y: $ billion
+x: Year
+series:
+  - name: Value of exports of goods
+  - name: Value of imports of goods
+note: years 2018–2022；位置以 PNG 為準
+```
 
 From year __________ to year __________, the country had an increase in the value of imports of goods and an increase in visible trade surplus at the same time.
 

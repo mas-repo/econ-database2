@@ -132,15 +132,14 @@ D
 
 ## DSE-2025-P1-05
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 The table below shows the distribution of total production value in an economy. The total production value in this economy was higher in 2024 than that in 2014.
 
-        Year 2014        Year 2024
-Primary production        15.3%        5.1%
-Secondary production        22.2%        22.2%
-Tertiary production        62.5%        72.7%
-Total        100%        100%
+| | Year 2014 | Year 2024 |
+| --- | --- | --- |
+| Primary production | 15.3% | 5.1% |
+| Secondary production | 22.2% | 22.2% |
+| Tertiary production | 62.5% | 72.7% |
+| Total | 100% | 100% |
 
 Based on the above information, we can conclude that from 2014 to 2024, the ____________.
 
@@ -155,16 +154,15 @@ D
 
 ## DSE-2025-P1-06
 
-<!-- TABLE type=投入產出表 source=PDF -->
-
 The table below shows the input-output relationship of a firm. The only input required for the firm’s production is labour. The wage rate per unit of labour is $50.
 
-Labour (units)        Total output (units)
-1        20
-2        50
-3        90
-4        100
-5        105
+| Labour (units) | Total output (units) |
+| --- | --- |
+| 1 | 20 |
+| 2 | 50 |
+| 3 | 90 |
+| 4 | 100 |
+| 5 | 105 |
 
 Based on the above information, we can conclude that __________.
 
@@ -179,12 +177,11 @@ B
 
 ## DSE-2025-P1-07
 
-<!-- TABLE type=成本產出表 source=PDF -->
-
 The table below shows the cost-output relationship of a firm in a perfectly competitive market. The fixed cost of the firm is $6 and the market price is $20.
 
-Output (units)        1        2        3        4        5        6        7
-Total variable cost ($)        4        12        24        40        60        84        112
+| Output (units) | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Total variable cost ($) | 4 | 12 | 24 | 40 | 60 | 84 | 112 |
 
 Suppose the fixed cost decreases by $4 and the marginal cost for each unit of output increases by $4. As a result, the firm's profits will _________.
 
@@ -338,13 +335,23 @@ B
 
 ## DSE-2025-P1-16
 
-<!-- GRAPH type=供應曲線 source=PDF -->
-
 Refer to the following diagram.
 
-Australian wine sold in China
-Price (Renminbi) Quantity 0 S1 S2
-/Graph_2025_P1_Q16_Eng
+![Australian wine sold in China](images/DSE-2025-P1-16-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2025-P1-16
+file: images/DSE-2025-P1-16-fig1-en.png
+title: Australian wine sold in China
+y: Price (Renminbi)
+x: Quantity
+origin: 0
+series:
+  - name: S1
+  - name: S2
+note: S2 is to the right of S1; the arrow points from S1 toward S2. Curve positions follow the PNG.
+```
 
 Which of the following best explains why the supply curve shifts from S1 to S2?
 
@@ -359,13 +366,12 @@ C
 
 ## DSE-2025-P1-17
 
-<!-- TABLE type=供需表 source=PDF -->
-
 Refer to the following supply and demand schedules of Good X.
 
-Unit price ($)        18        16        14        12        10        8        6
-Quantity demanded (units)        100        150        200        250        300        350        400
-Quantity supplied (units)        400        350        300        250        200        150        100
+| Unit price ($) | 18 | 16 | 14 | 12 | 10 | 8 | 6 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Quantity demanded (units) | 100 | 150 | 200 | 250 | 300 | 350 | 400 |
+| Quantity supplied (units) | 400 | 350 | 300 | 250 | 200 | 150 | 100 |
 
 Suppose the government imposes a quota on Good X at 100 units. Which of the following statements is correct?
 
@@ -395,20 +401,19 @@ B
 
 ## DSE-2025-P1-19
 
-<!-- TABLE type=市場佔有率表 source=PDF -->
-
 The table below shows the market shares of top four subscription video-on-demand (SVoD) service providers worldwide in March 2024.
 
-SVOD service provider        Market share (%)
-Netflix        18.8
-Amazon Prime Video        17.7
-Disney+        11.7
-Tencent Video        10.6
+| SVoD service provider | Market share (%) |
+| --- | --- |
+| Netflix | 18.8 |
+| Amazon Prime Video | 17.7 |
+| Disney+ | 11.7 |
+| Tencent Video | 10.6 |
 
 Based on the above information, we can conclude that the market structure of the worldwide SVoD market in March 2024 could be regarded as _________ because ___________.
 
 A.        monopolistic competition …… market information was imperfect
-B.        monopolistic competition …… heterogeneous services provided by different service providers were
+B.        monopolistic competition …… services provided by different service providers were heterogeneous
 C.        oligopoly …… there were several dominant service providers in the market
 D.        oligopoly …… the governments in different countries controlled the entry of service providers into their markets
 
@@ -418,24 +423,26 @@ C
 
 ## DSE-2025-P1-20
 
-<!-- GRAPH type=供需圖 source=PDF -->
-
 The diagram below shows the market of Good X. A per-unit subsidy of $30 is provided to the producers of Good X.
- 
-Graph: /Graph_2025_P1_Q20_Eng
 
-Price ($)
-120
-100
-0
-0
-70
-10
-90
-S0 (before subsidy)
-S1 (after subsidy)
-D
-Quantity (units)
+![Market of Good X](images/DSE-2025-P1-20-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2025-P1-20
+file: images/DSE-2025-P1-20-fig1-en.png
+y: Price ($)
+x: Quantity (units)
+origin: 0
+ticks:
+  y: [120, 100, 0]
+  x: [70, 90]
+series:
+  - name: S0 (before subsidy)
+  - name: S1 (after subsidy)
+  - name: D
+note: Dashed guides mark 120, 100, 70 and 90. Curve positions follow the PNG.
+```
 
 Which of the following statements about the market of Good X is correct?
 
@@ -469,13 +476,24 @@ D
 
 ## DSE-2025-P1-22
 
-<!-- GRAPH type=供需圖 source=PDF -->
-
 The following diagram shows the supply and demand curves of a good. Suppose the government imposes a per-unit tax on the production of the good.
 
-Graph: /Graph_2025_P1_Q22_Eng
-S1 (after tax)
-S0 (before tax)
+![Supply and demand with a per-unit tax](images/DSE-2025-P1-22-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2025-P1-22
+file: images/DSE-2025-P1-22-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+points: a, b, c
+series:
+  - name: S1 (after tax)
+  - name: S0 (before tax)
+  - name: D
+note: a is on the vertical axis; b and c are on the horizontal demand curve. Positions follow the PNG.
+```
 
 Which of the following statements about the imposition of the per-unit tax are correct?
 
@@ -496,11 +514,23 @@ B
 
 Study the Lorenz curves of Country A and Country B below.
 
-/Graph_2025_P1_Q23_Chi
-Lorenz curve of Country A Lorenz curve of Country B
-Cumulative percentage of income
-Cumulative percentage of households
-0 20 40 60 80 100
+![Lorenz curves of Country A and Country B](images/DSE-2025-P1-23-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2025-P1-23
+file: images/DSE-2025-P1-23-fig1-en.png
+charts:
+  - title: Lorenz curve of Country A
+    y: Cumulative percentage of income
+    x: Cumulative percentage of households
+    ticks: [0, 20, 40, 60, 80, 100]
+  - title: Lorenz curve of Country B
+    y: Cumulative percentage of income
+    x: Cumulative percentage of households
+    ticks: [0, 20, 40, 60, 80, 100]
+note: Curve heights follow the PNG; coordinates are not estimated.
+```
 
 Suppose the total incomes in the two countries are equal. Based on the above information, we can conclude that ___________.
 
@@ -549,13 +579,22 @@ A
 
 ## DSE-2025-P1-26
 
-<!-- TABLE GRAPH type=本地生產總值表生產鏈 source=PDF -->
-
 The following diagram shows a production chain of coffee grinders in an economy.
 
-Graph: /Graph_2025_P1_Q26_Eng
-Foreign exporters $90 Local retailers $440 Local consumers ($60 sales tax inclusive)
-Local materials $70 Local manufacturers $140 $80 Foreign retailers
+![Production chain of coffee grinders](images/DSE-2025-P1-26-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2025-P1-26
+file: images/DSE-2025-P1-26-fig1-en.png
+flows:
+  - Foreign exporters — $90 → Local retailers
+  - Local retailers — $440 ($60 sales tax inclusive) → Local consumers
+  - Local materials — $70 → Local manufacturers
+  - Local manufacturers — $140 → Local retailers
+  - Local manufacturers — $80 → Foreign retailers
+note: Layout follows the PNG.
+```
 
 What is the contribution of the above production chain to the economy’s GDP at factor cost?
 
@@ -583,13 +622,23 @@ C
 
 ## DSE-2025-P1-28
 
-<!-- GRAPH type=長期總供應曲線 source=PDF -->
-
 The diagram below shows the long run aggregate supply curve of a country.
 
-Graph: /Graph_2025_P1_Q28_Eng
-Price level Aggregate output
-LRAS E1 E2 0 
+![Long run aggregate supply](images/DSE-2025-P1-28-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2025-P1-28
+file: images/DSE-2025-P1-28-fig1-en.png
+y: Price level
+x: Aggregate output
+origin: 0
+points: E2, E1
+series:
+  - name: LRAS
+    shape: vertical line
+note: E2 is above E1. Positions follow the PNG.
+```
 
 Which of the following would result in a change in the long run equilibrium point from E1 to E2?
 
@@ -670,16 +719,25 @@ C
 
 ## DSE-2025-P1-33
 
-<!-- GRAPH type=貨幣市場圖 source=PDF -->
-
 The diagram below shows the money demand and money supply curves of an economy. The original equilibrium point is at E.
 
-Graph: /Graph_2025_P1_Q33_Eng
-Nominal interest rate
-Ms0 Ms1 Ms2
-Md0 Md1 Md2 0
-Quantity of money
-A B C D E
+![Money market](images/DSE-2025-P1-33-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2025-P1-33
+file: images/DSE-2025-P1-33-fig1-en.png
+y: Nominal interest rate
+x: Quantity of money
+origin: 0
+points: A, B, C, D, E
+vertical: [Ms1, Ms0, Ms2]
+series:
+  - name: Md2
+  - name: Md0
+  - name: Md1
+note: Intersection positions follow the PNG.
+```
 
 Suppose more and more people in the economy like to make payments for daily expenses using e-wallets. At the same time, the central bank of the economy performs an open market purchase of government bonds. The new equilibrium point in the above diagram will be at point ___________.
 
@@ -746,12 +804,24 @@ A
 
 ## DSE-2025-P1-36
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 Study the following diagram.
 
-Graph:
-/Graph_2025_P1_Q36_Eng
+![Percentage change in real GDP](images/DSE-2025-P1-36-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2025-P1-36
+file: images/DSE-2025-P1-36-fig1-en.png
+title: Percentage change in real GDP (%)
+y: Percentage change in real GDP (%)
+x: Year
+origin: 0
+points: A
+series:
+  - name: average growth rate
+    shape: horizontal dashed line
+note: A is below the horizontal axis. The path follows the PNG; coordinates are not estimated.
+```
 
 Which of the following are economic phenomena that likely occur when an economy is operating at point A?
 
@@ -800,20 +870,40 @@ D
 
 ## DSE-2025-P1-39
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 Study the following diagram.
 
-Graph:
-/Graph_2025_P1_Q39_Eng
-/Graph_2025_P1_Q39ABCD_Eng
+![Growth rate and year](images/DSE-2025-P1-39-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2025-P1-39
+file: images/DSE-2025-P1-39-fig1-en.png
+y: Growth rate (%)
+x: Year
+origin: 0
+series:
+  - name: Money supply
+    shape: horizontal solid line
+  - name: Real output
+    shape: horizontal dashed line
+note: Line heights follow the PNG.
+```
 
 Based on the above information, which of the following is an implication of the quantity theory of money?
 
-A. Inflation rate (%) Year 0
-B. Inflation rate (%) Year 0
-C. Nominal output growth rate (%) Year 0
-D. Nominal output growth rate (%) Year 0
+![Options A to D](images/DSE-2025-P1-39-fig2-en.png)
+
+```figure
+id: 圖
+question: DSE-2025-P1-39
+file: images/DSE-2025-P1-39-fig2-en.png
+options:
+  - "A. Inflation rate (%); Year; horizontal line at 0"
+  - "B. Inflation Rate (%); Year; horizontal line above 0"
+  - "C. Nominal output growth rate (%); Year; horizontal line at 0"
+  - "D. Nominal output growth rate (%); Year; horizontal line below 0"
+note: Line positions follow the PNG.
+```
 
 ### 答案
 
@@ -821,13 +911,25 @@ B
 
 ## DSE-2025-P1-40
 
-<!-- TABLE type=本地生產總值表 source=PDF -->
-
 Study the following diagram.
 
-Graph: /Graph_2025_P1_Q40_Eng 
-$ Billion Year 2023 2024
-Nominal GDP Real GDP
+![Nominal GDP and real GDP](images/DSE-2025-P1-40-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2025-P1-40
+file: images/DSE-2025-P1-40-fig1-en.png
+y: $ Billion
+x: Year
+ticks:
+  x: [2023, 2024]
+series:
+  - name: Nominal GDP
+    shape: horizontal dashed line
+  - name: Real GDP
+    shape: upward solid line
+note: Line heights follow the PNG; coordinates are not estimated.
+```
 
 Suppose people did not expect any change in the general price level from 2023 to 2024. Which of the following persons would lose when the change in price level implied by the above diagram occurred?
 
@@ -911,15 +1013,21 @@ C
 
 ## DSE-2025-P1-45
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 The diagram below shows the exchange rate between Japanese Yen (JPY) and Hong Kong Dollar (HKD) from 27 September to 23 October 2024.
 
-Graph: /Graph_2025_P1_Q45_Eng
-Exchange Rate (per 100 JPY)
-HKD 5.47
-HKD 5.09
-27 Sep 23 Oct
+![Exchange rate per 100 JPY](images/DSE-2025-P1-45-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2025-P1-45
+file: images/DSE-2025-P1-45-fig1-en.png
+title: Exchange Rate (per 100 JPY)
+labels:
+  - HKD 5.47
+  - HKD 5.09
+x: 27 Sep to 23 Oct
+note: The path follows the PNG; coordinates are not estimated.
+```
 
 During the above period, if Japan's demand for imports from Hong Kong is ___________, the total value of Japan's imports from Hong Kong (in terms of JPY) would ___________.
 

@@ -165,15 +165,14 @@ D
 
 ## DSE-2022-P1-07
 
-<!-- TABLE type=成本產出表 source=PDF -->
-
 The following table shows the input, output and cost relationships of a firm. The only inputs required for production are labour and capital.
 
-Labout (units) Capital (units) Total product (units) Total cost of production
-1 1 20 $150
-2 1 50 $200
-3 1 70 $250
-4 1 80 $300
+| Labour (units) | Capital (units) | Total product (units) | Total cost of production |
+| --- | --- | --- | --- |
+| 1 | 1 | 20 | $150 |
+| 2 | 1 | 50 | $200 |
+| 3 | 1 | 70 | $250 |
+| 4 | 1 | 80 | $300 |
 
 Based on the above table, we can conclude that
 
@@ -254,16 +253,14 @@ A
 
 ## DSE-2022-P1-12
 
-<!-- TABLE type=總支出表 source=PDF -->
-
 The following table shows the total expenditure of Mary and Peter on soft drinks.
 
-Unit price ($) Consumer’s total expenditure ($)
- Mary Peter
-1 20 60
-2 40 60
-3 60 60
-4 80 60
+| Unit price ($) | Consumer’s total expenditure ($): Mary | Consumer’s total expenditure ($): Peter |
+| --- | --- | --- |
+| 1 | 20 | 60 |
+| 2 | 40 | 60 |
+| 3 | 60 | 60 |
+| 4 | 80 | 60 |
 
 Mary’s elasticity of demand for soft drinks is ___________ while Peter’s elasticity of demand for soft drinks is __________ (without regard to the negative sign).
 
@@ -278,13 +275,32 @@ D
 
 ## DSE-2022-P1-13
 
-<!-- GRAPH type=供需圖 source=PDF -->
+The diagram below shows the demand and supply curves of webcams. The initial equilibrium point is E0.
 
-The diagram below shows the demand and supply curves of webcams. 
- 
-Price Quantity 0
-D0 D1 D2
-S0 S1 S2
+![Demand and supply of webcams](images/DSE-2022-P1-13-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2022-P1-13
+file: images/DSE-2022-P1-13-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+series:
+  - name: S2
+  - name: S0
+  - name: S1
+  - name: D2
+  - name: D0
+  - name: D1
+points:
+  - E2
+  - E3
+  - E0
+  - E1
+  - E4
+note: 交點位置以 PNG 為準
+```
 
 Suppose more firms replace face-to-face meetings with online meetings using video-conferencing software such as Zoom. At the same time, the price of lens used to produce webcams increases. As a result, the new equilibrium point will be ____________.
 
@@ -299,12 +315,24 @@ B
 
 ## DSE-2022-P1-14
 
-<!-- GRAPH type=需求曲線 source=PDF -->
-
 The following diagram shows the demand curve of private housing.
- 
-Price Quantity 0
-D X Y
+
+![Demand for private housing](images/DSE-2022-P1-14-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2022-P1-14
+file: images/DSE-2022-P1-14-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+series:
+  - name: D
+points:
+  - Y
+  - X
+note: Y is up and to the left of X；位置以 PNG 為準
+```
 
 Which of the following can best explain the change in equilibrium position from X to Y?
 
@@ -319,17 +347,16 @@ C
 
 ## DSE-2022-P1-15
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 The following table shows the market supply schedule of a good.
 
-Unit price ($) Quantity supplied (units)
-2 22
-3 26
-4 30
-5 34
-6 38
-7 42
+| Unit price ($) | Quantity supplied (units) |
+| --- | --- |
+| 2 | 22 |
+| 3 | 26 |
+| 4 | 30 |
+| 5 | 34 |
+| 6 | 38 |
+| 7 | 42 |
 
 Suppose the original equilibrium price is $5. If the government imposes a per-unit tax of $2 on the good, the market price will rise to $6. Which of the following statements are correct?
 
@@ -348,13 +375,12 @@ B
 
 ## DSE-2022-P1-16
 
-<!-- TABLE type=總支出表 source=PDF -->
-
 Refer to the following supply and demand schedules of Good X.
 
-Unit price ($) 7 8 9 10 11 12 13
-Quantity demanded (units) 700 600 500 400 300 200 100
-Quantity supplied (units) 250 300 350 400 450 500 550
+| Unit price ($) | 7 | 8 | 9 | 10 | 11 | 12 | 13 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Quantity demanded (units) | 700 | 600 | 500 | 400 | 300 | 200 | 100 |
+| Quantity supplied (units) | 250 | 300 | 350 | 400 | 450 | 500 | 550 |
 
 If the government increases the price floor from $9 to $11, the total expenditure on Good X will ____________.
 
@@ -420,12 +446,11 @@ A
 
 ## DSE-2022-P1-20
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 The following table shows the marginal benefit schedule of a consumer for avocados.
 
-Quantity (units) 1 2 3 4 5 6
-Marginal benefit ($) 8 7 6 5 4 3
+| Quantity (units) | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Marginal benefit ($) | 8 | 7 | 6 | 5 | 4 | 3 |
 
 When the price of avocados increases from $5 to $6, the consumer surplus will ___________.
 
@@ -442,11 +467,21 @@ D
 
 Refer to the following supply-demand diagram of Good X.
 
-Price
-Quantity
-0
-Swithout subsidy
-Swith subsidy
+![Per-unit subsidy on Good X](images/DSE-2022-P1-21-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2022-P1-21
+file: images/DSE-2022-P1-21-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+series:
+  - name: S without subsidy
+  - name: S with subsidy
+  - name: D
+note: S with subsidy lies to the right of S without subsidy；位置以 PNG 為準
+```
 
 If the government cancels the per-unit subsidy on Good X, it will lead to a decrease in __________.
 
@@ -530,15 +565,14 @@ A
 
 ## DSE-2022-P1-25
 
-<!-- TABLE type=本地生產總值表 source=PDF -->
-
 The following table shows some data of a country.
 
- Growth rate
-Year 2019 2020
-Nominal GDP 0.3% -5.5%
-Price level 2.0% 0.6%
-Population 0.5% -1.2%
+| Growth rate | | |
+| --- | --- | --- |
+| Year | 2019 | 2020 |
+| Nominal GDP | 0.3% | -5.5% |
+| Price level | 2.0% | 0.6% |
+| Population | 0.5% | -1.2% |
 
 Which of the following statements is correct?
 
@@ -660,14 +694,32 @@ C
 
 ## DSE-2022-P1-33
 
-<!-- GRAPH type=貨幣市場圖 source=PDF -->
-
 The diagram below shows the money demand and money supply curves of an economy. The original equilibrium point is at E.
- 
-Nominal interest rate
-0
-Quantity of money
-Md1 Md2 Md3 Ms1 Ms2 Ms3
+
+![Money market](images/DSE-2022-P1-33-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2022-P1-33
+file: images/DSE-2022-P1-33-fig1-en.png
+y: Nominal interest rate
+x: Quantity of money
+origin: 0
+series:
+  - name: Ms2
+  - name: Ms1
+  - name: Ms3
+  - name: Md3
+  - name: Md1
+  - name: Md2
+points:
+  - A
+  - B
+  - E
+  - C
+  - D
+note: 交點位置以 PNG 為準
+```
 
 Suppose most of the employers in the economy change the payment of salaries from monthly to bi-weekly. At the same time, the commercial banks tend to hold more excess reserves. The new equilibrium point will be at _____________.
 
@@ -682,13 +734,12 @@ B
 
 ## DSE-2022-P1-34
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 The following table shows the monetary base and money supply of a country.
 
-Date        Monetary base ($ billion)        Money supply ($ billion)
-1 January 2020        150        500
-1 January 2021        150        800
+| Date | Monetary base ($ billion) | Money supply ($ billion) |
+| --- | --- | --- |
+| 1 January 2020 | 150 | 500 |
+| 1 January 2021 | 150 | 800 |
 
 Which of the following could explain the above data?
 
@@ -750,13 +801,27 @@ A
 
 ## DSE-2022-P1-38
 
-<!-- GRAPH type=總供需圖 source=PDF -->
-
 Study the following diagram.
- 
-Price level Output level
-0 Y0 Y1 P0
-AD SRAS LRAS
+
+![Aggregate demand and aggregate supply](images/DSE-2022-P1-38-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2022-P1-38
+file: images/DSE-2022-P1-38-fig1-en.png
+y: Price level
+x: Output level
+origin: 0
+series:
+  - name: LRAS
+  - name: SRAS
+  - name: AD
+points:
+  - P0
+  - Y0
+  - Y1
+note: 位置以 PNG 為準
+```
 
 The initial output level of the economy is Y0. Suppose scientists have invented a new oil-refining technology. In the long run,
 
@@ -788,13 +853,21 @@ C
 
 ## DSE-2022-P1-40
 
-<!-- GRAPH type=稅制圖 source=PDF -->
-
 The following diagram shows the relationship between taxable income and tax payment in a tax system.
- 
-Tax payment
-Taxable income
-0
+
+![Tax system](images/DSE-2022-P1-40-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2022-P1-40
+file: images/DSE-2022-P1-40-fig1-en.png
+y: Tax payment
+x: Taxable income
+origin: 0
+series:
+  - name: upward-sloping straight line from the origin
+note: 位置以 PNG 為準
+```
 
 Which of the following statements about the above tax system is correct?
 
@@ -839,14 +912,13 @@ A
 
 ## DSE-2022-P1-43
 
-<!-- TABLE type=生產與消費表 source=PDF -->
-
 The following table shows the production and consumption data in Country A, which only produces and consumes clothing (C) and food (F).
 
- Clothing (units) Food (units)
-Total production WITHOUT trade 10 60
-Total production with specialisation 60 0
-Total consumption with trade 20 120
+| | Clothing (units) | Food (units) |
+| --- | --- | --- |
+| Total production WITHOUT trade | 10 | 60 |
+| Total production with specialisation | 60 | 0 |
+| Total consumption with trade | 20 | 120 |
 
 The terms of trade is ____________.
 
@@ -861,12 +933,25 @@ B
 
 ## DSE-2022-P1-44
 
-<!-- GRAPH type=小型開放經濟貿易圖 source=PDF -->
-
 The diagram below is about a small open economy imposing an import quota on Good X.
- 
-Price Quantity 0
-Pworld price quota S0 S1
+
+![Import quota](images/DSE-2022-P1-44-fig1-en.png)
+
+```figure
+id: 圖
+question: DSE-2022-P1-44
+file: images/DSE-2022-P1-44-fig1-en.png
+y: Price
+x: Quantity
+origin: 0
+series:
+  - name: S0
+  - name: S1
+  - name: D
+points:
+  - P world price
+note: quota is marked at the world-price level；位置以 PNG 為準
+```
 
 If the world price of Good X drops,
 
