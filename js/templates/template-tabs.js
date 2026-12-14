@@ -71,6 +71,30 @@ function renderTabContentsTemplate() {
                     <label class="show-tags-label" style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer;">
                         <input type="checkbox" id="show-tags-toggle" checked onchange="toggleTags(this)"> 顯示詳細標籤
                     </label>
+                    <div class="view-switch" role="group" aria-label="語言">
+                        <span class="sort-label">語言</span>
+                        <div class="view-switch-toggle">
+                            <button type="button" class="view-switch-btn" data-view-lang="zh" aria-pressed="false" title="只顯示中文">中文</button>
+                            <button type="button" class="view-switch-btn" data-view-lang="en" aria-pressed="false" title="只顯示英文">英文</button>
+                            <button type="button" class="view-switch-btn" data-view-lang="both" aria-pressed="false" title="中文和英文一起顯示">雙語</button>
+                        </div>
+                    </div>
+                    <div class="view-switch" role="group" aria-label="檢視">
+                        <span class="sort-label">檢視</span>
+                        <div class="view-switch-toggle">
+                            <button type="button" class="view-switch-btn" data-view-mode="practice" aria-pressed="false" title="只顯示題目，方便做題">練習</button>
+                            <button type="button" class="view-switch-btn" data-view-mode="check" aria-pressed="false" title="顯示題目和答案，不顯示評卷報告">對答案</button>
+                            <button type="button" class="view-switch-btn" data-view-mode="full" aria-pressed="false" title="顯示題目、答案和評卷報告">完整</button>
+                            <button type="button" class="view-switch-btn" data-view-mode="marking" aria-pressed="false" title="只顯示答案和評卷報告">評卷</button>
+                        </div>
+                    </div>
+                    <div class="view-switch" id="view-layout-bar" role="group" aria-label="雙語排列">
+                        <span class="sort-label">排列</span>
+                        <div class="view-switch-toggle">
+                            <button type="button" class="view-switch-btn" data-view-layout="stack" aria-pressed="false" title="中文在上，英文在下">上下</button>
+                            <button type="button" class="view-switch-btn" data-view-layout="columns" aria-pressed="false" title="中文和英文並排">並排</button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

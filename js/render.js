@@ -6,10 +6,11 @@
 // copyToClipboard, toggleQuestionText), sort.js, constants.js
 // (CURRICULUM_ORDER, CURRICULUM_DISPLAY, SECTION_DISPLAY_NAMES)
 //
-// SECURITY: every Sheet-sourced field interpolated into HTML goes through
-// escapeHTML() — body text, attribute values, and tag labels alike.
-// URL fields (imageChi / imageEng) are additionally
-// restricted to http(s) schemes to block javascript: URL injection.
+// SECURITY: Sheet-sourced fields interpolated into attributes and labels go
+// through escapeHTML(). Question body text goes through renderBankMarkdown(),
+// which escapes text and only emits a fixed tag set (paragraphs, lists,
+// tables, emphasis, and the bank's own sup/sub/u). URL fields
+// (imageChi / imageEng) are restricted to http(s) schemes.
 
 // ==========================================
 // Tag Visibility
@@ -25,12 +26,39 @@ window.toggleTags = function(checkbox) {
 // ==========================================
 
 // Only allow http/https URLs from the Sheet (blocks javascript: etc.)
-function renderOriginalBadge(paths, label) {
+function renderOriginalBadge(paths, label, extraClass) {
     if (!paths || paths === '-' || typeof paths !== 'string') return '';
     const list = paths.split(',').map(p => p.trim()).filter(p => p && !/^[a-z]+:/i.test(p) && !p.includes('..'));
     if (!list.length) return '';
     const encoded = encodeURIComponent(list.join(','));
-    return `<button type="button" class="ai-btn" data-action="original" data-images="${encoded}" title="開啟${label}原卷圖片" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 15px; background-color: #eff6ff; border: 1px solid #93c5fd; margin-left: 8px; font-size: 0.85em; cursor: pointer; color: #2563eb; font-weight: bold;">${label}</button>`;
+    const cls = extraClass ? ' ' + extraClass : '';
+    return `<button type="button" class="ai-btn${cls}" data-action="original" data-images="${encoded}" title="開啟${label}原卷圖片" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 15px; background-color: #eff6ff; border: 1px solid #93c5fd; margin-left: 8px; font-size: 0.85em; cursor: pointer; color: #2563eb; font-weight: bold;">${label}</button>`;
+}
+
+// Turn bank text (stems, answers, markers' comments) into HTML.
+// Pipe tables, lists, and **bold** render. The bank's own <sup>, <sub>,
+// and <u> tags are kept; every other tag is escaped.
+function renderBankMarkdown(raw) {
+    const source = raw == null ? '' : String(raw);
+    if (!source) return '';
+    const markdown = (typeof window !== 'undefined' && window.PoeMarkdown && typeof window.PoeMarkdown.renderToHtml === 'function')
+        ? window.PoeMarkdown
+        : null;
+    if (!markdown) return escapeHTML(source);
+
+    const notes = [];
+    let text = source.replace(/<br\s*\/?>/gi, '\n');
+    text = text.replace(/<(sup|sub|u)>([^<]*)<\/\1>/gi, function (_m, tag, inner) {
+        notes.push({ tag: String(tag).toLowerCase(), inner: inner });
+        return '\uE000' + (notes.length - 1) + '\uE001';
+    });
+    let html = markdown.renderToHtml(text);
+    html = html.replace(/\uE000(\d+)\uE001/g, function (_m, index) {
+        const note = notes[Number(index)];
+        if (!note) return '';
+        return '<' + note.tag + '>' + escapeHTML(note.inner) + '</' + note.tag + '>';
+    });
+    return html;
 }
 
 function openOriginalImages(encoded) {
@@ -156,8 +184,9 @@ async function renderQuestions() {
             const displayLabel = urlArray.length > 1 ? `${label}${index + 1}` : label;
             const displayTitle = urlArray.length > 1 ? `${titlePrefix} - P.${index + 1}` : titlePrefix;
 
+            const langClass = lang === 'chi' ? 'q-lang-zh' : 'q-lang-en';
             return `
-                <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="ai-btn" title="${escapeHTML(displayTitle)}" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 15px; background-color: #eff6ff; border: 1px solid #93c5fd; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.1); margin-left: 8px; font-size: 0.85em; transition: all 0.2s; cursor: pointer; color: #2563eb; font-weight: bold;">
+                <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="ai-btn q-reveal-stem ${langClass}" title="${escapeHTML(displayTitle)}" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 15px; background-color: #eff6ff; border: 1px solid #93c5fd; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.1); margin-left: 8px; font-size: 0.85em; transition: all 0.2s; cursor: pointer; color: #2563eb; font-weight: bold;">
                     ${displayLabel}
                 </a>
             `;
@@ -217,14 +246,14 @@ async function renderQuestions() {
             const cut = at === -1 ? 0 : at + 1;
             const before = lines.slice(0, cut).join('\n');
             const after = lines.slice(cut).join('\n');
-            return escapeHTML(before)
+            return renderBankMarkdown(before)
                 + images.map(src => inlineFigure(src, '圖')).join('')
-                + escapeHTML(after);
+                + renderBankMarkdown(after);
         }
         let html = '';
         let used = 0;
         parts.forEach((part, i) => {
-            html += escapeHTML(part);
+            html += renderBankMarkdown(part);
             if (i < marks.length) {
                 const src = images[used];
                 if (src) {
@@ -247,10 +276,15 @@ async function renderQuestions() {
         if (!content || content.trim() === '' || content === '-') return '';
 
         const pics = images || [];
-        const escapedContent = escapeHTML(content.trim());
-        const body = pics.length ? renderInlineText(content.trim(), pics) : escapedContent;
+        const trimmed = content.trim();
+        const escapedContent = escapeHTML(trimmed);
+        const useMarkdown = typeof window.PoeMarkdown !== 'undefined'
+            && window.PoeMarkdown
+            && typeof window.PoeMarkdown.renderToHtml === 'function';
+        const body = pics.length ? renderInlineText(trimmed, pics) : (useMarkdown ? renderBankMarkdown(trimmed) : escapedContent);
         // Expanded-by-default from 用戶設定 (display.questionsExpandedByDefault).
         // Missing / false keeps historical behaviour: open only when inline diagrams exist.
+        // A pipe table is also opened, so the rendered grid is not clipped to three lines.
         let expandedByDefault = false;
         try {
             if (window.UserSettings && typeof window.UserSettings.get === 'function') {
@@ -258,7 +292,7 @@ async function renderQuestions() {
                 expandedByDefault = !!(disp && disp.questionsExpandedByDefault);
             }
         } catch (e) { /* settings not ready */ }
-        const open = pics.length > 0 || expandedByDefault;
+        const open = pics.length > 0 || expandedByDefault || body.indexOf('<table') !== -1;
 
         const langAttr = langClass ? ` ${langClass}` : '';
         return `
@@ -268,7 +302,7 @@ async function renderQuestions() {
                     <strong style="flex: 1;">${label}</strong>
                     <button class="copy-btn" data-action="copy" title="複製" data-content="${escapedContent}">📋</button>
                 </div>
-                <div class="question-text-content ${open ? 'expanded' : 'collapsed'}">${body}</div>
+                <div class="question-text-content ${open ? 'expanded' : 'collapsed'}${useMarkdown ? ' q-md' : ''}">${body}</div>
             </div>
         `;
     };
@@ -391,6 +425,11 @@ async function renderQuestions() {
             ? SECTION_DISPLAY_NAMES[q.section]
             : q.section;
 
+        const pairSection = (kind, zhHtml, enHtml) => {
+            if (!zhHtml && !enHtml) return '';
+            return `<div class="q-pair q-pair-${kind}">${zhHtml || ''}${enHtml || ''}</div>`;
+        };
+
         return `
         <div class="question-card" data-question-id="${escapeHTML(q.id)}">
             <div class="question-header">
@@ -398,12 +437,12 @@ async function renderQuestions() {
                     ${escapeHTML(q.id)}
                     ${renderImageButtons(q.imageChi, 'chi')}
                     ${renderImageButtons(q.imageEng, 'eng')}
-                    ${renderOriginalBadge(q.originalQuestionImage, '原題')}
-                    ${renderOriginalBadge(q.originalQuestionImageEng, '英題')}
-                    ${renderOriginalBadge(q.originalAnswerImage, '答案')}
-                    ${renderOriginalBadge(q.originalAnswerImageEng, '英答案')}
-                    ${renderOriginalBadge(q.originalReportImage, '報告')}
-                    ${renderOriginalBadge(q.originalReportImageEng, '英報告')}
+                    ${renderOriginalBadge(q.originalQuestionImage, '原題', 'q-lang-zh q-reveal-stem')}
+                    ${renderOriginalBadge(q.originalQuestionImageEng, '英題', 'q-lang-en q-reveal-stem')}
+                    ${renderOriginalBadge(q.originalAnswerImage, '答案', 'q-lang-zh q-reveal-answer')}
+                    ${renderOriginalBadge(q.originalAnswerImageEng, '英答案', 'q-lang-en q-reveal-answer')}
+                    ${renderOriginalBadge(q.originalReportImage, '報告', 'q-lang-zh q-reveal-report')}
+                    ${renderOriginalBadge(q.originalReportImageEng, '英報告', 'q-lang-en q-reveal-report')}
                 </div>
                 <div class="question-badges">
                     ${q.reviewedByAI === 'Y' ? `<span class="badge" title="上次覆核 ${escapeHTML(q.lastReviewDate || '')}">AI已覆核</span>` : `<span class="badge" title="尚未人工覆核">未覆核</span>`}
@@ -433,21 +472,24 @@ async function renderQuestions() {
                         <span class="tag">${escapeHTML(q.topic)}</span>
                     </div>
                 ` : ''}
-                ${renderCollapsibleSection('題目：', q.plainText || q.questionTextChi, diagramSrcs(q), 'q-lang-zh')}
-                ${renderCollapsibleSection('Question:', q.questionTextEng, null, 'q-lang-en')}
+                ${pairSection('stem',
+                    renderCollapsibleSection('題目：', q.plainText || q.questionTextChi, diagramSrcs(q), 'q-lang-zh'),
+                    renderCollapsibleSection('Question:', q.questionTextEng, null, 'q-lang-en'))}
 
                 ${(q.answerMC && q.answerMC !== '-') ? `
-                    <div class="info-item" style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
+                    <div class="info-item q-reveal-answer" style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
                         <strong>答案：</strong> 
                         <span style="font-weight: bold; color: #2c3e50;">${escapeHTML(q.answerMC)}</span>
                     </div>
                 ` : ''}
 
-                ${renderCollapsibleSection('答案：', q.answerChi, null, 'q-lang-zh')}
-                ${renderCollapsibleSection('Answer:', q.answerEng, null, 'q-lang-en')}
+                ${pairSection('answer',
+                    renderCollapsibleSection('答案：', q.answerChi, null, 'q-lang-zh'),
+                    renderCollapsibleSection('Answer:', q.answerEng, null, 'q-lang-en'))}
 
-                ${renderCollapsibleSection('評卷報告：', q.markersReportChi, null, 'q-lang-zh')}
-                ${renderCollapsibleSection('Markers Report:', q.markersReportEng, null, 'q-lang-en')}
+                ${pairSection('report',
+                    renderCollapsibleSection('評卷報告：', q.markersReportChi, null, 'q-lang-zh'),
+                    renderCollapsibleSection('Markers Report:', q.markersReportEng, null, 'q-lang-en'))}
 
                 ${(() => {
                     const status = (typeof resolvePartsStatus === 'function')
@@ -457,7 +499,7 @@ async function renderQuestions() {
                             : (q.partsStatus === 'none' ? 'none' : 'pending'));
                     if (status === 'none') {
                         return `
-                        <div class="info-item" style="margin-top:8px;">
+                        <div class="info-item q-reveal-answer" style="margin-top:8px;">
                             <strong>分題：</strong>
                             <span style="color:var(--text-light);">沒有分題</span>
                         </div>`;
@@ -478,7 +520,7 @@ async function renderQuestions() {
                         ? `<div class="info-item" style="margin-top:4px;color:var(--text-light);font-size:12px;">分題合計 ${escapeHTML(String(sum))} 分（總分仍以題目分數為準）</div>`
                         : '';
                     return `
-                        <div class="info-item" style="margin-top:8px;">
+                        <div class="info-item q-reveal-answer" style="margin-top:8px;">
                             <strong>分題：</strong>
                             <ul style="margin:6px 0 0;padding-left:1.2em;">${rows}</ul>
                             ${sumNote}

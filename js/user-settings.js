@@ -2,7 +2,7 @@
 // via Apps Script getUserSettings / saveUserSettings.
 //
 // Shape (settings.schemaVersion, independent of bank SCHEMA_VERSION):
-//   display: fontSize / density / lang / questionsExpandedByDefault
+//   display: fontSize / density / lang / view / layout / questionsExpandedByDefault
 //   list: pageSize / sort
 //   filters: excludeOutSyl / rememberLast / searchScope / copyIncludeQuestionId  (NOT idSet / live tri-state)
 //   stats: mode / dimensions / metrics / crosstab / detailPrefs
@@ -38,7 +38,14 @@
         return {
             schemaVersion: SETTINGS_SCHEMA,
             updatedAt: '',
-            display: { fontSize: 'medium', density: 'standard', lang: 'both', questionsExpandedByDefault: false },
+            display: {
+                fontSize: 'medium',
+                density: 'standard',
+                lang: 'both',
+                view: 'full',
+                layout: 'stack',
+                questionsExpandedByDefault: false
+            },
             list: { pageSize: 20, sort: 'default' },
             filters: { excludeOutSyl: true, rememberLast: true, searchScope: 'all', copyIncludeQuestionId: false },
             stats: {
@@ -214,6 +221,10 @@
         }
         if (base.display.density !== 'compact') base.display.density = 'standard';
         if (base.display.lang !== 'zh' && base.display.lang !== 'en') base.display.lang = 'both';
+        if (base.display.view !== 'practice' && base.display.view !== 'check' && base.display.view !== 'marking') {
+            base.display.view = 'full';
+        }
+        if (base.display.layout !== 'columns') base.display.layout = 'stack';
         // Missing / non-true → collapsed (historical default); only explicit true expands.
         base.display.questionsExpandedByDefault = base.display.questionsExpandedByDefault === true;
         if (base.stats.mode === 'crosstab' || base.stats.mode === 'detail') {
@@ -275,8 +286,35 @@
         body.classList.toggle('user-qa-expanded-default', !!settings.display.questionsExpandedByDefault);
         body.classList.remove('user-font-small', 'user-font-medium', 'user-font-large');
         body.classList.add('user-font-' + (settings.display.fontSize || 'medium'));
+        var lang = settings.display.lang || 'both';
+        var view = settings.display.view || 'full';
+        var layout = settings.display.layout === 'columns' ? 'columns' : 'stack';
         body.classList.remove('user-lang-zh', 'user-lang-en', 'user-lang-both');
-        body.classList.add('user-lang-' + (settings.display.lang || 'both'));
+        body.classList.add('user-lang-' + lang);
+        body.classList.remove('user-view-practice', 'user-view-check', 'user-view-full', 'user-view-marking');
+        body.classList.add('user-view-' + view);
+        body.classList.toggle('user-layout-columns', lang === 'both' && layout === 'columns');
+        root.setAttribute('data-user-view', view);
+        root.setAttribute('data-user-layout', layout);
+        syncViewControls(settings);
+    }
+
+    function syncViewControls(settings) {
+        var lang = settings.display.lang || 'both';
+        var view = settings.display.view || 'full';
+        var layout = settings.display.layout === 'columns' ? 'columns' : 'stack';
+        function mark(attr, current) {
+            document.querySelectorAll('[' + attr + ']').forEach(function (btn) {
+                var on = btn.getAttribute(attr) === current;
+                btn.classList.toggle('is-active', on);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        }
+        mark('data-view-lang', lang);
+        mark('data-view-mode', view);
+        mark('data-view-layout', layout);
+        var layoutBar = document.getElementById('view-layout-bar');
+        if (layoutBar) layoutBar.hidden = lang !== 'both';
     }
 
     function applyList(settings) {
@@ -679,6 +717,8 @@
         setVal('us-font-size', s.display.fontSize);
         setVal('us-density', s.display.density);
         setVal('us-lang', s.display.lang);
+        setVal('us-view', s.display.view || 'full');
+        setVal('us-layout', s.display.layout === 'columns' ? 'columns' : 'stack');
         setVal('us-qa-default', s.display.questionsExpandedByDefault ? 'expanded' : 'collapsed');
         setVal('us-ai-provider', s.ai.provider || 'poe');
         fillUsAiModelControls(s.ai.provider || 'poe', s.ai.defaultModel || 'Claude-Sonnet-5.5');
@@ -750,6 +790,8 @@
             s.display.fontSize = val('us-font-size') || 'medium';
             s.display.density = val('us-density') === 'compact' ? 'compact' : 'standard';
             s.display.lang = val('us-lang') || 'both';
+            s.display.view = val('us-view') || 'full';
+            s.display.layout = val('us-layout') === 'columns' ? 'columns' : 'stack';
             s.display.questionsExpandedByDefault = val('us-qa-default') === 'expanded';
             if (hasAiAccess()) {
                 s.ai.provider = val('us-ai-provider') === 'openrouter' ? 'openrouter' : 'poe';
@@ -798,6 +840,17 @@
             + '            <option value="zh">中文</option>'
             + '            <option value="en">英文</option>'
             + '          </select></label>'
+            + '          <label>檢視模式<select id="us-view">'
+            + '            <option value="practice">練習（只看題目）</option>'
+            + '            <option value="check">對答案（題目＋答案）</option>'
+            + '            <option value="full">完整（題目＋答案＋評卷報告）</option>'
+            + '            <option value="marking">評卷（答案＋評卷報告）</option>'
+            + '          </select></label>'
+            + '          <label>雙語排列<select id="us-layout">'
+            + '            <option value="stack">上下</option>'
+            + '            <option value="columns">並排</option>'
+            + '          </select></label>'
+            + '          <p class="user-settings-note">題目列表上的「語言／檢視／排列」會即時套用，並記在這裡。雙語時可選上下或並排。</p>'
             + '          <label class="user-settings-check"><input type="checkbox" id="us-close-on-backdrop"> 點擊背景關閉視窗</label>'
             + '          <p class="user-settings-note">關閉後，彈出視窗只可用 ×／關閉／Escape 關閉，點擊背景不會關閉。</p>'
             + '        </div>'
@@ -1015,6 +1068,20 @@
             if (event.target.closest('[data-stats-mode]')) {
                 setTimeout(rememberStatsPrefs, 0);
             }
+            var viewBtn = event.target.closest('[data-view-lang],[data-view-mode],[data-view-layout]');
+            if (!viewBtn) return;
+            var lang = viewBtn.getAttribute('data-view-lang');
+            var mode = viewBtn.getAttribute('data-view-mode');
+            var layout = viewBtn.getAttribute('data-view-layout');
+            var next = patchSettings(function (s) {
+                if (lang === 'zh' || lang === 'en' || lang === 'both') s.display.lang = lang;
+                if (mode === 'practice' || mode === 'check' || mode === 'full' || mode === 'marking') {
+                    s.display.view = mode;
+                }
+                if (layout === 'stack' || layout === 'columns') s.display.layout = layout;
+            }, { apply: false, sync: true });
+            // CSS-only: keep the current page and which sections are expanded.
+            applyDisplay(next);
         });
     }
 

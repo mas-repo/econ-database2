@@ -45,7 +45,8 @@
 | [`js/ai-explanation.kb.md`](js/ai-explanation.kb.md) | AI解釋 side-file；`accessRights.ai`；Poe proxy |
 | [`js/storage-core.kb.md`](js/storage-core.kb.md) | IndexedDB 本地鏡像 vs GitHub 真相來源 |
 | [`js/stats-explore.kb.md`](js/stats-explore.kb.md) | 統計 tab（一維瀏覽／交叉分析）、詳細統計 modal；點背景關閉跟 `shouldCloseOnBackdropClick`／`ui.closeOnBackdropClick`（.38） |
-| [`js/render.kb.md`](js/render.kb.md) | 題目卡中文題幹的行內圖：`[圖：]` 對 `inlineDiagrams`、短說明、點擊放大 |
+| [`js/render.kb.md`](js/render.kb.md) | 題目卡：行內圖、Markdown 表格、語言／檢視／並排 |
+| [`js/user-settings.kb.md`](js/user-settings.kb.md) | 用戶設定：`display.lang`／`view`／`layout`，題目列表上的切換按鈕 |
 | [`apps-script/AGENTS.md`](apps-script/AGENTS.md) | Apps Script 目錄入口 |
 | [`apps-script/Code.kb.md`](apps-script/Code.kb.md) | staging／approve、clasp deploy |
 | [`.github/workflows/deploy-pages.kb.md`](.github/workflows/deploy-pages.kb.md) | Pages 部署（runtime-only `_site`、concurrency、pre-deploy checks） |
