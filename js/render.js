@@ -227,6 +227,15 @@ async function renderQuestions() {
         .map(s => s.trim())
         .filter(s => s && !s.includes('..') && !/^[a-z]+:/i.test(s));
 
+    // English crops live beside the Chinese file as diagrams/<name>-en.png.
+    // Only attach them when the English stem has [圖：] markers, so a stem
+    // without markers does not get every figure dumped at the top.
+    const englishDiagramSrcs = (q) => {
+        const stem = q.questionTextEng || '';
+        if (!/\[圖：/.test(stem)) return null;
+        return diagramSrcs(q).map(src => src.replace(/(\.[a-z0-9]+)$/i, '-en$1'));
+    };
+
     const markerAlt = (mark) => String(mark || '').replace(/^\[圖：/, '').replace(/\]$/, '').trim();
 
     const inlineFigure = (src, alt) => {
@@ -479,7 +488,7 @@ async function renderQuestions() {
                 ` : ''}
                 ${pairSection('stem',
                     renderCollapsibleSection('題目：', q.plainText || q.questionTextChi, diagramSrcs(q), 'q-lang-zh'),
-                    renderCollapsibleSection('Question:', q.questionTextEng, null, 'q-lang-en'))}
+                    renderCollapsibleSection('Question:', q.questionTextEng, englishDiagramSrcs(q), 'q-lang-en'))}
 
                 ${(q.answerMC && q.answerMC !== '-') ? `
                     <div class="info-item q-reveal-answer" style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
