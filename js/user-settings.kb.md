@@ -8,7 +8,8 @@
 | --- | --- | --- |
 | `lang` | `zh`／`en`／`both` | `body.user-lang-*`。藏 `.q-lang-en` 或 `.q-lang-zh` |
 | `view` | `full`／`practice`／`check`／`marking` | 完整、題目（只看題目）、答案（藏評卷報告）、評卷報告（藏題目）。內部值不變，只改顯示名稱 |
-| `layout` | `stack`／`columns` | 只在 `lang === both` 時加 `user-layout-columns`，中英並排 |
+| `layout` | `stack`／`columns` | 只在 `lang === both` 時加 `user-layout-columns`。並排把中文放左欄、英文放右欄；卡片窄於約 640px 時改回上下 |
+| `sections` | `''`／`expanded`／`collapsed` | 檢視裡的「展開」「收合」。空字串維持舊行為（有圖或表就展開） |
 
 列表上的按鈕只呼叫 `applyDisplay`，不重繪題目，所以不跳回第 1 頁，已展開的區塊保持原狀。
 
@@ -20,3 +21,4 @@
 
 - 2026-12：語言從設定視窗搬到題目列表，並加上檢視模式和雙語並排。
 - 2026-12-14：檢視模式按鈕改為只存本機，不同步 GitHub；名稱改為「題目」「答案」「完整」「評卷報告」。
+- 2026-12-14：檢視加上「展開」「收合」。並排用左右兩欄，窄卡片才改回上下。

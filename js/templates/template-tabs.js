@@ -87,6 +87,10 @@ function renderTabContentsTemplate() {
                             <button type="button" class="view-switch-btn" data-view-mode="full" aria-pressed="false" title="顯示題目、答案和評卷報告">完整</button>
                             <button type="button" class="view-switch-btn" data-view-mode="marking" aria-pressed="false" title="只顯示答案和評卷報告">評卷報告</button>
                         </div>
+                        <div class="view-switch-toggle">
+                            <button type="button" class="view-switch-btn" data-view-sections="expanded" aria-pressed="false" title="展開每一題的題目、答案和評卷報告">展開</button>
+                            <button type="button" class="view-switch-btn" data-view-sections="collapsed" aria-pressed="false" title="收合每一題的題目、答案和評卷報告">收合</button>
+                        </div>
                     </div>
                     <div class="view-switch" id="view-layout-bar" role="group" aria-label="雙語排列">
                         <span class="sort-label">排列</span>

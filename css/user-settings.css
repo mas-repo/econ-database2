@@ -244,7 +244,18 @@ body.user-view-marking .q-reveal-stem {
     display: none !important;
 }
 
-/* 雙語並排。只有一種語言的區塊橫跨兩欄。窄螢幕改回上下。 */
+/* 雙語並排。卡片太窄時改回上下，以免兩欄被表格撐到看起來仍是直排。 */
+.question-content {
+    container-type: inline-size;
+    container-name: question;
+    min-width: 0;
+}
+
+.q-pair {
+    min-width: 0;
+    max-width: 100%;
+}
+
 body.user-lang-both.user-layout-columns .q-pair {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -253,18 +264,36 @@ body.user-lang-both.user-layout-columns .q-pair {
     margin-bottom: 10px;
 }
 
+body.user-lang-both.user-layout-columns .q-pair > .q-lang-zh {
+    grid-column: 1;
+}
+
+body.user-lang-both.user-layout-columns .q-pair > .q-lang-en {
+    grid-column: 2;
+    box-shadow: inset 3px 0 0 #c5d7ee;
+}
+
 body.user-lang-both.user-layout-columns .q-pair > .question-text {
     margin-bottom: 0;
     min-width: 0;
+    max-width: 100%;
 }
 
 body.user-lang-both.user-layout-columns .q-pair > .question-text:only-child {
     grid-column: 1 / -1;
+    box-shadow: none;
 }
 
-@media (max-width: 800px) {
+@container question (max-width: 640px) {
     body.user-lang-both.user-layout-columns .q-pair {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.user-lang-both.user-layout-columns .q-pair > .q-lang-zh,
+    body.user-lang-both.user-layout-columns .q-pair > .q-lang-en,
+    body.user-lang-both.user-layout-columns .q-pair > .question-text:only-child {
+        grid-column: 1;
+        box-shadow: none;
     }
 }
 

@@ -44,6 +44,7 @@
                 lang: 'both',
                 view: 'full',
                 layout: 'stack',
+                sections: '',
                 questionsExpandedByDefault: false
             },
             list: { pageSize: 20, sort: 'default' },
@@ -225,6 +226,9 @@
             base.display.view = 'full';
         }
         if (base.display.layout !== 'columns') base.display.layout = 'stack';
+        if (base.display.sections !== 'expanded' && base.display.sections !== 'collapsed') {
+            base.display.sections = '';
+        }
         // Missing / non-true → collapsed (historical default); only explicit true expands.
         base.display.questionsExpandedByDefault = base.display.questionsExpandedByDefault === true;
         if (base.stats.mode === 'crosstab' || base.stats.mode === 'detail') {
@@ -296,7 +300,25 @@
         body.classList.toggle('user-layout-columns', lang === 'both' && layout === 'columns');
         root.setAttribute('data-user-view', view);
         root.setAttribute('data-user-layout', layout);
+        root.setAttribute('data-user-sections', settings.display.sections || '');
         syncViewControls(settings);
+        if (settings.display.sections === 'expanded' || settings.display.sections === 'collapsed') {
+            setAllSections(settings.display.sections === 'expanded');
+        }
+    }
+
+    function setAllSections(open) {
+        document.querySelectorAll('#question-grid .question-text').forEach(function (block) {
+            var content = block.querySelector('.question-text-content');
+            var btn = block.querySelector('.expand-btn');
+            if (!content) return;
+            content.classList.toggle('expanded', open);
+            content.classList.toggle('collapsed', !open);
+            if (btn) {
+                btn.innerHTML = open ? '▼' : '▶';
+                btn.title = open ? '收起' : '展開';
+            }
+        });
     }
 
     function syncViewControls(settings) {
@@ -313,6 +335,7 @@
         mark('data-view-lang', lang);
         mark('data-view-mode', view);
         mark('data-view-layout', layout);
+        mark('data-view-sections', settings.display.sections || '');
         var layoutBar = document.getElementById('view-layout-bar');
         if (layoutBar) layoutBar.hidden = lang !== 'both';
     }
@@ -1071,21 +1094,27 @@
             if (event.target.closest('[data-stats-mode]')) {
                 setTimeout(rememberStatsPrefs, 0);
             }
-            var viewBtn = event.target.closest('[data-view-lang],[data-view-mode],[data-view-layout]');
+            var viewBtn = event.target.closest('[data-view-lang],[data-view-mode],[data-view-layout],[data-view-sections]');
             if (!viewBtn) return;
             var lang = viewBtn.getAttribute('data-view-lang');
             var mode = viewBtn.getAttribute('data-view-mode');
             var layout = viewBtn.getAttribute('data-view-layout');
-            // View-mode buttons are local only: no GitHub settings update.
+            var sections = viewBtn.getAttribute('data-view-sections');
+            // View-mode and expand/collapse buttons are local only: no GitHub settings update.
             // Language and layout buttons still sync as before.
             var viewModeOnly = !lang && !layout
-                && (mode === 'practice' || mode === 'check' || mode === 'full' || mode === 'marking');
+                && ((mode === 'practice' || mode === 'check' || mode === 'full' || mode === 'marking')
+                    || sections === 'expanded' || sections === 'collapsed');
             var next = patchSettings(function (s) {
                 if (lang === 'zh' || lang === 'en' || lang === 'both') s.display.lang = lang;
                 if (mode === 'practice' || mode === 'check' || mode === 'full' || mode === 'marking') {
                     s.display.view = mode;
                 }
                 if (layout === 'stack' || layout === 'columns') s.display.layout = layout;
+                if (sections === 'expanded' || sections === 'collapsed') {
+                    s.display.sections = sections;
+                    s.display.questionsExpandedByDefault = sections === 'expanded';
+                }
             }, viewModeOnly ? { apply: false, localOnly: true } : { apply: false, sync: true });
             // CSS-only: keep the current page and which sections are expanded.
             applyDisplay(next);

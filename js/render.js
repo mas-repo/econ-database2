@@ -282,17 +282,22 @@ async function renderQuestions() {
             && window.PoeMarkdown
             && typeof window.PoeMarkdown.renderToHtml === 'function';
         const body = pics.length ? renderInlineText(trimmed, pics) : (useMarkdown ? renderBankMarkdown(trimmed) : escapedContent);
-        // Expanded-by-default from 用戶設定 (display.questionsExpandedByDefault).
-        // Missing / false keeps historical behaviour: open only when inline diagrams exist.
-        // A pipe table is also opened, so the rendered grid is not clipped to three lines.
+        // 展開／收合 from 檢視 overrides the automatic open rules.
+        // Otherwise: user default, or open when the section has a diagram or a table.
         let expandedByDefault = false;
+        let sectionPref = '';
         try {
             if (window.UserSettings && typeof window.UserSettings.get === 'function') {
-                const disp = window.UserSettings.get().display;
-                expandedByDefault = !!(disp && disp.questionsExpandedByDefault);
+                const disp = window.UserSettings.get().display || {};
+                expandedByDefault = !!disp.questionsExpandedByDefault;
+                sectionPref = disp.sections === 'expanded' || disp.sections === 'collapsed' ? disp.sections : '';
             }
         } catch (e) { /* settings not ready */ }
-        const open = pics.length > 0 || expandedByDefault || body.indexOf('<table') !== -1;
+        const open = sectionPref === 'expanded'
+            ? true
+            : sectionPref === 'collapsed'
+                ? false
+                : (pics.length > 0 || expandedByDefault || body.indexOf('<table') !== -1);
 
         const langAttr = langClass ? ` ${langClass}` : '';
         return `

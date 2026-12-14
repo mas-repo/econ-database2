@@ -72,19 +72,25 @@
 }
 
 .question-text-content.q-md .poe-md-table-wrap {
+    width: fit-content;
+    max-width: 100%;
     margin: 0.55em 0 0.8em;
 }
 
+/* Size to the cells, but never wider than the card. Long cells wrap. */
 .question-text-content.q-md .poe-md-table {
-    width: 100%;
+    width: max-content;
+    max-width: 100%;
     min-width: 0;
 }
 
 .question-text-content.q-md .poe-md-table th,
 .question-text-content.q-md .poe-md-table td {
     white-space: normal;
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
+    word-break: break-word;
     min-width: 0;
+    max-width: 22em;
 }
 
 .question-text-content.q-md .poe-md-table thead th {
