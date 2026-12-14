@@ -62,3 +62,13 @@
 分類欄（`concepts`、`stemPatterns`、`patterns`、類型 scalars、chapters、curriculum、`questionParts`）只走 staging，這一步不准寫。
 
 試題專輯已更正的數字以 markdown 為準（例如 2021 年第 6 題貸款）。更正註若印在專輯題目下，就留在題幹。
+
+## 英文卷二
+
+英文試卷是 `shared/past-papers/DSE YYYY (Eng).pdf`，同樣沒有文字層。題目檔 `DSE-YYYY-P2-Eng.md`，評卷參考與考生表現檔 `DSE-YYYY-P2-Eng-Marking.md`。題目 id、分題、GFM 表和圖的先後跟同年中文檔對齊。句子和數字以英文 PDF 為準；跟中文印出來的數字不同時，留英文 PDF 的數字。
+
+評卷檔的標題沿用中文，方便同一套切開規則：`## 評卷參考說明`、`## DSE-YYYY-P2-NN`、`### 答案`、`### 評卷報告`、`## 一般評論`。正文是英文。只收卷二，不收卷一選擇題答案或卷一考生表現。
+
+圖從英文頁裁出，檔名在中文圖檔後加 `-en`（`DSE-YYYY-P2-08-fig1-en.png`）。markdown 用 `images/…-en.png`，並複製到 `shared/diagrams/`。不要覆蓋沒有 `-en` 的中文圖。`inlineDiagrams` 仍是中文圖的路徑；英文題幹的 `[圖：]` 數目和順序跟這條路徑一致，畫面才把對應的 `-en` 圖放進英文欄。
+
+寫入題庫時只改 `questionTextEng`、`answerEng`、`markersReportEng`。`plainText` 保持跟 `questionTextChi` 相同。不要改中文題幹、中文答案、中文評卷報告、分類欄、`schemaVersion`、`questionCount`、`exportDate`。題幹清理跟中文相同：去掉 `figure` 圍欄和 `**`，`<sub>` 改成 Unicode 下標，GFM 表保留，`![說明](images/…-en.png)` 換成 `[圖：說明]`。
