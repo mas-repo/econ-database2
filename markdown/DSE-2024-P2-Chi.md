@@ -33,6 +33,9 @@ images:
   - id: 資料A
     question: DSE-2024-P2-13
     file: images/DSE-2024-P2-13-fiscal.png
+  - id: 資料E
+    question: DSE-2024-P2-13
+    file: images/DSE-2024-P2-13-srcE.png
 parse:
   split_on: "## {question_id}"
   body: text from the heading through the line before the next level-2 heading
@@ -299,6 +302,16 @@ note: 2018-2019 為正數棒，2022-2023 為負數棒。棒高以 PNG 為準
 | 侍應平均工資 | 每小時 $62.4 |
 
 資料 E：一些關於香港經濟的數據與觀點
+
+![資料 E：銀行家、經濟學家和政府官員](images/DSE-2024-P2-13-srcE.png)
+
+```figure
+id: 資料E
+question: DSE-2024-P2-13
+file: images/DSE-2024-P2-13-srcE.png
+speakers: [一名銀行家, 一名經濟學家, 一名政府官員]
+note: 引文以題幹文字為準
+```
 
 |  |  |
 | --- | --- |

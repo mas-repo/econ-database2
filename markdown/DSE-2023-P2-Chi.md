@@ -41,6 +41,9 @@ images:
   - id: 資料A
     question: DSE-2023-P2-12
     file: images/DSE-2023-P2-12-oil.png
+  - id: 資料B
+    question: DSE-2023-P2-12
+    file: images/DSE-2023-P2-12-srcB.png
   - id: 資料D
     question: DSE-2023-P2-12
     file: images/DSE-2023-P2-12-discount.png
@@ -303,6 +306,18 @@ note: 走勢以 PNG 為準
 ```
 
 資料 B：某論壇的參與者就能源價格發表的一些觀點
+
+![資料 B：能源價格論壇](images/DSE-2023-P2-12-srcB.png)
+
+```figure
+id: 資料B
+question: DSE-2023-P2-12
+file: images/DSE-2023-P2-12-srcB.png
+speakers:
+  - 一名製造商代表
+  - 一名典型的美國市民
+note: 引文以題幹文字為準
+```
 
 |  |  |
 | --- | --- |

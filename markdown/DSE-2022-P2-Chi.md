@@ -28,6 +28,12 @@ images:
   - id: 資料A
     question: DSE-2022-P2-11
     file: images/DSE-2022-P2-11-unemp.png
+  - id: 資料C
+    question: DSE-2022-P2-11
+    file: images/DSE-2022-P2-11-srcC.png
+  - id: 資料E
+    question: DSE-2022-P2-11
+    file: images/DSE-2022-P2-11-srcE.png
 parse:
   split_on: "## {question_id}"
   body: text from the heading through the line before the next level-2 heading
@@ -212,6 +218,16 @@ note: 各季讀數以 PNG 為準
 
 資料 C：有關可分期領取該 $5 000 消費券的四種指定儲值支付工具的資料
 
+![資料 C：四種儲值支付工具的標誌](images/DSE-2022-P2-11-srcC.png)
+
+```figure
+id: 資料C
+question: DSE-2022-P2-11
+file: images/DSE-2022-P2-11-srcC.png
+logos: [支付寶香港 AlipayHK, 八達通 Octopus, Tap & Go「拍住賞」, WeChat Pay HK]
+note: 標誌以 PNG 為準；交通服務和優惠見下表
+```
+
 |  | 支付寶香港 AlipayHK | 八達通 Octopus | Tap & Go「拍住賞」 | WeChat Pay HK |
 | --- | --- | --- | --- | --- |
 | 裝設以上支付工具的公共交通服務 | 港鐵、巴士、小巴及渡輪 | 港鐵、巴士、小巴及渡輪 | 巴士及小巴 | 沒有 |
@@ -223,6 +239,16 @@ note: 各季讀數以 PNG 為準
 - 消費券有使用期限。
 
 資料 E：對本港消費券計劃的一些看法
+
+![資料 E：家庭主婦、廚師和醫生](images/DSE-2022-P2-11-srcE.png)
+
+```figure
+id: 資料E
+question: DSE-2022-P2-11
+file: images/DSE-2022-P2-11-srcE.png
+speakers: [一名家庭主婦, 一名前餐廳廚師, 一位在公立醫院工作的醫生]
+note: 引文以題幹文字為準
+```
 
 |  |  |
 | --- | --- |

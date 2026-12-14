@@ -37,6 +37,9 @@ images:
   - id: 圖4
     question: DSE-2019-P2-14
     file: images/DSE-2019-P2-14-fig4.png
+  - id: 資料A
+    question: DSE-2019-P2-12
+    file: images/DSE-2019-P2-12-srcA.png
 parse:
   split_on: "## {question_id}"
   body: text from the heading through the line before the next level-2 heading
@@ -222,6 +225,15 @@ note: 試卷只印座標軸，供作答時繪畫
 中國和美國在 2018 年爆發貿易戰。
 
 資料 A：貿易戰主要發展圖示
+
+![資料 A：貿易戰主要發展圖示](images/DSE-2019-P2-12-srcA.png)
+
+```figure
+id: 資料A
+question: DSE-2019-P2-12
+file: images/DSE-2019-P2-12-srcA.png
+note: 四則關稅宣布印在圖示內，題幹另有文字
+```
 
 2018 年 4 月：美國計劃向價值 500 億美元的從中國進口的物品徵收 25% 關稅。
 

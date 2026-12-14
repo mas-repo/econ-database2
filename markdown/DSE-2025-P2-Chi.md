@@ -33,6 +33,12 @@ images:
   - id: 圖3
     question: DSE-2025-P2-13
     file: images/DSE-2025-P2-13-fig3.png
+  - id: 資料C
+    question: DSE-2025-P2-11
+    file: images/DSE-2025-P2-11-srcC.png
+  - id: 資料D
+    question: DSE-2025-P2-11
+    file: images/DSE-2025-P2-11-srcD.png
 parse:
   split_on: "## {question_id}"
   body: text from the heading through the line before the next level-2 heading
@@ -247,6 +253,16 @@ curves:
 
 資料 C：某論壇上有關公共房屋政策的一些討論
 
+![資料 C：公共房屋政策論壇](images/DSE-2025-P2-11-srcC.png)
+
+```figure
+id: 資料C
+question: DSE-2025-P2-11
+file: images/DSE-2025-P2-11-srcC.png
+speakers: [主持人, 一位政客, 一位公共租住房屋（公屋）申請人]
+note: 引文以題幹文字為準
+```
+
 |  |  |
 | --- | --- |
 | 主持人 | 政府決定將公共租住房屋（公屋）單位的每月租金上調 10%。 |
@@ -254,6 +270,16 @@ curves:
 | 一位公共租住房屋（公屋）申請人 | 我認為上調每月租金對公共租住房屋（公屋）單位輪候時間影響輕微。 |
 
 資料 D：對香港住屋議題的一些觀點
+
+![資料 D：業主和地產經紀](images/DSE-2025-P2-11-srcD.png)
+
+```figure
+id: 資料D
+question: DSE-2025-P2-11
+file: images/DSE-2025-P2-11-srcD.png
+speakers: [一位擁有數間私人住宅單位的業主, 一位地產經紀]
+note: 引文以題幹文字為準
+```
 
 |  |  |
 | --- | --- |
