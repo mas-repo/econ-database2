@@ -72,3 +72,11 @@
 圖從英文頁裁出，檔名在中文圖檔後加 `-en`（`DSE-YYYY-P2-08-fig1-en.png`）。markdown 用 `images/…-en.png`，並複製到 `shared/diagrams/`。不要覆蓋沒有 `-en` 的中文圖。`inlineDiagrams` 仍是中文圖的路徑；英文題幹的 `[圖：]` 數目和順序跟這條路徑一致，畫面才把對應的 `-en` 圖放進英文欄。
 
 寫入題庫時只改 `questionTextEng`、`answerEng`、`markersReportEng`。`plainText` 保持跟 `questionTextChi` 相同。不要改中文題幹、中文答案、中文評卷報告、分類欄、`schemaVersion`、`questionCount`、`exportDate`。題幹清理跟中文相同：去掉 `figure` 圍欄和 `**`，`<sub>` 改成 Unicode 下標，GFM 表保留，`![說明](images/…-en.png)` 換成 `[圖：說明]`。
+
+## 卷一
+
+題目檔是 `DSE-YYYY-P1-Chi.md` 和 `DSE-YYYY-P1-Eng.md`。每題 `## DSE-YYYY-P1-NN`，選項留在題幹。`### 答案` 只寫題庫 `answerMC` 的字母，不要從評卷參考再抄一遍答案，也不要改 `answerMC`。
+
+表寫成 GFM。曲線圖、示意圖裁成行內圖，不要用軸名清單代替圖。中文圖檔 `images/DSE-YYYY-P1-NN-fig1.png`，英文圖在同名後加 `-en`，並複製到 `shared/diagrams/`。`inlineDiagrams` 只記中文圖路徑。
+
+評卷報告不是每題都有。試題專輯「考生表現」裡有書面評語的選擇題才寫進 `DSE-YYYY-P1-Chi-Marking.md` 或 `DSE-YYYY-P1-Eng-Marking.md`，標題用 `### 評卷報告`。評語加上各選項百分率；星號標在專輯標示的正確選項上。全卷平均分一類的總評放在 `## 一般評論`，不要寫進每一題。
