@@ -198,6 +198,14 @@ async function renderQuestions() {
         .map(s => s.trim())
         .filter(s => s && !s.includes('..') && !/^[a-z]+:/i.test(s));
 
+    const inlineFigure = (src, alt) => {
+        const label = (alt || '圖').trim();
+        const caption = label && label !== '圖' && label.length <= 48
+            ? `<figcaption class="inline-diagram-caption">${escapeHTML(label)}</figcaption>`
+            : '';
+        return `<figure class="inline-diagram-figure"><img class="inline-diagram" src="${SHARED_IMG_PLACEHOLDER}" data-shared-src="${escapeHTML(src)}" alt="${escapeHTML(label)}" title="點擊放大">${caption}</figure>`;
+    };
+
     const renderInlineText = (content, images) => {
         let parts = content.split(/\[圖：[^\]]*\]/);
         let marks = content.match(/\[圖：[^\]]*\]/g) || [];
@@ -208,7 +216,7 @@ async function renderQuestions() {
             const before = lines.slice(0, cut).join('\n');
             const after = lines.slice(cut).join('\n');
             return escapeHTML(before)
-                + images.map(src => `<img class="inline-diagram" src="${SHARED_IMG_PLACEHOLDER}" data-shared-src="${escapeHTML(src)}" alt="圖">`).join('')
+                + images.map(src => inlineFigure(src, '圖')).join('')
                 + escapeHTML(after);
         }
         let html = '';
@@ -219,7 +227,7 @@ async function renderQuestions() {
                 const src = images[used];
                 if (src) {
                     const alt = marks[i].slice(2, -1);
-                    html += `<img class="inline-diagram" src="${SHARED_IMG_PLACEHOLDER}" data-shared-src="${escapeHTML(src)}" alt="${escapeHTML(alt)}">`;
+                    html += inlineFigure(src, alt);
                     used += 1;
                 } else {
                     html += escapeHTML(marks[i]);
@@ -227,7 +235,7 @@ async function renderQuestions() {
             }
         });
         while (used < images.length) {
-            html += `<img class="inline-diagram" src="${SHARED_IMG_PLACEHOLDER}" data-shared-src="${escapeHTML(images[used])}" alt="圖">`;
+            html += inlineFigure(images[used], '圖');
             used += 1;
         }
         return html;
@@ -535,6 +543,26 @@ async function renderQuestions() {
     `;
     }).join('');
     if (typeof hydrateSharedImages === 'function') hydrateSharedImages(grid);
+    if (!grid.dataset.diagramZoom) {
+        grid.dataset.diagramZoom = '1';
+        grid.addEventListener('click', (ev) => {
+            const img = ev.target.closest && ev.target.closest('img.inline-diagram');
+            if (!img || !grid.contains(img)) return;
+            ev.preventDefault();
+            const dlg = document.createElement('dialog');
+            dlg.className = 'inline-diagram-zoom';
+            const big = document.createElement('img');
+            big.className = 'inline-diagram-zoom-img';
+            big.alt = img.alt || '圖';
+            big.src = img.currentSrc || img.src;
+            dlg.appendChild(big);
+            const close = () => { if (dlg.open) dlg.close(); };
+            dlg.addEventListener('click', close);
+            dlg.addEventListener('close', () => dlg.remove());
+            document.body.appendChild(dlg);
+            if (typeof dlg.showModal === 'function') dlg.showModal();
+        });
+    }
 }
 
 // Copy every question that matches the current filters, in the current sort

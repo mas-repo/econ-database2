@@ -40,13 +40,56 @@
     max-height: none;
 }
 
+.inline-diagram-figure {
+    display: block;
+    margin: 12px 0 16px;
+    max-width: min(100%, 680px);
+}
+
 .inline-diagram {
     display: block;
     width: auto;
     max-width: 100%;
     height: auto;
-    margin: 10px 0;
+    margin: 0;
+    padding: 8px;
     background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    cursor: zoom-in;
+}
+
+.inline-diagram-caption {
+    display: block;
+    margin-top: 6px;
+    color: #64748b;
+    font-size: 0.85em;
+    line-height: 1.4;
+    white-space: normal;
+}
+
+.inline-diagram-zoom {
+    border: none;
+    padding: 12px;
+    max-width: min(96vw, 1100px);
+    max-height: 96vh;
+    background: #fff;
+    border-radius: 12px;
+}
+
+.inline-diagram-zoom::backdrop {
+    background: rgba(15, 23, 42, 0.72);
+}
+
+.inline-diagram-zoom-img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: calc(96vh - 24px);
+    height: auto;
+    margin: 0 auto;
+    cursor: zoom-out;
 }
 
 /* Copy Button (existing, but ensuring consistency) */
