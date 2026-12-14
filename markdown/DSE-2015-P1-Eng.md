@@ -121,11 +121,11 @@ D
 
 ## DSE-2015-P1-05
 
-<!-- TABLE type=成本產出表 source=shared/originals/dse/2015/qe-p1-05.jpg -->
-
 The schedule below shows the marginal cost of a firm in a perfectly competitive market.
-Output (units) 3 4 5 6 7 8 9
-Marginal cost ($) 5 5.5 6 6.5 7 8 9.5
+
+| Output (units) | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Marginal cost ($) | 5 | 5.5 | 6 | 6.5 | 7 | 8 | 9.5 |
 
 Suppose the rental of the machine hired, a fixed cost, increases by $2 while the marginal cost for each unit of the output is reduced by $0.5. As a result, the profit-maximising output of the firm _________ while the profit of the firm _________.
 
@@ -140,15 +140,15 @@ B
 
 ## DSE-2015-P1-06
 
-<!-- TABLE type=貿易生產表 source=shared/originals/dse/2015/qe-p1-06.jpg -->
-
 Refer to the following table.
-	Factory A	Factory B
-Number of full-time workers	25	0
-Number of part-time workers	0	50
-Average working hours of full-tome workers	8	0
-Average working hours of part-time workers	0	6
-Total output (units)	12 000	15 000
+
+|  | Factory A | Factory B |
+| --- | ---: | ---: |
+| Number of full-time workers | 25 | 0 |
+| Number of part-time workers | 0 | 50 |
+| Average working hours of full-time workers | 8 | 0 |
+| Average working hours of part-time workers | 0 | 6 |
+| Total output (units) | 12 000 | 15 000 |
 
 Which of the following is a possible reason for the difference between the labour productivity of Factory A and Factory B?
 
@@ -192,15 +192,14 @@ A
 
 ## DSE-2015-P1-09
 
-<!-- TABLE type=其他表格 source=PDF -->
-
 The table below shows the total product of Firm A, which employs only capital and labour in production.
 
-Labour (units) Capital (units) Total Product (units)
-12 2 110
-12 3 130
-12 4 160
-12 5 X
+| Labour (units) | Capital (units) | Total Product (units) |
+| ---: | ---: | ---: |
+| 12 | 2 | 110 |
+| 12 | 3 | 130 |
+| 12 | 4 | 160 |
+| 12 | 5 | X |
 
 Which of the following statements about Firm A is correct?
 
@@ -228,12 +227,11 @@ D
 
 ## DSE-2015-P1-11
 
-<!-- TABLE type=總支出表 source=PDF -->
-
 The table below shows the relationship between the price of and the total expenditure on ice-cream.
 
-Unit price ($) 5 6 7 8
-Total expenditure ($) 25 30 35 40
+| Unit price ($) | 5 | 6 | 7 | 8 |
+| --- | ---: | ---: | ---: | ---: |
+| Total expenditure ($) | 25 | 30 | 35 | 40 |
 
 From the above table, we can conclude that the elasticity of demand for ice-cream is ________ (without regard to its negative sign).
 
@@ -308,12 +306,12 @@ A
 
 ## DSE-2015-P1-16
 
-<!-- TABLE type=供需表 source=PDF -->
-
 Refer to the following table for the supply and demand schedules for a good.
-Unit price ($) 4 5 6 7 8
-Quantity demanded (units) 16 14 12 10 8
-Quantity supplied (units) 14 14 14 14 14
+
+| Unit price ($) | 4 | 5 | 6 | 7 | 8 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Quantity demanded (units) | 16 | 14 | 12 | 10 | 8 |
+| Quantity supplied (units) | 14 | 14 | 14 | 14 | 14 |
 
 The government imposes a $2 per unit tax on the good. Which of the following statements about the good is correct?
 
@@ -353,14 +351,22 @@ C
 
 ## DSE-2015-P1-19
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 Refer to the following diagram.
 
-Price ($)
-Pa Pb 0 D S Quantity
+![Price ceiling lowered from Pₐ to P_b](images/DSE-2015-P1-19-fig1-en.png)
 
-If the government lowers the price ceiling from Pa to Pb,
+```figure
+id: price ceiling
+question: DSE-2015-P1-19
+file: images/DSE-2015-P1-19-fig1-en.png
+y: Price ($)
+x: Quantity
+origin: 0
+series: [S, D]
+prices: [Pₐ, P_b]
+```
+
+If the government lowers the price ceiling from Pₐ to P_b,
 A. the quantity transacted will increase.
 B. the deadweight loss will decrease.
 C. the producer surplus will decrease.
@@ -397,14 +403,24 @@ B
 
 ## DSE-2015-P1-22
 
-<!-- GRAPH type=其他圖 source=PDF -->
-
 Refer to the following diagram.
- 
-Unit price ($) Quantity 0
-P Z Y X W S Q
 
-The maximum total social surplus is equal to ____________.
+![Areas of total social surplus](images/DSE-2015-P1-22-fig1-en.png)
+
+```figure
+id: social surplus
+question: DSE-2015-P1-22
+file: images/DSE-2015-P1-22-fig1-en.png
+y: Unit price ($)
+x: Quantity
+origin: 0
+series: [S, D]
+prices: [P]
+quantities: [Q]
+areas: [X, Y, Z, W]
+```
+
+The maximum total social surplus is equal to ________.
 A.	area Z
 B.	area (Y + Z)
 C.	area (W + X + Y)
@@ -416,15 +432,14 @@ D
 
 ## DSE-2015-P1-23
 
-<!-- TABLE type=本地生產總值表 source=PDF -->
-
 The following table shows the employment distribution in an economy.
-Year
-Sector	2010	2014
-Primary	0.4%	0.4%
-Secondary	23.6%	18.5%
-Tertiary	76.0%	81.1%
-Total	100%	100%
+
+| Sector \ Year | 2010 | 2014 |
+| --- | ---: | ---: |
+| Primary | 0.4% | 0.4% |
+| Secondary | 23.6% | 18.5% |
+| Tertiary | 76.0% | 81.1% |
+| Total | 100% | 100% |
 
 From the above table, we can conclude that from 2010 to 2014,
 
@@ -485,25 +500,20 @@ A
 
 ## DSE-2015-P1-27
 
-<!-- GRAPH type=多幅總供需圖 source=PDF -->
-
 The government provides cash subsidies for new-born children from their birth to age 10. Which of the following diagrams best illustrates the effect of the subsidies on the economy after twenty years?
 
-A.
-Price level Output level
-AD SRAS1 SRAS2 0
+![Four aggregate-demand diagrams](images/DSE-2015-P1-27-fig1-en.png)
 
-B.
-Price level Output level
-AD1 AD2 SRAS 0
-
-C.
-Price level Output level
-AD1 AD2 SRAS1 SRAS2 0
-
-D.
-Price level Output level
-AD1 AD2 LRAS1 LRAS2 0
+```figure
+id: subsidy after twenty years
+question: DSE-2015-P1-27
+file: images/DSE-2015-P1-27-fig1-en.png
+panels:
+  - A: SRAS₁→SRAS₂ right, AD unchanged
+  - B: AD₁→AD₂ right, SRAS unchanged
+  - C: SRAS₂ left of SRAS₁, AD₁→AD₂ right
+  - D: LRAS₁→LRAS₂ right, AD₁→AD₂ right
+```
 
 ### 答案
 
@@ -511,14 +521,21 @@ D
 
 ## DSE-2015-P1-28
 
-<!-- GRAPH type=貨幣市場圖 source=PDF -->
-
 Refer to the following diagram.
- 
-Interest rate Quantity of money 0
-Ma1 Ma2
 
-The curve of asset demand for money will shift from Ma1 to Ma2 when
+![Asset demand for money shifting from Mₐ₁ to Mₐ₂](images/DSE-2015-P1-28-fig1-en.png)
+
+```figure
+id: asset demand for money
+question: DSE-2015-P1-28
+file: images/DSE-2015-P1-28-fig1-en.png
+y: Interest rate
+x: Quantity of money
+origin: 0
+series: [Mₐ₁, Mₐ₂]
+```
+
+The curve of asset demand for money will shift from Mₐ₁ to Mₐ₂ when
 
 A. the risk of investing in the stock market increases.
 B. the interest rate decreases.
@@ -757,15 +774,15 @@ D
 
 ## DSE-2015-P1-44
 
-<!-- TABLE type=本地生產總值表 source=PDF -->
-
 The following table shows some information about the balance of payments of Country A.
-Items $ million
-Balance on goods -1 200
-Balance on services 700
-Net factor income from abroad 200
-Net current transfer -100
-Increase in reserve assets 180
+
+| Items | $ million |
+| --- | ---: |
+| Balance on goods | -1 200 |
+| Balance on services | 700 |
+| Net factor income from abroad | 200 |
+| Net current transfer | -100 |
+| Increase in reserve assets | 180 |
 
 According to the above data, which of the following statements are correct?
 

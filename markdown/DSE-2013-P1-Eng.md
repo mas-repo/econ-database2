@@ -87,12 +87,11 @@ C
 
 ## DSE-2013-P1-03
 
-<!-- TABLE type=成本產出表 source=PDF -->
-
 The following table shows the cost-output relationship of a firm.
 
-Outputs (units) 0 1 2 3 4 5
-Total cost ($) 10 28 42 52 60 72
+| Outputs (units) | 0 | 1 | 2 | 3 | 4 | 5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Total cost ($) | 10 | 28 | 42 | 52 | 60 | 72 |
 
 Based on the above table, we can conclude that
 
@@ -107,15 +106,15 @@ D
 
 ## DSE-2013-P1-04
 
-<!-- TABLE type=投入產出表 source=PDF -->
+| Machines (units) | Labour (units) | Average Product (units) |
+| ---: | ---: | ---: |
+| 2 | 3 | 30 |
+| 2 | 4 | 40 |
+| 2 | 5 | 50 |
+| 2 | 6 | 55 |
 
-Machines (units) Labour (units) Average Product (units)
-2 3 30
-2 4 40
-2 5 50
-2 6 55
+The above table shows a ________ situation in which ________.
 
-The above table shows a ___________ situation in which ___________.
 A. short run ... the law of diminishing returns does not apply
 B. short run ... the law of diminishing returns applies
 C. long run ... economies of scale exists
@@ -251,12 +250,12 @@ A
 
 ## DSE-2013-P1-13
 
-<!-- TABLE type=銷量表 source=PDF -->
-
 The following table shows the demand and supply schedule of good X.
-Price ($)	2	3	4	5	6	7	8
-Quantity demanded (units)	90	80	70	60	50	40	30
-Quantity supplied (units)	30	40	50	60	70	80	90
+
+| Price ($) | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Quantity demanded (units) | 90 | 80 | 70 | 60 | 50 | 40 | 30 |
+| Quantity supplied (units) | 30 | 40 | 50 | 60 | 70 | 80 | 90 |
 
 Suppose the government imposes a $2 per-unit sales tax on each unit of good X sold. The total sales revenue net of tax is ___________.
 
@@ -437,19 +436,27 @@ D
 
 ## DSE-2013-P1-24
 
-<!-- GRAPH type=總供需圖 source=PDF -->
-
 The diagram below shows the aggregate demand (AD) curve, the short run aggregate supply (SRAS) curve and the long run aggregate supply (LRAS) curve of an economy.
 
-Price Output 0
-AD SRAS LRAS E0
+![Aggregate demand, short run aggregate supply and long run aggregate supply](images/DSE-2013-P1-24-fig1-en.png)
 
-Suppose initially the economy operates at E0. There is a/an _______ and _______ can help restore the long run equilibrium.
+```figure
+id: AD-AS diagram
+question: DSE-2013-P1-24
+file: images/DSE-2013-P1-24-fig1-en.png
+y: Price level
+x: Output
+origin: 0
+series: [LRAS, SRAS, AD]
+point: E₀
+```
 
-A.        inflationary (output) gap … a rise in transfer payments to the poor
-B.        inflationary (output) gap ... a rise in the discount rate
-C.        deflationary (output) gap …a rise in transfer payments to the poor
-D.        deflationary (output) gap … a rise in the discount rate
+Suppose initially the economy operates at E₀. There is a/an ________ and ________ can help restore the long run equilibrium.
+
+A. inflationary (output) gap … a rise in transfer payments to the poor
+B. inflationary (output) gap … a rise in the discount rate
+C. deflationary (output) gap … a rise in transfer payments to the poor
+D. deflationary (output) gap … a rise in the discount rate
 
 ### 答案
 
@@ -493,15 +500,21 @@ C
 
 ## DSE-2013-P1-27
 
-<!-- GRAPH type=貨幣市場圖 source=PDF -->
-
 Refer to the following diagram.
 
-Nominal interest rate
-Quantity of money
-D1 D2 0
+![Money demand shifting from D₁ to D₂](images/DSE-2013-P1-27-fig1-en.png)
 
-Which of the following will cause the money demand curve to shift from D1 to D2?
+```figure
+id: money market diagram
+question: DSE-2013-P1-27
+file: images/DSE-2013-P1-27-fig1-en.png
+y: Nominal interest rate
+x: Quantity of money
+origin: 0
+series: [D₁, D₂]
+```
+
+Which of the following will cause the money demand curve to shift from D₁ to D₂?
 
 A. a fall in the nominal interest rate
 B. a rise in national income
@@ -531,29 +544,36 @@ B
 
 ## DSE-2013-P1-29
 
-<!-- GRAPH type=多幅總供需圖 source=PDF -->
-
 Suppose the government greatly increases the tax allowance on continuing education. Which of the following can best explain the effect of the above change on the price and output levels?
 
-A.
-Price level
-Output
-AD1 AD2 LRAS1 LRAS2 0
+![Four aggregate-demand and aggregate-supply diagrams](images/DSE-2013-P1-29-fig1-en.png)
 
-B.
-Price level
-Output
-AD1 AD2 LRAS1 LRAS2 0
-
-C.
-Price level
-Output
-AD1 AD2 SRAS1 SRAS2 0
-
-D.
-Price level
-Output
-AD SRAS1 SRAS2 LRAS1 LRAS2 0
+```figure
+id: option diagrams
+question: DSE-2013-P1-29
+file: images/DSE-2013-P1-29-fig1-en.png
+panels:
+  - letter: A
+    y: Price level
+    x: Output
+    origin: 0
+    labels: [LRAS₁, LRAS₂, AD₁, AD₂]
+  - letter: B
+    y: Price level
+    x: Output
+    origin: 0
+    labels: [LRAS₂, LRAS₁, AD₁, AD₂]
+  - letter: C
+    y: Price level
+    x: Output
+    origin: 0
+    labels: [SRAS₁, SRAS₂, AD₁, AD₂]
+  - letter: D
+    y: Price level
+    x: Output
+    origin: 0
+    labels: [LRAS₁, LRAS₂, SRAS₁, SRAS₂, AD]
+```
 
 ### 答案
 
