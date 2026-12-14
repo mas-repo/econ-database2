@@ -537,7 +537,10 @@
         state.settings = normalizeSettings(settings);
         writeLocalRaw(state.settings);
         if (options.apply !== false) applySettings({ includeTab: false, rerender: options.rerender !== false });
-        if (options.sync !== false) scheduleRemoteSave();
+        if (options.localOnly) {
+            // Device-only change (view mode): already written to localStorage above.
+            // Do not bump updatedAt, do not set pendingSave, do not schedule an upload.
+        } else if (options.sync !== false) scheduleRemoteSave();
         else markLocalEdit();
         return state.settings;
     }
@@ -841,10 +844,10 @@
             + '            <option value="en">英文</option>'
             + '          </select></label>'
             + '          <label>檢視模式<select id="us-view">'
-            + '            <option value="practice">練習（只看題目）</option>'
-            + '            <option value="check">對答案（題目＋答案）</option>'
+            + '            <option value="practice">題目（只看題目）</option>'
+            + '            <option value="check">答案（題目＋答案）</option>'
             + '            <option value="full">完整（題目＋答案＋評卷報告）</option>'
-            + '            <option value="marking">評卷（答案＋評卷報告）</option>'
+            + '            <option value="marking">評卷報告（答案＋評卷報告）</option>'
             + '          </select></label>'
             + '          <label>雙語排列<select id="us-layout">'
             + '            <option value="stack">上下</option>'
@@ -1073,13 +1076,17 @@
             var lang = viewBtn.getAttribute('data-view-lang');
             var mode = viewBtn.getAttribute('data-view-mode');
             var layout = viewBtn.getAttribute('data-view-layout');
+            // View-mode buttons are local only: no GitHub settings update.
+            // Language and layout buttons still sync as before.
+            var viewModeOnly = !lang && !layout
+                && (mode === 'practice' || mode === 'check' || mode === 'full' || mode === 'marking');
             var next = patchSettings(function (s) {
                 if (lang === 'zh' || lang === 'en' || lang === 'both') s.display.lang = lang;
                 if (mode === 'practice' || mode === 'check' || mode === 'full' || mode === 'marking') {
                     s.display.view = mode;
                 }
                 if (layout === 'stack' || layout === 'columns') s.display.layout = layout;
-            }, { apply: false, sync: true });
+            }, viewModeOnly ? { apply: false, localOnly: true } : { apply: false, sync: true });
             // CSS-only: keep the current page and which sections are expanded.
             applyDisplay(next);
         });
