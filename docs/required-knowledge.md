@@ -323,7 +323,7 @@ flowchart TD
 
 ## 7. 定期檢討
 
-每完成一輪全庫填寫，或其後每累積約 100 題新標註／新詞變動，產出 `required-knowledge-review.json`。摘要必須能在一頁內看完。
+定期檢討每月一次。每輪產出 `required-knowledge-review.json`，摘要必須能在一頁內看完。下次日期寫在 [`required-knowledge-handover.md`](required-knowledge-handover.md)。
 
 ### 7.1 必備數字
 
