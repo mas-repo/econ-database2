@@ -125,7 +125,8 @@
    - 卷二先把分題標籤正規化，再比對。
    - 填寫與審核必須用不同指示；審核必須看到答案。
 6. **寫回規則不變。** 正式標註只存現行 `canonical` id。閘門失敗、低信心、未決新詞，都不能自動通過。裁決不得直接把新詞寫成 `canonical`。每次寫入都追加 audit。
-7. **穩定之後才做產品接入。** 地圖、篩選、統計、前端顯示，要等定期檢討結論變成 `keep`，或主人明確要求提前做。若要升成題庫欄位，另開規格並 bump `SCHEMA_VERSION`。在那之前繼續只寫 side-file。
+7. **產品接入。** 題庫欄位 `requiredKnowledge`、前端顯示與篩選已於 2026-12-23 按主人要求接入（SCHEMA_VERSION 9）。知識點地圖與統計分組維度仍可等定期檢討結論變成 `keep` 後再做。
+8. **每次檢討後同步到分片。** 檢討更新 `required-knowledge.json` 後，在私有資料 repo 根目錄執行 `python3 shared/scripts/sync-required-knowledge-to-shards.py --round-id review-YYYY-MM-DD`，確認 matched／without 數字合理，再連同分片與 audit 一起 commit。未同步，接入不算完成。
 
 主人若看結果，只看：結論、警戒指標、抽樣失敗題、詞表變動。不需要重看全庫。
 
@@ -143,6 +144,7 @@
 4. 合併或拒絕目前的候選新詞，必要時升詞表版本。
 5. 依抽樣與一致率，決定 `refill_batch`、`merge_vocab`、`keep` 或 `halt`。若仍是 `refill_batch`，先改填寫／審核指示與分題標籤規則，再重填抽樣失敗與例外相關的題。
 6. 把新的結論與再下一次日期寫回本檔與私有 SOP。
+7. 在私有資料 repo 根目錄執行 `python3 shared/scripts/sync-required-knowledge-to-shards.py --round-id review-2027-01-22`，把更新後的已接受標註重新寫入兩片分片的 `requiredKnowledge`，並 commit 分片與 audit。其後每輪檢討同樣要做。
 
 知識點地圖最早排在檢討結論可以維持之後。
 
@@ -150,4 +152,4 @@
 
 - 第一次全庫填寫即使未達一致率警戒，仍併入 `main`，作為可檢討的基準。
 - 之後每月檢討一次並改善，不把 2026-12-22 的標註視為最終稿。
-- 在檢討穩定與另開規格之前，所需知識留在私有 side-file。
+- 2026-12-23 起，已接受標註仍以私有 side-file 為準，並由同步腳本寫入分片 `requiredKnowledge`；每次定期檢討後都要重新同步。

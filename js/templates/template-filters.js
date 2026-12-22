@@ -325,4 +325,4 @@ function renderFiltersTemplate() {
             </div>
         </div>
     </div>`;
-}
+}

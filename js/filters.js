@@ -840,7 +840,7 @@ async function updateDynamicDropdowns() {
         populateModalFilter('multipleSelection', buildOptionData('multipleSelectionType', 'multipleSelection', false, contextQuestions, allQuestions));
         populateModalFilter('concepts',          buildOptionData('concepts',              'concepts',          true,  contextQuestions, allQuestions));
         populateModalFilter('patterns',          buildOptionData('patterns',              'patterns',          true,  contextQuestions, allQuestions));
-        populateModalFilter('stemPatterns',      buildOptionData('stemPatterns',          'stemPatterns',      true,  contextQuestions, allQuestions))
+        populateModalFilter('stemPatterns',      buildOptionData('stemPatterns',          'stemPatterns',      true,  contextQuestions, allQuestions));
         populateModalFilter('requiredKnowledge', buildRequiredKnowledgeOptionData(contextQuestions, allQuestions));
     }
 
@@ -1692,4 +1692,4 @@ window.filterByExactMarks = function(marks) {
             filterQuestions();
         }
     }
-};
+};
