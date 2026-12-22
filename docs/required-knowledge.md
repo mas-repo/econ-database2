@@ -1,6 +1,6 @@
 # 所需知識：AI 詞表、填寫、審核與定期檢討
 
-> 作業規格。產品尚未實作此欄；第一次全庫填寫已寫入私有 side-file，進度與下次檢討見 [`required-knowledge-handover.md`](required-knowledge-handover.md)。  
+> 作業規格。題庫欄位 `requiredKnowledge` 已接入出版社分片；詞表與已接受標註仍以私有 side-file 為準。進度與下次檢討見 [`required-knowledge-handover.md`](required-knowledge-handover.md)。  
 > 既有分類欄（`concepts`／`stemPatterns` 等）仍只走 [`classification-proposals.md`](classification-proposals.md) 的人審 staging。本規格**只**覆蓋新欄「所需知識」。
 
 ## 1. 目的
@@ -29,7 +29,7 @@
 | 自動通過 | 閘門通過且填寫／審核一致 → 寫入已接受標註 |
 | 例外 | 不一致、低信心、新詞、規則失敗 → 裁決 AI；仍不決 → 留在例外佇列 |
 | 人的角色 | 看**定期檢討摘要**；詞表大改或錯誤率升高時才介入 |
-| 儲存 | 先放私有資料 repo 的 **side-file**，不寫進出版社分片，不 bump 題庫 `SCHEMA_VERSION` |
+| 儲存 | 已接受標註仍以私有 **side-file** 為準；同步腳本把內容抄入分片 `requiredKnowledge`（SCHEMA_VERSION ≥ 9）。每次定期檢討後必須再同步 |
 | 地圖 | 詞表與標註穩定之後才做；節點是知識點，不是 1897 道題 |
 | 舊分類欄 | 本規格不改其寫入路徑 |
 
@@ -76,7 +76,7 @@
 | `required-knowledge-audit.jsonl` | 只追加的操作紀錄（誰、哪一輪、通過或駁回、理由） |
 | `required-knowledge-review.json` | 最近一次定期檢討摘要 |
 
-題庫分片維持不變。之後若要升成題庫欄位，另開規格，並 bump `SCHEMA_VERSION`。
+題庫分片已含 `requiredKnowledge`（SCHEMA_VERSION 9）。已接受標註的真相來源仍是 `required-knowledge.json`；改完 side-file 後跑 `shared/scripts/sync-required-knowledge-to-shards.py` 再接入。
 
 ### 4.1 詞表 `required-knowledge-vocab.json`
 

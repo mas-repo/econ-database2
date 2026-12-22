@@ -346,12 +346,16 @@ async function renderQuestions() {
         // --- PRE-GENERATE HTML FOR CLASSIFICATIONS TO GROUP THEM ---
 
         let classificationHtml = '';
+        const rkGroups = (typeof RequiredKnowledge !== 'undefined' && RequiredKnowledge && typeof RequiredKnowledge.displayGroups === 'function')
+            ? RequiredKnowledge.displayGroups(q)
+            : [];
         const hasClassifications = window.showQuestionTags && (
             sortedCurriculum.length > 0 ||
             sortedChapters.length > 0 ||
             (q.concepts && q.concepts.length > 0) ||
             (q.patterns && q.patterns.length > 0) ||
-            (q.stemPatterns && q.stemPatterns.length > 0)
+            (q.stemPatterns && q.stemPatterns.length > 0) ||
+            rkGroups.length > 0
         );
 
         if (hasClassifications) {
@@ -430,6 +434,25 @@ async function renderQuestions() {
                         `).join('')}
                     </div>
                 `;
+            }
+
+            // 6. Required knowledge (vocab labels; filter by label)
+            if (rkGroups.length > 0) {
+                rkGroups.forEach(group => {
+                    const heading = group.heading
+                        ? `所需知識（${escapeHTML(group.heading)}）:`
+                        : '所需知識:';
+                    classificationHtml += `
+                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                        <strong style="white-space: nowrap; font-size: 0.9em; color: #555;">${heading}</strong>
+                        ${group.items.map(item => `
+                            <span class="tag clickable-tag" data-action="filter" data-type="requiredKnowledge" data-value="${escapeHTML(item.label)}" title="${escapeHTML(item.roleLabel || '')}" style="${getTagStyle('requiredKnowledge', item.label)}">
+                                ${escapeHTML(item.label)}
+                            </span>
+                        `).join('')}
+                    </div>
+                `;
+                });
             }
 
             classificationHtml += `</div>`;

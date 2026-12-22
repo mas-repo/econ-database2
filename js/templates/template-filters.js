@@ -309,6 +309,7 @@ function renderFiltersTemplate() {
                 ${modalTrigger('concepts', '💡 概念類型')}
                 ${modalTrigger('patterns', '🎯 題型')}
                 ${modalTrigger('stemPatterns', '🧩 題幹模式')}
+                ${modalTrigger('requiredKnowledge', '📚 所需知識')}
 
                 <!-- AI解釋 presence / detail (ai access only; options built in filters.js) -->
                 <div class="filter-item" id="ai-filter-item" hidden>

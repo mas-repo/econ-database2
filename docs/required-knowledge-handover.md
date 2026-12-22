@@ -27,7 +27,7 @@
 - 人不預先寫完整詞表。AI 先抽取，再收斂成可挑選的清單。
 - 凍結後，填寫以從清單挑選為主；只有清單明顯不夠才提案新詞。
 - 主人沒有時間逐題審。日常由填寫 AI、審核 AI、規則閘門與裁決 AI 處理。主人看定期檢討摘要。
-- 資料先放私有 `econ-database-data` 的 side-file。不寫出版社分片，不改題庫 `SCHEMA_VERSION`。
+- 已接受標註以私有 side-file 為準；同步腳本寫入分片 `requiredKnowledge`（SCHEMA_VERSION 9）。每次定期檢討後必須再同步。
 - 既有 `concepts`／`stemPatterns` 等分類欄，仍只走 staging 人審。本任務不改那條路徑。
 
 ## 2. 本輪已完成
@@ -64,8 +64,8 @@
 
 - 規格要求的 20 題分層抽樣。第二波檢討檔的 `sample` 目前是空的。
 - 把候選新詞合併進詞表，並重填受影響的題。
-- 知識點地圖、篩選、統計、前端顯示、Apps Script 讀寫。
-- 把所需知識升成題庫欄位。
+- 知識點地圖、統計分組維度、Apps Script 寫入路徑（欄位由同步腳本維護）。
+- （已完成）題庫欄位、前端顯示、篩選、同步腳本。
 
 ## 3. 已知限制，下次要對準
 
@@ -77,6 +77,14 @@
 - 少數題現有詞表不夠，例如循環流程、資產流動性、人口老化與公共開支、租客產權、稅款寬減上限。
 
 這些限制不阻止本輪併入 `main`。之後用定期檢討改提示、統一分題標籤、合併候選詞，再重填受影響的題。
+
+## 3b. 分片接入（2026-12-23）
+
+主人要求加入 `requiredKnowledge` 欄位並接入資料。已接受標註抄入兩片出版社分片；前端顯示 **所需知識**（詞表 label），並提供與概念同類的 tri-state 篩選。
+
+- 同步腳本：`econ-database-data/shared/scripts/sync-required-knowledge-to-shards.py`
+- 詞表讀取：`data/required-knowledge-vocab.json`（短命 read token）
+- 每次定期檢討更新 `required-knowledge.json` 後，**必須再跑同步腳本**，然後才算接入完成。
 
 ## 4. 資料放在哪裡
 

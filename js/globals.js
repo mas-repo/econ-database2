@@ -18,6 +18,7 @@ var triStateFilters = {
     concepts: {},
     patterns: {},
     stemPatterns: {},
+    requiredKnowledge: {},
     ai: {},
     multipleSelection: {},
     graph: {},

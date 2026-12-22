@@ -1,6 +1,6 @@
 // filter-modal.js
-// Modal-based pickers for the seven long-option filters:
-// 圖表類型 / 表格類型 / 計算類型 / 複選類型 / 概念類型 / 題型 / 題幹模式
+// Modal-based pickers for the long-option filters:
+// 圖表類型 / 表格類型 / 計算類型 / 複選類型 / 概念類型 / 題型 / 題幹模式 / 所需知識
 // Plus Chapters (static 01–29 list) — was a viewport-overflowing dropdown.
 //
 // DESIGN: state lives directly in window.triStateFilters (keys: graph,
@@ -31,6 +31,7 @@ const MODAL_FILTER_DEFS = [
     { key: 'concepts',          label: '💡 概念類型' },
     { key: 'patterns',          label: '🎯 題型' },
     { key: 'stemPatterns',      label: '🧩 題幹模式' },
+    { key: 'requiredKnowledge', label: '📚 所需知識' },
 ];
 
 // key -> { values: [sorted option strings], counts: { value: n } }

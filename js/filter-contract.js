@@ -28,13 +28,14 @@ var EMPTY_FIELD_LABELS = {
     multipleSelection: '尚未輸入',
     concepts: '尚未輸入',
     patterns: '尚未輸入',
-    stemPatterns: '尚未輸入'
+    stemPatterns: '尚未輸入',
+    requiredKnowledge: '尚未輸入'
 };
 
 var SFC_TRI_KEYS = [
     'curriculum', 'chapter', 'feature', 'adminBlank', 'partPerformance',
     'publisher', 'exam', 'qtype', 'section', 'paper', 'year',
-    'concepts', 'patterns', 'stemPatterns', 'ai',
+    'concepts', 'patterns', 'stemPatterns', 'requiredKnowledge', 'ai',
     'multipleSelection', 'graph', 'table', 'calculation'
 ];
 
@@ -57,6 +58,30 @@ function isModalFieldEmpty(question, key) {
         calculation: 'calculationType',
         multipleSelection: 'multipleSelectionType'
     };
+    if (key === 'requiredKnowledge') {
+        if (typeof RequiredKnowledge !== 'undefined' && RequiredKnowledge && typeof RequiredKnowledge.isEmpty === 'function') {
+            return RequiredKnowledge.isEmpty(question);
+        }
+        const rk = question && question.requiredKnowledge;
+        if (!rk || typeof rk !== 'object') return true;
+        const ids = [];
+        const push = (arr) => {
+            if (!Array.isArray(arr)) return;
+            arr.forEach((id) => {
+                const text = String(id || '').trim();
+                if (text) ids.push(text);
+            });
+        };
+        if (rk.scope === 'parts' && Array.isArray(rk.parts)) {
+            rk.parts.forEach((part) => {
+                if (!part || typeof part !== 'object') return;
+                push(part.required); push(part.supporting); push(part.distractor);
+            });
+        } else {
+            push(rk.required); push(rk.supporting); push(rk.distractor);
+        }
+        return ids.length === 0;
+    }
     if (arrays[key]) return meaningfulArrayValues(question[arrays[key]]).length === 0;
     if (scalars[key]) return isBlankFilterValue(question[scalars[key]]);
     return false;
@@ -1021,6 +1046,36 @@ function applyLegacyFilters(questions, filters, applyPermission) {
                     if (conceptPick.excludeEmpty && isModalFieldEmpty(q, 'concepts')) return false;
                     if (!q.concepts || !Array.isArray(q.concepts)) return true;
                     return !conceptPick.excluded.some(c => q.concepts.includes(c));
+                });
+            }
+        }
+
+        // Required knowledge filters (labels; bank field stores vocab ids)
+        if (filters.triState.requiredKnowledge) {
+            const rkPick = partitionEmptySelection(filters.triState.requiredKnowledge);
+            const rkLabels = (q) => {
+                if (typeof RequiredKnowledge !== 'undefined' && RequiredKnowledge && typeof RequiredKnowledge.labelsOf === 'function') {
+                    return RequiredKnowledge.labelsOf(q);
+                }
+                return [];
+            };
+
+            if (rkPick.checked.length > 0 || rkPick.includeEmpty) {
+                questions = questions.filter(q => {
+                    if (rkPick.includeEmpty && isModalFieldEmpty(q, 'requiredKnowledge')) return true;
+                    if (!rkPick.checked.length) return false;
+                    const labels = rkLabels(q);
+                    if (!labels.length) return false;
+                    return rkPick.checked.some(c => labels.includes(c));
+                });
+            }
+
+            if (rkPick.excluded.length > 0 || rkPick.excludeEmpty) {
+                questions = questions.filter(q => {
+                    if (rkPick.excludeEmpty && isModalFieldEmpty(q, 'requiredKnowledge')) return false;
+                    const labels = rkLabels(q);
+                    if (!labels.length) return true;
+                    return !rkPick.excluded.some(c => labels.includes(c));
                 });
             }
         }
