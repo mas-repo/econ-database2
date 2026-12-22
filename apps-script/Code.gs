@@ -2132,6 +2132,15 @@ function readSharedBankForPartsApprove_(cfg) {
   };
 }
 
+function writeBankFilePayload_(cfg, path, bank, message) {
+  if (!path) throw gitFail_('github_error');
+  bank.exportDate = new Date().toISOString();
+  bank.questionCount = Array.isArray(bank.questions) ? bank.questions.length : 0;
+  var text = JSON.stringify(bank);
+  if (utf8Length_(text) > GITHUB_DATA_MAX_BYTES_) throw gitFail_('payload_too_large');
+  return githubWriteText_(cfg, path, text, message || 'Update question bank');
+}
+
 function writeSharedBankForPartsApprove_(cfg, bank, message) {
   var ws = bank && bank.__approveWs;
   if (!ws || !ws.hkeaa || !ws.hkeaa.path || !ws.aristo || !ws.aristo.path) {

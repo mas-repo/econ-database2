@@ -31,6 +31,7 @@ sequenceDiagram
 - Always-eligible：已有值或 `reviewedByAI==='Y'` → 需 `confirmOverwrite`  
 - 分題提案：平行的 `proposeQuestionParts`／`approveQuestionPartsProposal` 路徑
 - **`.37` `flushStagingApprovals`**：mixed parts＋class approve／reject；**validate-all → 每檔一次寫**；cap **50**；整批一個 `takeGitSlot_`＋script lock；`needsConfirm` 唔寫；提案已消失 → `noop`；**marks=0 非 blank**
+- Approve 寫入經 `writeBankFilePayload_` → `githubWriteText_`（大於 Contents 上限則走 Git Data API）。此函式缺失時，讀分片仍成功，但通過審批會回 `github_error`。
 
 ## 架構取捨／決策
 
@@ -48,7 +49,7 @@ sequenceDiagram
 ## Deploy／clasp
 
 - **scriptId（bound 專案）：** `1M1CO1YpfpzSHL7n8g5H-8zpxAP0diXLXkss0Bf6a-5UtsNwOElZTfFx_`  
-- **Web app deployment id（／exec）：** `AKfycbyWyuSs8FIpga0fwy8z8A3IGqE3T51FE24Ak3xuLawj5GmD81p3PwvDQjIRzLhIa53y`（改 Code.gs 後需 New version／clasp redeploy）  
+- **Web app deployment id（／exec）：** `AKfycby6oxvp0-vcGRfB2zwXQxpKEnPrqqIfp86G2HMZj_Zbv4okxUtBSbCHjhwAX28ZZ_ED`（改 Code.gs 後需 New version／clasp redeploy；前端 `js/config.js` 的 `POE_PROXY_WEB_APP_URL` 必須指向同一 `/exec`）  
 - **D4–D12：** 合併本 PR 後必須 redeploy 上述 deployment，線上舊碼才會停止寫 combined。此雲端環境沒有 clasp 憑證，無法代為部署。  
 - 合併改到 `Code.gs` 後必須 **Manage deployments → Edit → New version**（保留同一 `/exec` URL），或 `clasp push` 後部署新版本。  
 - **只改 Script properties** → 立即生效；**改程式碼** → 舊 deployment 仍跑舊碼。  
@@ -65,6 +66,7 @@ sequenceDiagram
 | flushStagingApprovals | validate-all；ok 一次寫 bank／proposals；cap 50 |
 | D2 shards-only download | `handleGitDownload_` 讀 publisher shards 再 merge；缺 shard 回錯誤 |
 | D4–D6／D9／D11 | schema 與 approve 只碰分片；`reconcileBankShards`；拒絕 combined 上傳 |
+| Approve 寫分片 | 還原被 D4–D12 誤刪的 `writeBankFilePayload_`；缺此函式時 approve／flush 會在寫 shard 時變成 `github_error` |
 
 ## 待辦
 

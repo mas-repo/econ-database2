@@ -102,6 +102,8 @@ sequenceDiagram
 
 審批 flush 呼叫 `approveQuestionPartsProposal` 時只帶 **staging `proposalId`**，套用的是雲端 staging 提案，不是題目 tab 本機剛改過的題目內容。伺服器 `validateProposalPartsSum_` 把提案分題分數合計與 **雲端題庫** 該題的 `marks` 比對：空白／非數字總分會自動用分題合計；數值 **包括 0** 則必須相符。因此若雲端 `marks` 仍是 `0`、分題合計是 7，本機把題目改正確後再按「立即上傳」仍會失敗——queued op 未改寫，雲端總分亦未變。正確做法：在雲端題庫把該題總分改成與分題一致，或清空總分（留空）後再上傳；toast 在 marks 不符時會附一句提示。
 
+若整批都回 `github_error`，而 `reconcileBankShards` 仍能讀到分片，先查線上 Apps Script 是否已部署含 `writeBankFilePayload_` 的 `Code.gs`。缺這個寫入函式時，審批在寫 shard 前就會失敗。改完 `Code.gs` 必須 redeploy 新版本。
+
 
 
 ### 待上傳佇列檢視／撤銷（.35）
