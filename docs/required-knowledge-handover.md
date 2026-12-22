@@ -27,7 +27,7 @@
 - 人不預先寫完整詞表。AI 先抽取，再收斂成可挑選的清單。
 - 凍結後，填寫以從清單挑選為主；只有清單明顯不夠才提案新詞。
 - 主人沒有時間逐題審。日常由填寫 AI、審核 AI、規則閘門與裁決 AI 處理。主人看定期檢討摘要。
-- 資料先放私有 `econ-database-data` 的 side-file。不寫出版社分片，不改題庫 `SCHEMA_VERSION`。
+- 已接受標註以私有 side-file 為準；同步腳本寫入分片 `requiredKnowledge`（SCHEMA_VERSION 9）。每次定期檢討後必須再同步。
 - 既有 `concepts`／`stemPatterns` 等分類欄，仍只走 staging 人審。本任務不改那條路徑。
 
 ## 2. 本輪已完成
@@ -64,8 +64,8 @@
 
 - 規格要求的 20 題分層抽樣。第二波檢討檔的 `sample` 目前是空的。
 - 把候選新詞合併進詞表，並重填受影響的題。
-- 知識點地圖、篩選、統計、前端顯示、Apps Script 讀寫。
-- 把所需知識升成題庫欄位。
+- 知識點地圖、統計分組維度、Apps Script 寫入路徑（欄位由同步腳本維護）。
+- （已完成）題庫欄位、前端顯示、篩選、同步腳本。
 
 ## 3. 已知限制，下次要對準
 
@@ -77,6 +77,14 @@
 - 少數題現有詞表不夠，例如循環流程、資產流動性、人口老化與公共開支、租客產權、稅款寬減上限。
 
 這些限制不阻止本輪併入 `main`。之後用定期檢討改提示、統一分題標籤、合併候選詞，再重填受影響的題。
+
+## 3b. 分片接入（2026-12-23）
+
+主人要求加入 `requiredKnowledge` 欄位並接入資料。已接受標註抄入兩片出版社分片；前端顯示 **所需知識**（詞表 label），並提供與概念同類的 tri-state 篩選。
+
+- 同步腳本：`econ-database-data/shared/scripts/sync-required-knowledge-to-shards.py`
+- 詞表讀取：`data/required-knowledge-vocab.json`（短命 read token）
+- 每次定期檢討更新 `required-knowledge.json` 後，**必須再跑同步腳本**，然後才算接入完成。
 
 ## 4. 資料放在哪裡
 
@@ -117,7 +125,8 @@
    - 卷二先把分題標籤正規化，再比對。
    - 填寫與審核必須用不同指示；審核必須看到答案。
 6. **寫回規則不變。** 正式標註只存現行 `canonical` id。閘門失敗、低信心、未決新詞，都不能自動通過。裁決不得直接把新詞寫成 `canonical`。每次寫入都追加 audit。
-7. **穩定之後才做產品接入。** 地圖、篩選、統計、前端顯示，要等定期檢討結論變成 `keep`，或主人明確要求提前做。若要升成題庫欄位，另開規格並 bump `SCHEMA_VERSION`。在那之前繼續只寫 side-file。
+7. **產品接入。** 題庫欄位 `requiredKnowledge`、前端顯示與篩選已於 2026-12-23 按主人要求接入（SCHEMA_VERSION 9）。知識點地圖與統計分組維度仍可等定期檢討結論變成 `keep` 後再做。
+8. **每次檢討後同步到分片。** 檢討更新 `required-knowledge.json` 後，在私有資料 repo 根目錄執行 `python3 shared/scripts/sync-required-knowledge-to-shards.py --round-id review-YYYY-MM-DD`，確認 matched／without 數字合理，再連同分片與 audit 一起 commit。未同步，接入不算完成。
 
 主人若看結果，只看：結論、警戒指標、抽樣失敗題、詞表變動。不需要重看全庫。
 
@@ -135,6 +144,7 @@
 4. 合併或拒絕目前的候選新詞，必要時升詞表版本。
 5. 依抽樣與一致率，決定 `refill_batch`、`merge_vocab`、`keep` 或 `halt`。若仍是 `refill_batch`，先改填寫／審核指示與分題標籤規則，再重填抽樣失敗與例外相關的題。
 6. 把新的結論與再下一次日期寫回本檔與私有 SOP。
+7. 在私有資料 repo 根目錄執行 `python3 shared/scripts/sync-required-knowledge-to-shards.py --round-id review-2027-01-22`，把更新後的已接受標註重新寫入兩片分片的 `requiredKnowledge`，並 commit 分片與 audit。其後每輪檢討同樣要做。
 
 知識點地圖最早排在檢討結論可以維持之後。
 
@@ -142,4 +152,4 @@
 
 - 第一次全庫填寫即使未達一致率警戒，仍併入 `main`，作為可檢討的基準。
 - 之後每月檢討一次並改善，不把 2026-12-22 的標註視為最終稿。
-- 在檢討穩定與另開規格之前，所需知識留在私有 side-file。
+- 2026-12-23 起，已接受標註仍以私有 side-file 為準，並由同步腳本寫入分片 `requiredKnowledge`；每次定期檢討後都要重新同步。

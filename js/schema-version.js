@@ -6,7 +6,7 @@
 //
 // Bump SCHEMA_VERSION in constants.js when an older client must not overwrite
 // a newer bank — bank field shape changes (v2/v4) *or* side-file capability
-// gates (v3 AI解釋, v5 回報問題). See the version table in constants.js.
+// gates (v3 AI解釋, v5 回報問題, v9 requiredKnowledge). See the version table in constants.js.
 //
 // Upload: local SCHEMA_VERSION < cloud schemaVersion → block (no overwrite).
 // Load/download/import: cloud/file > local → notify user to update the app.

@@ -59,3 +59,8 @@ flowchart TD
 5. 題目 tab 有 idSet 時，統計計數不跟著縮小（統計投影帶停用的 idSet）。  
 6. `node tests/filter-contract.test.js` 通過，並印出 `passed`。  
 7. `node tools/sfc-apply.js --contract contract.json --shards database-hkeaa.json` 印出的 workset id 與同一合約的 `applyQuestionsFilterContract` 相同。`node tests/filter-contract-cli.test.js` 通過。
+
+
+## 所需知識
+
+tri-state key `requiredKnowledge`（label 值）。空＝無任何 vocab id。詳見 `required-knowledge.kb.md`。

@@ -1,6 +1,6 @@
 # filters.kb.md — 題目篩選
 
-> 程式：`js/filters.js`（UI／狀態）；常數 `js/constants.js`；套用 `js/filter-contract.js` 的 `applyLegacyFilters`（`js/storage-filters.js` 只留權限＋薄包裝）；特徵邏輯 `js/question-fields.js`；「有未審批事項」→ `js/report-issue.js` staging cache  
+> 程式：`js/filters.js`（UI／狀態）；常數 `js/constants.js`；套用 `js/filter-contract.js` 的 `applyLegacyFilters`；所需知識 `js/required-knowledge.js`（`js/storage-filters.js` 只留權限＋薄包裝）；特徵邏輯 `js/question-fields.js`；「有未審批事項」→ `js/report-issue.js` staging cache  
 > 長文地圖：[`docs/filter-system-map.md`](../docs/filter-system-map.md)  
 > 代理合約：[`FILTER-SPEC.md`](../FILTER-SPEC.md)、[`js/filter-contract.kb.md`](filter-contract.kb.md)。人用現有 UI；`window.__SFC__` 讀寫同一套篩選。空欄＝不限制。篩選 JSON 不入庫。
 

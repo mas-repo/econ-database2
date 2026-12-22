@@ -403,6 +403,7 @@ const STAT_FILTER_DEFS = [
     { key: 'chapter', label: '📖 Chapters', kind: 'chapter', logic: true, hideOn: ['chapters'] },
     { key: 'patterns', label: '🎯 題型', kind: 'patterns', hideOn: ['patterns'] },
     { key: 'stemPatterns', label: '🧩 題幹模式', kind: 'stemPatterns', hideOn: ['stemPatterns'] },
+    { key: 'requiredKnowledge', label: '📚 所需知識', kind: 'requiredKnowledge', hideOn: [] },
     { key: 'qtype', label: '📝 題目類型', kind: 'qtype', hideOn: ['qtype'] },
     { key: 'exam', label: '📝 考試', kind: 'exam', hideOn: ['exam'] },
     { key: 'year', label: '📅 年份', kind: 'year', hideOn: ['year', 'yearKind'] },
@@ -463,6 +464,7 @@ function emptyStatsTriState() {
         concepts: {},
         patterns: {},
         stemPatterns: {},
+        requiredKnowledge: {},
         ai: {},
         partPerformance: {},
         multipleSelection: {},
@@ -604,6 +606,12 @@ function valuesOnQuestion(q, def) {
     if (def.kind === 'concepts') return (Array.isArray(q.concepts) ? q.concepts : []).map(v => String(v).trim()).filter(Boolean);
     if (def.kind === 'patterns') return (Array.isArray(q.patterns) ? q.patterns : []).map(v => String(v).trim()).filter(Boolean);
     if (def.kind === 'stemPatterns') return (Array.isArray(q.stemPatterns) ? q.stemPatterns : []).map(v => String(v).trim()).filter(Boolean);
+    if (def.kind === 'requiredKnowledge') {
+        if (typeof RequiredKnowledge !== 'undefined' && RequiredKnowledge && typeof RequiredKnowledge.labelsOf === 'function') {
+            return RequiredKnowledge.labelsOf(q);
+        }
+        return [];
+    }
     if (def.kind === 'curriculum') {
         return (Array.isArray(q.curriculumClassification) ? q.curriculumClassification : []).map(v => String(v).trim()).filter(Boolean);
     }

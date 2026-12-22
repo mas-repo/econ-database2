@@ -45,6 +45,7 @@ if (!window.triStateFilters) {
         concepts: {},
         patterns: {},
         stemPatterns: {},
+        requiredKnowledge: {},
         ai: {},
         multipleSelection: {},
         graph: {},
@@ -57,6 +58,9 @@ if (!window.triStateFilters) {
     }
     if (!window.triStateFilters.adminBlank) {
         window.triStateFilters.adminBlank = {};
+    }
+    if (!window.triStateFilters.requiredKnowledge) {
+        window.triStateFilters.requiredKnowledge = {};
     }
 }
 
@@ -508,6 +512,51 @@ function gatherFilterState() {
  *   filters narrowing the context never silently delete user selections).
  * - Active selections always render, even with a (0) count in context.
  */
+function buildRequiredKnowledgeOptionData(contextQuestions, allQuestions) {
+    const filterType = 'requiredKnowledge';
+    const labelsOf = (q) => {
+        if (typeof RequiredKnowledge !== 'undefined' && RequiredKnowledge && typeof RequiredKnowledge.labelsOf === 'function') {
+            return RequiredKnowledge.labelsOf(q) || [];
+        }
+        return [];
+    };
+    const counts = {};
+    contextQuestions.forEach(q => {
+        labelsOf(q).forEach(label => {
+            counts[label] = (counts[label] || 0) + 1;
+        });
+    });
+    let validValues = Array.from(new Set(contextQuestions.flatMap(q => labelsOf(q))));
+    const allValuesSet = new Set();
+    allQuestions.forEach(q => labelsOf(q).forEach(label => allValuesSet.add(label)));
+    if (window.triStateFilters[filterType]) {
+        Object.keys(window.triStateFilters[filterType]).forEach(val => {
+            if (val === EMPTY_FIELD_SENTINEL) return;
+            if (!allValuesSet.has(val)) delete window.triStateFilters[filterType][val];
+        });
+    }
+    Object.keys(window.triStateFilters[filterType] || {}).forEach(val => {
+        if (val === EMPTY_FIELD_SENTINEL) return;
+        if (!validValues.includes(val)) validValues.push(val);
+    });
+    validValues.sort((a, b) => {
+        const isAChecked = window.triStateFilters[filterType] && window.triStateFilters[filterType][a] === 'checked';
+        const isBChecked = window.triStateFilters[filterType] && window.triStateFilters[filterType][b] === 'checked';
+        if (isAChecked && !isBChecked) return -1;
+        if (!isAChecked && isBChecked) return 1;
+        const isAExcluded = window.triStateFilters[filterType] && window.triStateFilters[filterType][a] === 'excluded';
+        const isBExcluded = window.triStateFilters[filterType] && window.triStateFilters[filterType][b] === 'excluded';
+        if (isAExcluded && !isBExcluded) return -1;
+        if (!isAExcluded && isBExcluded) return 1;
+        return String(a).localeCompare(String(b), 'zh-Hant');
+    });
+    let emptyCount = 0;
+    if (typeof isModalFieldEmpty === 'function') {
+        emptyCount = contextQuestions.filter(q => isModalFieldEmpty(q, filterType)).length;
+    }
+    return { values: validValues, counts, emptyCount };
+}
+
 function buildOptionData(fieldName, filterType, isArrayField, contextQuestions, allQuestions) {
     // 1. Counts from the current context
     const counts = {};
@@ -627,6 +676,7 @@ async function updateDynamicDropdowns() {
         delete contextFilters.triState.concepts;
         delete contextFilters.triState.patterns;
         delete contextFilters.triState.stemPatterns;
+        delete contextFilters.triState.requiredKnowledge;
         delete contextFilters.triState.ai;
         delete contextFilters.triState.year; // Allow seeing other years
     }
@@ -791,6 +841,7 @@ async function updateDynamicDropdowns() {
         populateModalFilter('concepts',          buildOptionData('concepts',              'concepts',          true,  contextQuestions, allQuestions));
         populateModalFilter('patterns',          buildOptionData('patterns',              'patterns',          true,  contextQuestions, allQuestions));
         populateModalFilter('stemPatterns',      buildOptionData('stemPatterns',          'stemPatterns',      true,  contextQuestions, allQuestions));
+        populateModalFilter('requiredKnowledge', buildRequiredKnowledgeOptionData(contextQuestions, allQuestions));
     }
 
     const aiContainer = document.getElementById('ai-options');
@@ -868,6 +919,9 @@ async function updateDynamicDropdowns() {
 }
 
 async function populateDynamicFilters() {
+    if (typeof RequiredKnowledge !== 'undefined' && RequiredKnowledge && typeof RequiredKnowledge.load === 'function') {
+        try { await RequiredKnowledge.load(false); } catch (err) { console.warn('[所需知識] vocab load failed', err); }
+    }
     await updateDynamicDropdowns();
     if (typeof updateChapterFilterBadge === 'function') updateChapterFilterBadge();
 }
@@ -1126,6 +1180,7 @@ function clearFilters() {
         concepts: {},
         patterns: {},
         stemPatterns: {},
+        requiredKnowledge: {},
         ai: {},
         multipleSelection: {},
         graph: {},
@@ -1637,4 +1692,4 @@ window.filterByExactMarks = function(marks) {
             filterQuestions();
         }
     }
-};
+};
