@@ -244,9 +244,9 @@ Canonical path:
 
 Details: `docs/classification-proposals.md`.
 
-## Required knowledge / 所需知識（規格，尚未入庫）
+## Required knowledge / 所需知識（side-file，尚未入題庫）
 
-新欄「所需知識」記錄答對該題（卷二則為每一分題）所必須會的知識點，與 `concepts` 課題名分開。詞表由 AI 抽取並收斂，填寫以挑選凍結詞表為主；日常由填寫 AI、審核 AI 與規則閘門處理，主人看定期檢討摘要。資料先放私有 side-file，不寫出版社分片。作業規格：[`docs/required-knowledge.md`](docs/required-knowledge.md)。既有分類欄仍只走上方 staging 人審路徑。
+新欄「所需知識」記錄答對該題（卷二則為每一分題）所必須會的知識點，與 `concepts` 課題名分開。詞表由 AI 抽取並收斂，填寫以挑選凍結詞表為主；日常由填寫 AI、審核 AI 與規則閘門處理，主人看定期檢討摘要。第一次全庫標註已寫入私有 side-file，一致率尚未達警戒線，之後按期檢討。資料不寫出版社分片。作業規格：[`docs/required-knowledge.md`](docs/required-knowledge.md)。進度與下次檢討：[`docs/required-knowledge-handover.md`](docs/required-knowledge-handover.md)。既有分類欄仍只走上方 staging 人審路徑。
 
 ### Deprecated: Python batch / local classify scripts
 
