@@ -26,6 +26,7 @@ function clearForm() {
     setPartsStatusRadio('pending');
     renderQuestionPartRows([]);
     syncPartsEditorVisibility();
+    syncPartsFieldsetVisibility();
     syncAllTagBadges();
     if (window.FormDiagrams && typeof FormDiagrams.clear === 'function') {
         FormDiagrams.clear();
@@ -59,6 +60,24 @@ function syncPartsEditorVisibility() {
     const show = status === 'filled';
     editor.hidden = !show;
     editor.style.display = show ? '' : 'none';
+}
+
+function isMcQuestionType(value) {
+    return String(value || '').trim() === 'MC';
+}
+
+function syncPartsFieldsetVisibility() {
+    const fieldset = document.getElementById('question-parts-fieldset');
+    const typeEl = document.getElementById('question-type');
+    if (!fieldset || !typeEl) return;
+    const hide = isMcQuestionType(typeEl.value);
+    fieldset.hidden = hide;
+    fieldset.style.display = hide ? 'none' : '';
+}
+
+window.syncPartsFieldsetVisibility = syncPartsFieldsetVisibility;
+if (document.getElementById('question-parts-fieldset')) {
+    syncPartsFieldsetVisibility();
 }
 
 function onPartsStatusChange() {
@@ -381,8 +400,9 @@ function setupFormHandler() {
             question.plainText = question.questionTextChi;
         }
 
-        const partsChoice = getPartsStatusRadio();
-        const partsRaw = partsChoice === 'filled' ? readQuestionPartsFromForm() : [];
+        const isMc = isMcQuestionType(question.questionType);
+        const partsChoice = isMc ? 'none' : getPartsStatusRadio();
+        const partsRaw = (!isMc && partsChoice === 'filled') ? readQuestionPartsFromForm() : [];
         if (typeof applyPartsFields === 'function') {
             applyPartsFields(question, partsRaw, partsChoice);
         } else {
@@ -594,6 +614,7 @@ async function editQuestion(id) {
     setPartsStatusRadio(partsStatus);
     renderQuestionPartRows(partsStatus === 'filled' ? (question.questionParts || []) : []);
     syncPartsEditorVisibility();
+    syncPartsFieldsetVisibility();
     syncAllTagBadges();
     
     document.getElementById('form-section').classList.remove('hidden');

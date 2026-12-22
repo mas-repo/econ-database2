@@ -58,6 +58,8 @@
 | 文件 | 用途 |
 | --- | --- |
 | [`docs/classification-proposals.md`](docs/classification-proposals.md) | 分類 staging SOP、欄位表、soft pause、審批 UI |
+| [`docs/required-knowledge.md`](docs/required-knowledge.md) | 所需知識：AI 詞表、填寫／審核、自動通過、定期檢討（side-file；未入題庫） |
+| [`docs/required-knowledge-handover.md`](docs/required-knowledge-handover.md) | 所需知識本輪進度、已知限制、後續做法；每月檢討一次，下次 2027-01-22 |
 | [`FILTER-SPEC.md`](FILTER-SPEC.md) | 篩選合約 v1（人用 UI、代理用 `window.__SFC__`） |
 | [`docs/filter-system-map.md`](docs/filter-system-map.md) | 篩選架構地圖（題目／統計／進階／ConditionMatch） |
 | [`docs/architecture-review-2026-10-09.md`](docs/architecture-review-2026-10-09.md) | 系統草圖、模組耦合、Apps Script 表面 |

@@ -41,7 +41,7 @@ function renderFormTemplate() {
                     </div>
                     <div class="form-group">
                         <label for="question-type">題目類型 *</label>
-                        <select id="question-type" required>
+                        <select id="question-type" required onchange="syncPartsFieldsetVisibility()">
                             <option value="MC">MC</option>
                             <option value="文字題 (SQ/LQ)">文字題 (SQ/LQ)</option>
                         </select>
@@ -108,7 +108,7 @@ function renderFormTemplate() {
                 </div>
             </details>
 
-            <details class="form-fieldset" open>
+            <details class="form-fieldset" id="question-parts-fieldset" open hidden>
                 <summary class="form-fieldset-summary">分題</summary>
                 <div class="form-group" style="grid-column: 1 / -1;">
                     <label>分題分數／考生表現</label>
