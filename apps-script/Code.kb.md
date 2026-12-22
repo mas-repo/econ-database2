@@ -49,7 +49,7 @@ sequenceDiagram
 ## Deploy／clasp
 
 - **scriptId（bound 專案）：** `1M1CO1YpfpzSHL7n8g5H-8zpxAP0diXLXkss0Bf6a-5UtsNwOElZTfFx_`  
-- **Web app deployment id（／exec）：** `AKfycbyWyuSs8FIpga0fwy8z8A3IGqE3T51FE24Ak3xuLawj5GmD81p3PwvDQjIRzLhIa53y`（改 Code.gs 後需 New version／clasp redeploy）  
+- **Web app deployment id（／exec）：** `AKfycby6oxvp0-vcGRfB2zwXQxpKEnPrqqIfp86G2HMZj_Zbv4okxUtBSbCHjhwAX28ZZ_ED`（改 Code.gs 後需 New version／clasp redeploy；前端 `js/config.js` 的 `POE_PROXY_WEB_APP_URL` 必須指向同一 `/exec`）  
 - **D4–D12：** 合併本 PR 後必須 redeploy 上述 deployment，線上舊碼才會停止寫 combined。此雲端環境沒有 clasp 憑證，無法代為部署。  
 - 合併改到 `Code.gs` 後必須 **Manage deployments → Edit → New version**（保留同一 `/exec` URL），或 `clasp push` 後部署新版本。  
 - **只改 Script properties** → 立即生效；**改程式碼** → 舊 deployment 仍跑舊碼。  
