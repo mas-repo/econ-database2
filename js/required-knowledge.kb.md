@@ -15,6 +15,7 @@ flowchart LR
   Vocab[required-knowledge-vocab.json] --> FE[RequiredKnowledge.load]
   Shards --> FE
   FE --> UI[題目卡顯示 + 篩選]
+  FE --> ST[統計 tab：所需知識分組維度]
 ```
 
 - 題庫欄位鍵：`requiredKnowledge`。UI 名：**所需知識**。
@@ -27,6 +28,11 @@ flowchart LR
 - Shared Filter Contract tri-state key：`requiredKnowledge`（與 `concepts` 同 OR／尚未輸入語意）。
 - 選項值是 **label**（與題目卡 clickable tag 的 `data-value` 一致）。
 - `isModalFieldEmpty`：沒有任何 id。
+
+## 統計
+
+- 「統計」tab 的分組維度之一（`STAT_TABS.requiredKnowledge`，見 `js/stats-explore.kb.md`）。
+- 沒有任何 id 的題目歸入「尚未輸入」；跳轉套用 `requiredKnowledge: __empty__`。
 
 ## 架構取捨
 

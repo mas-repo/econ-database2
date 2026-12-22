@@ -35,6 +35,7 @@ flowchart TD
 | 方向 | 說明 |
 | --- | --- |
 | `.38` backdrop 閘門 | PR #87：`ensureDetailOverlay` 點背景先經 `shouldCloseOnBackdropClick()` |
+| 所需知識維度 | `STAT_TABS.requiredKnowledge`（組「主題標籤」）：一維瀏覽、交叉分析軸、詳細統計分節、用戶設定偏好維度都可選。值用 `RequiredKnowledge.labelsOf(q)`（詞表 label，缺則 id；題目 scope 與 parts scope 各分題合併去重）。沒有已接受所需知識的題目計入「尚未輸入」列；跳到題目時經 `statsRowPresentation` 轉成 `EMPTY_FIELD_SENTINEL`，與篩選的「尚未輸入」一致。以所需知識分組時，篩選列隱藏「所需知識」篩選（`hideOn`）。 |
 
 ## 待辦
 
