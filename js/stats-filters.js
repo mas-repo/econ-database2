@@ -56,6 +56,8 @@ const STAT_HAS_PARTS_NONE = '沒有分題';
 const STAT_HAS_PARTS_PENDING = '尚未輸入分題';
 // Legacy alias used by older jump bookmarks / copy — maps to confirmed none + pending combined historically.
 const STAT_HAS_PARTS_NO = '無分題';
+// 所需知識 dimension: questions with no accepted required knowledge (same wording as the filter's 尚未輸入 option).
+const STAT_REQUIRED_KNOWLEDGE_NONE = '尚未輸入';
 
 function statsQuestionNumber(q) {
     let num = NaN;
@@ -161,6 +163,20 @@ const STAT_TABS = {
         groupKey: 'stemPatterns',
         defaultPageSize: 24,
         valuesOf(q) { return Array.isArray(q.stemPatterns) ? q.stemPatterns : []; }
+    }),
+    requiredKnowledge: makeStatDim('requiredKnowledge', '所需知識', {
+        groupKey: 'requiredKnowledge',
+        defaultPageSize: 48,
+        // Vocab labels (fallback id); question scope + every part of parts scope.
+        // Questions without accepted required knowledge → 「尚未輸入」 bucket.
+        valuesOf(q) {
+            const labels = (typeof RequiredKnowledge !== 'undefined' && RequiredKnowledge
+                && typeof RequiredKnowledge.labelsOf === 'function')
+                ? (RequiredKnowledge.labelsOf(q) || [])
+                : [];
+            const cleaned = labels.map(v => String(v == null ? '' : v).trim()).filter(Boolean);
+            return cleaned.length ? cleaned : [STAT_REQUIRED_KNOWLEDGE_NONE];
+        }
     }),
     year: makeStatDim('year', '年份', {
         groupKey: 'year',
@@ -312,7 +328,7 @@ const STAT_TABS = {
 const STAT_DIMENSION_GROUPS = [
     {
         label: '主題標籤',
-        ids: ['concepts', 'topics', 'chapters', 'patterns', 'stemPatterns']
+        ids: ['concepts', 'topics', 'chapters', 'patterns', 'stemPatterns', 'requiredKnowledge']
     },
     {
         label: '試卷／表現／特徵',
@@ -403,7 +419,7 @@ const STAT_FILTER_DEFS = [
     { key: 'chapter', label: '📖 Chapters', kind: 'chapter', logic: true, hideOn: ['chapters'] },
     { key: 'patterns', label: '🎯 題型', kind: 'patterns', hideOn: ['patterns'] },
     { key: 'stemPatterns', label: '🧩 題幹模式', kind: 'stemPatterns', hideOn: ['stemPatterns'] },
-    { key: 'requiredKnowledge', label: '📚 所需知識', kind: 'requiredKnowledge', hideOn: [] },
+    { key: 'requiredKnowledge', label: '📚 所需知識', kind: 'requiredKnowledge', hideOn: ['requiredKnowledge'] },
     { key: 'qtype', label: '📝 題目類型', kind: 'qtype', hideOn: ['qtype'] },
     { key: 'exam', label: '📝 考試', kind: 'exam', hideOn: ['exam'] },
     { key: 'year', label: '📅 年份', kind: 'year', hideOn: ['year', 'yearKind'] },
@@ -545,6 +561,14 @@ function statsRowPresentation(tabId, value) {
             titleHtml: escapeHTML(label),
             searchText: `${label} ${text}`,
             filterValue: text
+        };
+    }
+    if (tabId === 'requiredKnowledge' && text === STAT_REQUIRED_KNOWLEDGE_NONE) {
+        // Jump must select the filter's 尚未輸入 sentinel, not a literal label.
+        return {
+            titleHtml: escapeHTML(text),
+            searchText: text,
+            filterValue: (typeof EMPTY_FIELD_SENTINEL !== 'undefined') ? EMPTY_FIELD_SENTINEL : '__empty__'
         };
     }
     if (tabId === 'paper') {
