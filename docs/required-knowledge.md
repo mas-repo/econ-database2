@@ -1,6 +1,6 @@
 # 所需知識：AI 詞表、填寫、審核與定期檢討
 
-> 作業規格。產品尚未實作此欄；本檔先固定契約，供後續代理與資料檔落地。  
+> 作業規格。產品尚未實作此欄；第一次全庫填寫已寫入私有 side-file，進度與下次檢討見 [`required-knowledge-handover.md`](required-knowledge-handover.md)。  
 > 既有分類欄（`concepts`／`stemPatterns` 等）仍只走 [`classification-proposals.md`](classification-proposals.md) 的人審 staging。本規格**只**覆蓋新欄「所需知識」。
 
 ## 1. 目的
@@ -369,6 +369,8 @@ flowchart TD
 7. 其後才做知識點地圖與篩選接入。
 
 試填與全庫都寫 side-file，不寫 `database-hkeaa.json`／`database-aristo.json`。
+
+2026-12-22 的實際進度：第 1–3 步已完成；試填未達第 4 步警戒線。主人其後指示繼續全庫填寫，並在結果未完美時併入 `main`，之後靠定期檢討改善。第 5–6 步已有第一版全庫標註，但第二波一致率與自動通過率仍低於警戒，檢討結論為 `refill_batch`，20 題抽樣尚未補上。第 7 步尚未開始。後續步驟與下次日期見 [`required-knowledge-handover.md`](required-knowledge-handover.md)。
 
 ## 9. 不做的事
 
