@@ -506,6 +506,8 @@ async function renderQuestions() {
                     renderCollapsibleSection('Markers Report:', q.markersReportEng, null, 'q-lang-en'))}
 
                 ${(() => {
+                    // MC never has sub-parts; do not show the 分題 row.
+                    if (String(q.questionType || '').trim() === 'MC') return '';
                     const status = (typeof resolvePartsStatus === 'function')
                         ? resolvePartsStatus(q)
                         : (q.questionParts && q.questionParts.length
