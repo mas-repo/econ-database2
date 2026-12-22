@@ -31,6 +31,7 @@ sequenceDiagram
 - Always-eligible：已有值或 `reviewedByAI==='Y'` → 需 `confirmOverwrite`  
 - 分題提案：平行的 `proposeQuestionParts`／`approveQuestionPartsProposal` 路徑
 - **`.37` `flushStagingApprovals`**：mixed parts＋class approve／reject；**validate-all → 每檔一次寫**；cap **50**；整批一個 `takeGitSlot_`＋script lock；`needsConfirm` 唔寫；提案已消失 → `noop`；**marks=0 非 blank**
+- Approve 寫入經 `writeBankFilePayload_` → `githubWriteText_`（大於 Contents 上限則走 Git Data API）。此函式缺失時，讀分片仍成功，但通過審批會回 `github_error`。
 
 ## 架構取捨／決策
 
@@ -65,6 +66,7 @@ sequenceDiagram
 | flushStagingApprovals | validate-all；ok 一次寫 bank／proposals；cap 50 |
 | D2 shards-only download | `handleGitDownload_` 讀 publisher shards 再 merge；缺 shard 回錯誤 |
 | D4–D6／D9／D11 | schema 與 approve 只碰分片；`reconcileBankShards`；拒絕 combined 上傳 |
+| Approve 寫分片 | 還原被 D4–D12 誤刪的 `writeBankFilePayload_`；缺此函式時 approve／flush 會在寫 shard 時變成 `github_error` |
 
 ## 待辦
 
