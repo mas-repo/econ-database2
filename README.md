@@ -244,6 +244,10 @@ Canonical path:
 
 Details: `docs/classification-proposals.md`.
 
+## Required knowledge / 所需知識（規格，尚未入庫）
+
+新欄「所需知識」記錄答對該題（卷二則為每一分題）所必須會的知識點，與 `concepts` 課題名分開。詞表由 AI 抽取並收斂，填寫以挑選凍結詞表為主；日常由填寫 AI、審核 AI 與規則閘門處理，主人看定期檢討摘要。資料先放私有 side-file，不寫出版社分片。作業規格：[`docs/required-knowledge.md`](docs/required-knowledge.md)。既有分類欄仍只走上方 staging 人審路徑。
+
 ### Deprecated: Python batch / local classify scripts
 
 Old entry points (`apply_stem_patterns_import.py`, `auto_assign_stem_patterns.py`, `fuzzy_assign_stem_patterns.py`, `merge_stem_pattern_classifications.py`, `classify_chunks/`, and any local “how to run classify” that wrote the DB) are **retired**. Inventory and policy: **`archive/classification-python/`**. Those files were documented under `scripts/` but were never shipped in this public tree; do not reintroduce them as live writers.
