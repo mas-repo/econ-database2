@@ -56,6 +56,7 @@ flowchart TD
 | 統計與題目共用引擎 | 同一 `applyFilters` → `applyLegacyFilters`；統計自有 tri-state 副本 |
 | Shared Filter Contract v1 | `window.__SFC__` 讀寫題目／統計篩選 JSON；套用仍走原引擎 |
 | 無頭 workset | `tools/sfc-apply.js` 載入同一引擎；不改篩選語意，不加 Copy／Paste JSON |
+| 所需知識 | 題目篩選新增 tri-state `requiredKnowledge`。選項值是詞表 label，空值代表沒有任何詞表 id。細節見 [`required-knowledge.kb.md`](required-knowledge.kb.md) |
 
 ## 待辦
 
