@@ -9,6 +9,7 @@
 5. 英文題幹在含有 `[圖：]` 時，把 `inlineDiagrams` 每個路徑的副檔名改成 `-en` 再傳入（`diagrams/foo.png` → `diagrams/foo-en.png`）。沒有標記就不傳圖。
 6. 題幹、答案、評卷報告的正文經 `renderBankMarkdown()`（`PoeMarkdown.renderToHtml`）。管道表格、清單、`**粗體**` 會畫出來。題庫裡原有的 `<sup>`、`<sub>`、`<u>` 保留，其餘標籤轉義。複製按鈕仍複製原文。
 7. 中英同一欄包在 `.q-pair`（`q-pair-stem`／`answer`／`report`）。語言和檢視由 `body` class 控制，見 [`user-settings.kb.md`](user-settings.kb.md)。
+8. 分類標籤開啟（`showQuestionTags`）時，若 `RequiredKnowledge.displayGroups(q)` 有內容，分類區加上「所需知識」標籤。分題 scope 的標題是「所需知識（分題 …）」。標籤顯示詞表 label，點下去以該 label 篩選 `requiredKnowledge`。細節見 [`required-knowledge.kb.md`](required-knowledge.kb.md)。
 
 沒有標記但有圖時，全部圖接在第一行含「圖」的句子後面。多出來的標記維持原文；多出來的圖接在末尾。
 
@@ -32,6 +33,7 @@
 - 2026-12：題目卡正文渲染 Markdown 表格；中英區塊成對，配合列表上的語言、檢視和並排。
 - 2026-12：英文題幹的 `[圖：]` 對上 `inlineDiagrams` 的 `-en` 圖檔。
 - 2026-12：MC 題目卡不顯示「分題」列。
+- 2026-12-22：題目卡分類區顯示所需知識標籤（PR #124）。
 
 ## 待辦
 

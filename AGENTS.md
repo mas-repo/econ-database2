@@ -37,7 +37,7 @@
 | 路徑 | 範圍 |
 | --- | --- |
 | [`js/report-issue.kb.md`](js/report-issue.kb.md) | 回饋／回報 hub：local-first；關窗立即 hide + 背景 flush（.36）；批次 validate-then-commit flush（.37）；題目卡 ✓／✕（.30）+ 提案預覽（.33）；外層跟「自動同步」`readAutoSync`／chip（.31）；flush 跳過失敗＋`console.error`（.34）；待上傳佇列檢視／撤銷（.35） |
-| [`js/filters.kb.md`](js/filters.kb.md) | 題目篩選；特徵 vs admin「空白／缺漏」（含有未審批事項）；考生表現 |
+| [`js/filters.kb.md`](js/filters.kb.md) | 題目篩選；特徵 vs admin「空白／缺漏」（含有未審批事項）；考生表現；所需知識 |
 | [`js/filter-contract.kb.md`](js/filter-contract.kb.md) | Shared Filter Contract v1：`window.__SFC__` 讀寫同一套篩選；空欄＝不限制 |
 | [`tools/sfc-apply.kb.md`](tools/sfc-apply.kb.md) | 無頭套用：`node tools/sfc-apply.js` 用同一套 apply 把分片濾成分類 workset |
 | [`js/github-sync.kb.md`](js/github-sync.kb.md) | 題庫 load／save、shards、dirty upload、schemaVersion |
@@ -45,8 +45,10 @@
 | [`js/ai-explanation.kb.md`](js/ai-explanation.kb.md) | AI解釋 side-file；`accessRights.ai`；Poe proxy |
 | [`js/storage-core.kb.md`](js/storage-core.kb.md) | IndexedDB 本地鏡像 vs GitHub 真相來源 |
 | [`js/stats-explore.kb.md`](js/stats-explore.kb.md) | 統計 tab（一維瀏覽／交叉分析）、詳細統計 modal；點背景關閉跟 `shouldCloseOnBackdropClick`／`ui.closeOnBackdropClick`（.38） |
-| [`js/render.kb.md`](js/render.kb.md) | 題目卡：行內圖、Markdown 表格、語言／檢視／並排 |
+| [`js/render.kb.md`](js/render.kb.md) | 題目卡：行內圖、Markdown 表格、語言／檢視／並排、所需知識標籤；MC 不顯示分題列 |
 | [`js/user-settings.kb.md`](js/user-settings.kb.md) | 用戶設定：`display.lang`／`view`／`layout`，題目列表上的切換按鈕 |
+| [`js/required-knowledge.kb.md`](js/required-knowledge.kb.md) | 所需知識：題庫欄位 `requiredKnowledge`、詞表 label、題目卡顯示、篩選與統計分組 |
+| [`js/forms.kb.md`](js/forms.kb.md) | 新增／編輯表單；MC 隱藏「分題」欄，儲存時分題狀態固定為沒有分題 |
 | [`apps-script/AGENTS.md`](apps-script/AGENTS.md) | Apps Script 目錄入口 |
 | [`apps-script/Code.kb.md`](apps-script/Code.kb.md) | staging／approve、clasp deploy |
 | [`.github/workflows/deploy-pages.kb.md`](.github/workflows/deploy-pages.kb.md) | Pages 部署（runtime-only `_site`、concurrency、pre-deploy checks） |
@@ -58,7 +60,7 @@
 | 文件 | 用途 |
 | --- | --- |
 | [`docs/classification-proposals.md`](docs/classification-proposals.md) | 分類 staging SOP、欄位表、soft pause、審批 UI |
-| [`docs/required-knowledge.md`](docs/required-knowledge.md) | 所需知識：AI 詞表、填寫／審核、自動通過、定期檢討（side-file；未入題庫） |
+| [`docs/required-knowledge.md`](docs/required-knowledge.md) | 所需知識：AI 詞表、填寫／審核、自動通過、定期檢討。已接受標註仍以 side-file 為準，並已同步到分片欄位 `requiredKnowledge` |
 | [`docs/required-knowledge-handover.md`](docs/required-knowledge-handover.md) | 所需知識本輪進度、已知限制、後續做法；每月檢討一次，下次 2027-01-22 |
 | [`FILTER-SPEC.md`](FILTER-SPEC.md) | 篩選合約 v1（人用 UI、代理用 `window.__SFC__`） |
 | [`docs/filter-system-map.md`](docs/filter-system-map.md) | 篩選架構地圖（題目／統計／進階／ConditionMatch） |
@@ -99,4 +101,4 @@
 
 ## 待補知識檔（尚未 colocate）
 
-`js/stats-filters.js`、`js/poe-generate-*.js`、`js/forms.js`／`bulk-edit.js`、`js/data-checks.js` 等 — 改到時再補 `.kb.md`。
+`js/stats-filters.js`、`js/poe-generate-*.js`、`js/bulk-edit.js`、`js/data-checks.js` 等 — 改到時再補 `.kb.md`。`js/stats-filters.js` 的統計維度目前寫在 [`js/stats-explore.kb.md`](js/stats-explore.kb.md)。
